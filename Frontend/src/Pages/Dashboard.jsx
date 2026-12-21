@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   socket,
   connectSocket,
@@ -157,6 +158,8 @@ const navItems = [
 export default function Dashboard() {
   // Authenticated Google user from the Redux user slice.
   const { user } = useSelector((state) => state.user);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const displayName =
     user?.name?.trim() || user?.email?.split("@")[0] || "User";
@@ -187,6 +190,10 @@ export default function Dashboard() {
   const [toast, setToast] = useState("");
   const [bandCart, setBandCart] = useState([]);
   const [showBandOrder, setShowBandOrder] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileNameDraft, setProfileNameDraft] = useState(user?.name || "");
+  const [shareFinderLocation, setShareFinderLocation] = useState(true);
+  const [scanNotificationsEnabled, setScanNotificationsEnabled] = useState(true);
   const [bandOrderForm, setBandOrderForm] = useState({ name: "", phone: "", address: "" });
 
   const [form, setForm] = useState({
@@ -214,6 +221,27 @@ export default function Dashboard() {
     (sum, item) => sum + item.scans,
     0
   );
+
+  const handleLogout = () => {
+    dispatch({ type: "user/clearUser" });
+    localStorage.removeItem("user");
+    localStorage.removeItem("google_token");
+    localStorage.removeItem("token");
+    disconnectSocket();
+    navigate("/get-started", { replace: true });
+  };
+
+  const saveProfileName = (event) => {
+    event.preventDefault();
+    const nextName = profileNameDraft.trim();
+    if (!nextName) {
+      notify("Name cannot be empty.");
+      return;
+    }
+    dispatch({ type: "user/updateUser", payload: { name: nextName } });
+    setEditingProfile(false);
+    notify("Profile name updated.");
+  };
 
   const notify = (message) => {
     setToast(message);
@@ -256,12 +284,15 @@ export default function Dashboard() {
       };
 
       setLiveScans((previous) => [scan, ...previous].slice(0, 50));
-      setUnreadScans((previous) => previous + 1);
-      setToast(`${scan.itemName} was scanned!`);
-      window.setTimeout(() => setToast(""), 3500);
+      if (scanNotificationsEnabled) {
+        setUnreadScans((previous) => previous + 1);
+        setToast(`${scan.itemName} was scanned!`);
+        window.setTimeout(() => setToast(""), 3500);
+      }
 
       // Show a native browser alert only if permission was already granted.
       if (
+        scanNotificationsEnabled &&
         document.hidden &&
         "Notification" in window &&
         Notification.permission === "granted"
@@ -287,7 +318,7 @@ export default function Dashboard() {
       socket.off("qr-scanned", handleQRScan);
       disconnectSocket();
     };
-  }, []);
+  }, [scanNotificationsEnabled]);
 
   const formatScanTime = (value) => {
     const date = new Date(value);
@@ -431,7 +462,6 @@ export default function Dashboard() {
               <th>QR CODE ID</th>
               <th>SCANS</th>
               <th>STATUS</th>
-              <th></th>
             </tr>
           </thead>
 
@@ -440,7 +470,20 @@ export default function Dashboard() {
               const ItemIcon = item.icon;
 
               return (
-                <tr key={item.id}>
+                <tr
+                  key={item.id}
+                  className="qr-table-clickable-row"
+                  onClick={() => setSelectedItem(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedItem(item);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Manage ${item.name}`}
+                >
                   <td>
                     <div className="item-cell">
                       <div className={`item-icon ${item.color}`}>
@@ -474,22 +517,13 @@ export default function Dashboard() {
                     </span>
                   </td>
 
-                  <td>
-                    <button
-                      className="more-btn"
-                      onClick={() => setSelectedItem(item)}
-                      aria-label={`Manage ${item.name}`}
-                    >
-                      <MoreHorizontal size={19} />
-                    </button>
-                  </td>
                 </tr>
               );
             })}
 
             {filteredItems.length === 0 && (
               <tr>
-                <td colSpan="5">
+                <td colSpan="4">
                   <div className="empty-state">
                     <QrCode size={28} />
                     <strong>No QR codes found</strong>
@@ -774,6 +808,23 @@ export default function Dashboard() {
           display: flex;
           align-items: center;
           gap: 13px;
+        }
+
+        .topbar-mobile-brand {
+          display: none;
+          align-items: center;
+          gap: 8px;
+          color: #142142;
+          text-decoration: none;
+          font-size: 19px;
+          font-weight: 800;
+          letter-spacing: -0.8px;
+          white-space: nowrap;
+        }
+        .topbar-mobile-brand > span > span { color: #079be8; }
+        .topbar-mobile-brand img {
+          display: block; width: 37px; height: 37px;
+          object-fit: contain; flex: 0 0 37px;
         }
 
         .topbar-left h1 {
@@ -2253,6 +2304,11 @@ export default function Dashboard() {
        .overview-tags-panel .panel-heading,.overview-activity-panel .panel-heading { padding:17px 19px 13px; }
        .overview-tag-list { padding:0 18px; }
        .overview-tag-row { display:flex; align-items:center; gap:12px; min-height:67px; padding:10px 0; border-top:1px solid #edf1f7; }
+       .overview-tag-clickable { cursor:pointer; border-radius:10px; transition:background .18s ease, padding .18s ease; }
+       .overview-tag-clickable:hover { background:#f5f9ff; padding-left:9px; padding-right:9px; }
+       .overview-tag-clickable:focus-visible,.qr-table-clickable-row:focus-visible { outline:2px solid #2585bf; outline-offset:-2px; }
+       .qr-table-clickable-row { cursor:pointer; }
+       .qr-table-clickable-row:hover { background:#f6faff; }
        .overview-tag-row:first-child { border-top:0; }
        .overview-tag-row .item-icon { display:grid; place-items:center; flex:none; width:39px; height:39px; border-radius:12px; }
        .overview-tag-meta { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
@@ -2316,12 +2372,30 @@ export default function Dashboard() {
        @media (max-width: 700px) {
          .qr-dashboard { min-height:100dvh; overflow-x:hidden; }
          .dash-main { min-width:0; width:100%; }
-         .dash-topbar { height:64px; padding:0 13px; gap:8px; }
+         .dash-topbar {
+           height:68px; padding:0 16px; gap:10px;
+           background:rgba(255,255,255,.96);
+           border-bottom:1px solid #e7edf6;
+           box-shadow:0 5px 22px rgba(22,38,75,.045);
+         }
          .topbar-left { min-width:0; gap:8px; }
-         .topbar-left h1 { font-size:14px; line-height:1.25; }
-         .topbar-left p { font-size:9px; margin-top:2px; }
-         .mobile-menu { display:grid; place-items:center; width:40px; height:40px; flex:0 0 40px; border-radius:11px; background:#f2f6fc; }
-         .topbar-actions { gap:7px; }
+         .topbar-mobile-brand { display:flex; font-size:18px; }
+         .topbar-mobile-brand img { width:39px; height:39px; flex-basis:39px; }
+         .topbar-page-heading { display:none; }
+         .mobile-menu { display:none !important; }
+         .topbar-actions { gap:9px; }
+         .top-search { display:none; }
+         .top-user > div:last-of-type, .top-user > svg { display:none; }
+         .top-user { padding:0; margin-left:1px; border:0; }
+         .top-user-avatar {
+           width:37px; height:37px; border:2px solid #e7f3ff;
+           box-shadow:0 2px 8px rgba(22,100,180,.10);
+         }
+         .notification-wrap .icon-btn {
+           width:39px; height:39px; min-width:39px;
+           border-radius:12px; background:#f5f9ff;
+           border:1px solid #e7eef8; color:#435675;
+         }
          .icon-btn { width:40px; height:40px; min-width:40px; }
          .top-user { padding-left:7px; border-left:0; }
          .top-user-avatar { width:34px; height:34px; }
@@ -2385,11 +2459,11 @@ export default function Dashboard() {
        }
        @media (max-width: 420px) {
          .dash-content { padding-left:10px; padding-right:10px; }
-         .dash-topbar { padding-left:9px; padding-right:9px; }
-         .topbar-left h1 { font-size:13px; }
-         .topbar-left p { display:none; }
-         .topbar-actions { gap:4px; }
-         .top-user { padding-left:2px; }
+         .dash-topbar { padding-left:12px; padding-right:12px; }
+         .topbar-mobile-brand { font-size:17px; gap:6px; }
+         .topbar-mobile-brand img { width:36px; height:36px; flex-basis:36px; }
+         .topbar-actions { gap:6px; }
+         .top-user { padding:0; }
          .stats-grid { gap:8px; }
          .stat-card { padding:10px; }
          .stat-value { font-size:20px; }
@@ -2529,7 +2603,7 @@ export default function Dashboard() {
           </div>
           <button
             className="sidebar-logout"
-            onClick={() => notify("Connect your logout handler here.")}
+            onClick={handleLogout}
             title="Logout"
           >
             <LogOut size={16} />
@@ -2549,14 +2623,11 @@ export default function Dashboard() {
       <main className="dash-main">
         <header className="dash-topbar">
           <div className="topbar-left">
-            <button
-              className="mobile-menu"
-              onClick={() => setShowSidebar(!showSidebar)}
-            >
-              {showSidebar ? <X size={21} /> : <Menu size={21} />}
-            </button>
-
-            <div>
+            <a href="/" className="topbar-mobile-brand" aria-label="RakshTag home">
+              <img src="/raksh-tag-shield-transparent.png" alt="RakshTag" />
+              <span>Raksh<span>Tag</span></span>
+            </a>
+            <div className="topbar-page-heading">
               <h1>{pageTitle[activePage]}</h1>
               <p>Manage your safety from one place.</p>
             </div>
@@ -2594,7 +2665,7 @@ export default function Dashboard() {
                   ) : (
                     <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 10 }}>
                       {liveScans.slice(0, 8).map((scan) => {
-                        const mapUrl = getScanMapUrl(scan.location);
+                        const mapUrl = shareFinderLocation ? getScanMapUrl(scan.location) : null;
                         return (
                           <div key={scan.id} style={{ padding: "11px 0", borderTop: "1px solid #edf0f6" }}>
                             <strong style={{ display: "block" }}>{scan.itemName} scanned</strong>
@@ -2687,7 +2758,20 @@ export default function Dashboard() {
                     {items.slice(0, 4).map((item) => {
                       const ItemIcon = item.icon;
                       return (
-                        <div className="overview-tag-row" key={item.id}>
+                        <div
+                          className="overview-tag-row overview-tag-clickable"
+                          key={item.id}
+                          onClick={() => setSelectedItem(item)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setSelectedItem(item);
+                            }
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Manage ${item.name}`}
+                        >
                           <div className={`item-icon ${item.color}`}><ItemIcon size={19}/></div>
                           <div className="overview-tag-meta">
                             <strong>{item.name}</strong>
@@ -2696,7 +2780,6 @@ export default function Dashboard() {
                           <span className={`status-pill ${item.status === "Active" ? "active" : "inactive"}`}>
                             <span className="status-dot"/>{item.status}
                           </span>
-                          <button className="more-btn" onClick={() => setSelectedItem(item)} aria-label={`Manage ${item.name}`}><MoreHorizontal size={19}/></button>
                         </div>
                       );
                     })}
@@ -2792,7 +2875,7 @@ export default function Dashboard() {
                   className="primary-btn"
                   onClick={() => notify("Connect your family registration flow.")}
                 >
-                  <Plus size={17} /> Add Family Member
+                  <Plus size={17} /> Add Family Members
                 </button>
               </section>
 
@@ -2833,7 +2916,7 @@ export default function Dashboard() {
                     className="family-add-card"
                     onClick={() => notify("Connect your family registration flow.")}
                   >
-                    <Plus size={19} /> Add another family member
+                    <Plus size={19} /> Add Family Members
                   </button>
                 </div>
               </div>
@@ -2882,6 +2965,7 @@ export default function Dashboard() {
 
               {(() => {
                 const locatedScans = liveScans.filter((scan) =>
+                  shareFinderLocation &&
                   scan.location &&
                   Number.isFinite(Number(scan.location.latitude)) &&
                   Number.isFinite(Number(scan.location.longitude))
@@ -2997,7 +3081,7 @@ export default function Dashboard() {
                 <div className="activity-list">
                   {liveScans.length > 0 ? (
                     liveScans.map((scan) => {
-                      const mapUrl = getScanMapUrl(scan.location);
+                      const mapUrl = shareFinderLocation ? getScanMapUrl(scan.location) : null;
                       return (
                         <div className="activity-item" key={scan.id}>
                           <div className={`activity-icon ${scan.location ? "success" : ""}`}>
@@ -3086,58 +3170,66 @@ export default function Dashboard() {
               <section className="welcome-row">
                 <div>
                   <h2>Account Settings</h2>
-                  <p>Manage your account and privacy preferences.</p>
+                  <p>Review your profile and manage your safety preferences.</p>
                 </div>
               </section>
-
               <div className="simple-page-panel">
-                <h3>Personal Information</h3>
-                <p>Account details and profile preferences.</p>
-
-                <div className="settings-row">
-                  <div>
-                    <strong>Account Name</strong>
-                    <span>{displayName}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+                  <div className="profile-avatar" style={{ width: 58, height: 58, borderRadius: "50%" }}>
+                    {profileImage ? <img src={profileImage} alt={`${displayName} profile`} referrerPolicy="no-referrer" /> : userInitials}
                   </div>
-                  <button
-                    className="secondary-btn"
-                    onClick={() => notify("Connect profile editing.")}
-                  >
-                    <Pencil size={12} /> Edit
-                  </button>
+                  <div style={{ minWidth: 0 }}>
+                    <h3 style={{ marginBottom: 4 }}>{displayName}</h3>
+                    <p style={{ margin: 0 }}>{userEmail}</p>
+                  </div>
                 </div>
-
+                <h3>Personal Information</h3>
+                <p>These details are associated with your signed-in account.</p>
                 <div className="settings-row">
-                  <div>
-                    <strong>Email Address</strong>
-                    <span>{userEmail}</span>
+                  <div style={{ flex: 1 }}>
+                    <strong>Account Name</strong>
+                    {editingProfile ? (
+                      <form onSubmit={saveProfileName} style={{ display: "flex", gap: 8, marginTop: 9, flexWrap: "wrap" }}>
+                        <input className="form-control" style={{ maxWidth: 300 }} value={profileNameDraft}
+                          onChange={(event) => setProfileNameDraft(event.target.value)} aria-label="Profile name" required />
+                        <button className="primary-btn" type="submit">Save</button>
+                        <button className="secondary-btn" type="button" onClick={() => { setProfileNameDraft(displayName); setEditingProfile(false); }}>Cancel</button>
+                      </form>
+                    ) : <span>{displayName}</span>}
                   </div>
+                  {!editingProfile && (
+                    <button className="secondary-btn" type="button" onClick={() => { setProfileNameDraft(displayName); setEditingProfile(true); }}>
+                      <Pencil size={12} /> Edit
+                    </button>
+                  )}
+                </div>
+                <div className="settings-row">
+                  <div><strong>Email Address</strong><span>{userEmail}</span></div>
                   <CheckCircle2 size={18} color="#159866" />
                 </div>
-
                 <div className="settings-row">
-                  <div>
-                    <strong>Privacy & Location</strong>
-                    <span>Control how finder location information is used.</span>
-                  </div>
-                  <button
-                    className="secondary-btn"
-                    onClick={() => notify("Connect privacy settings.")}
-                  >
-                    Manage
-                  </button>
+                  <div><strong>Profile Photo</strong><span>{profileImage ? "Synced from your sign-in provider." : "No profile photo is available for this account."}</span></div>
                 </div>
-
+              </div>
+              <div className="simple-page-panel">
+                <h3>Privacy & Notifications</h3>
+                <p>Preferences apply to this dashboard session. Finder location is only available when the finder grants permission.</p>
                 <div className="settings-row">
-                  <div>
-                    <strong>Notifications</strong>
-                    <span>Manage scan and account notifications.</span>
-                  </div>
-                  <button
-                    className="secondary-btn"
-                    onClick={() => notify("Connect notification preferences.")}
-                  >
-                    Manage
+                  <div><strong>Show finder-shared location</strong><span>Display location coordinates shared during a QR scan.</span></div>
+                  <input type="checkbox" checked={shareFinderLocation} onChange={(event) => setShareFinderLocation(event.target.checked)} aria-label="Show finder-shared location" />
+                </div>
+                <div className="settings-row">
+                  <div><strong>Scan notifications</strong><span>Show in-app alerts when a QR scan event is received.</span></div>
+                  <input type="checkbox" checked={scanNotificationsEnabled} onChange={(event) => setScanNotificationsEnabled(event.target.checked)} aria-label="Enable scan notifications" />
+                </div>
+              </div>
+              <div className="simple-page-panel">
+                <h3>Session</h3>
+                <p>Sign out of RakshTag on this device.</p>
+                <div className="settings-row">
+                  <div><strong>Log out</strong><span>You will be returned to the login page.</span></div>
+                  <button className="secondary-btn" type="button" onClick={handleLogout} style={{ color: "#dc4d55" }}>
+                    <LogOut size={14} /> Logout
                   </button>
                 </div>
               </div>

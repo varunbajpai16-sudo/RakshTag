@@ -3,7 +3,7 @@ import crypto from "crypto";
 import QRCode from "qrcode";
 import { getIO } from "../config/socket.js";
 import Tag from "../model/tag.model.js";
-
+import Scan from "../model/scan.model.js";
 // Allowed item categories
 const ALLOWED_TYPES = ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"];
 
@@ -264,9 +264,10 @@ export const deleteTag = asyncHandler(async (req, res) => {
 // ========================================
 
 export const scanTag = asyncHandler(async (req, res) => {
-  const { publicToken } = req.params;
+  const publicToken = req.params.publicToken?.trim().replace(/\.+$/, "");
   const { location } = req.body || {};
 
+  // 1. Find registered tag
   const tag = await Tag.findOne({ publicToken });
 
   if (!tag) {
@@ -274,6 +275,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     throw new Error("Invalid or unregistered RakshTag");
   }
 
+  // 2. Check tag status
   if (tag.status === "INACTIVE") {
     return res.status(200).json({
       success: true,
@@ -282,10 +284,15 @@ export const scanTag = asyncHandler(async (req, res) => {
     });
   }
 
-  // Validate optional scanner location
+  // 3. Validate scanner location
   let safeLocation = null;
 
   if (location !== undefined && location !== null) {
+    if (typeof location !== "object" || Array.isArray(location)) {
+      res.status(400);
+      throw new Error("Invalid scanner location");
+    }
+
     const { latitude, longitude, accuracy } = location;
 
     const valid =
@@ -309,56 +316,68 @@ export const scanTag = asyncHandler(async (req, res) => {
     };
   }
 
-  // Update scan statistics
-  const updatedTag = await Tag.findOneAndUpdate(
-    { _id: tag._id },
+  // 4. Create a separate scan history record
+  const scan = await Scan.create({
+    tag: tag._id,
+    location: safeLocation,
+    locationPermission: Boolean(safeLocation),
+    scannerInfo: {
+      userAgent: req.get("user-agent") || null,
+    },
+  });
+
+  // 5. Update tag scan statistics
+  const updatedTag = await Tag.findByIdAndUpdate(
+    tag._id,
     {
       $inc: { totalScans: 1 },
-      $set: { lastScannedAt: new Date() },
+      $set: { lastScannedAt: scan.scannedAt },
     },
-    { returnDocument: "after" },
-  );
-  const ownerId = updatedTag.userId.toString();
-  const ownerRoom = `user:${ownerId}`;
-
-  const connectedSockets = getIO().sockets.adapter.rooms.get(ownerRoom);
-
-  console.log("📢 TARGET ROOM:", ownerRoom);
-  console.log(
-    "👥 SOCKETS IN OWNER ROOM:",
-    connectedSockets ? [...connectedSockets] : [],
+    { new: true },
   );
 
-  getIO()
-    .to(ownerRoom)
-    .emit("qr-scanned", {
-      title: "RAKSHTAG Alert",
-      message: "Someone scanned your QR code!",
-      itemName: updatedTag.itemName,
-      scannedAt: new Date(),
-      location: location || null,
-    });
-  // Notify the tag owner
+  if (!updatedTag) {
+    res.status(404);
+    throw new Error("Tag not found");
+  }
+
+  // 6. Notify tag owner (only once)
   try {
-    getIO().to(`user:${updatedTag.userId}`).emit("qr-scanned", {
+    const ownerId = updatedTag.userId.toString();
+    const ownerRoom = `user:${ownerId}`;
+
+    console.log("📢 TARGET ROOM:", ownerRoom);
+
+    const connectedSockets = getIO().sockets.adapter.rooms.get(ownerRoom);
+
+    console.log(
+      "👥 SOCKETS IN OWNER ROOM:",
+      connectedSockets ? [...connectedSockets] : [],
+    );
+
+    getIO().to(ownerRoom).emit("qr-scanned", {
       title: "RAKSHTAG Alert",
       message: "Someone scanned your QR code!",
       itemName: updatedTag.itemName,
-      scannedAt: new Date(),
+      scannedAt: scan.scannedAt,
       location: safeLocation,
+      scanId: scan._id,
     });
   } catch (error) {
     console.error("Socket notification failed:", error);
   }
 
-  // Return only safe public information
+  // 7. Return safe public information
   return res.status(200).json({
     success: true,
     active: true,
+    message: "RakshTag scanned successfully",
+
     data: {
       itemType: updatedTag.itemType,
       itemName: updatedTag.itemName,
       status: updatedTag.status,
+
       availableActions:
         updatedTag.itemType === "CHILD"
           ? ["CONTACT_GUARDIAN"]

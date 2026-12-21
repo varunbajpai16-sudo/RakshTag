@@ -100,7 +100,7 @@ function Brand() {
 }
 
 export default function HomePage() {
-  const { isAuthenticated } = useSelector((state) => state.user);
+  const { isAuthenticated, user } = useSelector((state) => state.user);
   const [loader, setLoader] = useState(true);
   const navigate = useNavigate();
   const [showDemo, setShowDemo] = useState(false);
@@ -179,16 +179,38 @@ export default function HomePage() {
           </nav>
 
           <div className="header-actions">
-            <a
-              className="btn btn-primary"
-              href="#get-started"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("/get-started");
-              }}
-            >
-              Get Started <ArrowRight size={17} />
-            </a>
+            {isAuthenticated && user ? (
+              <button
+                type="button"
+                className="navbar-avatar-btn"
+                onClick={() => navigate("/dashboard")}
+                title={user.name || "My Account"}
+                aria-label="Open dashboard"
+              >
+                <img
+                  src={user.avatar || user.picture || "/default-avatar.png"}
+                  alt={user.name ? `${user.name}'s avatar` : "User avatar"}
+                  className="navbar-avatar"
+                  referrerPolicy="no-referrer"
+                  onError={(event) => {
+                    if (event.currentTarget.dataset.fallbackApplied) return;
+                    event.currentTarget.dataset.fallbackApplied = "true";
+                    event.currentTarget.src = "/default-avatar.png";
+                  }}
+                />
+              </button>
+            ) : (
+              <a
+                className="btn btn-primary"
+                href="#get-started"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/get-started");
+                }}
+              >
+                Get Started <ArrowRight size={17} />
+              </a>
+            )}
           </div>
         </header>
 
@@ -539,6 +561,34 @@ export default function HomePage() {
         @media (prefers-reduced-motion: reduce) {
           .raksh-demo-backdrop,
           .raksh-demo-modal { animation: none; }
+        }
+
+        .navbar-avatar-btn {
+          display: grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          padding: 2px;
+          border: 2px solid #079be8;
+          border-radius: 50%;
+          background: #fff;
+          overflow: hidden;
+          flex-shrink: 0;
+          cursor: pointer;
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .navbar-avatar-btn:hover {
+          transform: scale(1.08);
+          box-shadow: 0 4px 14px rgba(7, 155, 232, .25);
+        }
+
+        .navbar-avatar {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          object-fit: cover;
         }
       `}</style>
     </main>
