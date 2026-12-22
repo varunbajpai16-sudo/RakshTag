@@ -52,7 +52,7 @@ export default function Login() {
 
       dispatch(setUserLoading(true));
 
-      const result = await authAPI.post("/api/auth/google", {
+      const result = await authAPI.post("/auth/google", {
         credential: response.credential,
       });
 
