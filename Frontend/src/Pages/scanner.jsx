@@ -25,7 +25,7 @@ const QRScanPage = () => {
     try {
       // This assumes the tag router is mounted at /api/tags.
       const response = await axios.post(
-        `${API_BASE_URL}/tags/scan/${encodeURIComponent(publicToken)}`,
+        `${API_BASE_URL}tags/scan/${encodeURIComponent(publicToken)}`,
         { location: capturedLocation },
         { withCredentials: false }
       );
