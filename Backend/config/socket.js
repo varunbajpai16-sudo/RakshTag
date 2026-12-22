@@ -7,7 +7,7 @@ let io;
 export const initializeSocket = (httpServer) => {
   io = new Server(httpServer, {
     cors: {
-      origin: "https://qr-safety-xi.vercel.app/",
+      origin: process.env.FRONTEND_URL,
       credentials: true,
     },
   });
