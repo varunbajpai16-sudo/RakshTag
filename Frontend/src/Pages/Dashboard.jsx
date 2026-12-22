@@ -109,14 +109,27 @@ export default function Dashboard() {
     SIBLING: "Sibling",
     OTHER: "Other",
   }[relationship] || "Other");
-  const familyMembers = backendMembers.map((member) => ({
-    ...member,
-    id: member._id,
-    relation: relationshipLabel(member.relationship),
-    code: "Family profile",
-    status: member.isActive ? "Protected" : "Inactive",
-    color: "purple",
-  }));
+  const familyMembers = backendMembers.map((member) => {
+    const linkedTag = backendTags.find((tag) =>
+      String(
+        tag.familyMemberId ||
+        tag.itemDetails?.familyMemberId ||
+        tag.itemDetails?.memberId ||
+        tag.member?._id ||
+        tag.member ||
+        ""
+      ) === String(member._id)
+    );
+    return {
+      ...member,
+      id: member._id,
+      relation: relationshipLabel(member.relationship),
+      qrTag: linkedTag || null,
+      code: linkedTag?.publicToken ? `QR active · ${shortQrId(linkedTag.publicToken)}` : "QR not generated",
+      status: member.isActive ? "Protected" : "Inactive",
+      color: "purple",
+    };
+  });
   // Shared Redux-backed scan history for Overview, Location Map and Scan Activity.
   const scanActivities = backendScans.map((scan) => {
     const tag = scan.tag && typeof scan.tag === "object" ? scan.tag : {};
@@ -552,6 +565,41 @@ export default function Dashboard() {
     }
   };
 
+  const createFamilyMemberQr = async (member) => {
+    if (!member?._id) throw new Error("Family member was saved, but its ID was not returned by the server.");
+
+    // Reuse an existing linked QR rather than creating duplicates.
+    const existingTag = backendTags.find((tag) =>
+      String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
+    );
+    if (existingTag?.publicToken) {
+      setQrPreviewItem({ name: member.name, code: existingTag.publicToken });
+      return existingTag;
+    }
+
+    const tagResponse = await axiosInstance.post("/tags/create", {
+      itemName: `${member.name} - Family QR`,
+      itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
+      itemDetails: {
+        familyMemberId: member._id,
+        familyMemberName: member.name,
+        relationship: member.relationship,
+        childName: member.relationship === "CHILD" ? member.name : undefined,
+        age: member.age ?? null,
+        guardianPhone: member.phone || "",
+        description: `Family safety QR for ${member.name}`,
+      },
+    });
+    const tagData = getResponseData(tagResponse);
+    const createdTag = tagData.tag || tagData;
+    if (!createdTag?._id || !createdTag?.publicToken) {
+      throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
+    }
+    dispatch({ type: "tags/addTag", payload: createdTag });
+    setQrPreviewItem({ name: member.name, code: createdTag.publicToken });
+    return createdTag;
+  };
+
   const handleAddFamilyMember = async (event) => {
     event.preventDefault();
     if (!memberForm.name.trim()) return;
@@ -563,22 +611,34 @@ export default function Dashboard() {
         age: memberForm.age === "" ? null : Number(memberForm.age),
         phone: memberForm.phone.trim(),
       };
-      const response = editingMember
+      const isEditing = Boolean(editingMember);
+      const response = isEditing
         ? await axiosInstance.put(`/members/${editingMember._id}`, payload)
         : await axiosInstance.post("/members", payload);
       const data = getResponseData(response);
       const member = data.member || data;
       if (member?._id) {
-        dispatch({ type: editingMember ? "members/updateMember" : "members/addMember", payload: member });
+        dispatch({ type: isEditing ? "members/updateMember" : "members/addMember", payload: member });
       } else {
         const refreshed = await axiosInstance.get("/members");
         const result = getResponseData(refreshed);
         dispatch({ type: "members/setMembers", payload: Array.isArray(result) ? result : result.members || [] });
       }
+
       setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" });
       setEditingMember(null);
       setShowMemberForm(false);
-      notify(editingMember ? "Family member updated." : "Family member added.");
+
+      if (!isEditing && member?._id) {
+        try {
+          await createFamilyMemberQr(member);
+          notify("Family member added and QR code generated.");
+        } catch (qrError) {
+          notify(`Family member added, but QR generation failed: ${getErrorMessage(qrError)}`);
+        }
+      } else {
+        notify("Family member updated.");
+      }
     } catch (error) {
       notify(getErrorMessage(error));
     } finally {
@@ -3205,6 +3265,34 @@ export default function Dashboard() {
                         <i /> {member.status}
                       </span>
                       <div className="family-actions">
+                        {member.qrTag?.publicToken ? (
+                          <button
+                            type="button"
+                            className="family-action-btn edit"
+                            onClick={() => setQrPreviewItem({ name: member.name, code: member.qrTag.publicToken })}
+                          >
+                            <QrCode size={14} /> View QR
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="family-action-btn edit"
+                            disabled={apiBusy}
+                            onClick={async () => {
+                              setApiBusy(true);
+                              try {
+                                await createFamilyMemberQr(member);
+                                notify("Family QR code generated.");
+                              } catch (error) {
+                                notify(getErrorMessage(error));
+                              } finally {
+                                setApiBusy(false);
+                              }
+                            }}
+                          >
+                            <QrCode size={14} /> Generate QR
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="family-action-btn edit"

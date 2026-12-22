@@ -14,7 +14,16 @@ const validateItemDetails = (itemType, details = {}) => {
   }
 
   const allowedFields = {
-    CHILD: ["childName", "age", "guardianName", "guardianPhone", "description"],
+   CHILD: [
+  "childName",
+  "age",
+  "guardianName",
+  "guardianPhone",
+  "description",
+  "familyMemberId",
+  "familyMemberName",
+  "relationship",
+],
     BAG: ["brand", "color", "description"],
     ELECTRONICS: ["brand", "model", "color", "serialNumber", "description"],
     KEYS: ["description", "keyType"],
@@ -87,8 +96,6 @@ export const createTag = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("Item type and item name are required");
   }
-  console.log("Received itemType:", itemType);
-  console.log("Allowed types:", ALLOWED_TYPES);
 
   if (!ALLOWED_TYPES.includes(itemType)) {
     res.status(400);
@@ -346,14 +353,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     const ownerId = updatedTag.userId.toString();
     const ownerRoom = `user:${ownerId}`;
 
-    console.log("📢 TARGET ROOM:", ownerRoom);
-
     const connectedSockets = getIO().sockets.adapter.rooms.get(ownerRoom);
-
-    console.log(
-      "👥 SOCKETS IN OWNER ROOM:",
-      connectedSockets ? [...connectedSockets] : [],
-    );
 
     getIO().to(ownerRoom).emit("qr-scanned", {
       title: "RAKSHTAG Alert",
@@ -394,8 +394,7 @@ export const getTagScans = asyncHandler(async (req, res) => {
 
   const tagIds = userTags.map((tag) => tag._id);
 
-  console.log("Logged-in user:", req.user._id);
-  console.log("User tags:", tagIds);
+
 
   const scans = await Scan.find({
     tag: { $in: tagIds },
@@ -403,7 +402,7 @@ export const getTagScans = asyncHandler(async (req, res) => {
     .populate("tag")
     .sort({ createdAt: -1 });
 
-  console.log("Total scans:", scans.length);
+
 
   return res.status(200).json({
     success: true,
