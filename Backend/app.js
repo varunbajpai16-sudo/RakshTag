@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 // 🛣️ Import Routes
 import authRouter from "./routes/auth.route.js";
 import tagRoutes from "./routes/tag.route.js";
-
+import familyMemberRoutes from "./routes/members.route.js";
 const app = express();
 
 // 🌐 CORS Configuration
@@ -29,7 +29,7 @@ app.use(express.static("public"));
 // 🔐 Authentication Routes
 app.use("/api/auth", authRouter);
 app.use("/api/tags", tagRoutes);
-
+app.use("/api/members", familyMemberRoutes);
 // 🏠 Health Check
 app.get("/", (req, res) => {
   res.status(200).json({

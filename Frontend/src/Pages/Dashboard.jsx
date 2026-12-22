@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import axiosInstance from "../services/axios.service.js";
 import {
   socket,
   connectSocket,
@@ -46,106 +47,6 @@ import {
   ScanLine,
 } from "lucide-react";
 
-const initialItems = [
-  {
-    id: 1,
-    name: "Travel Backpack",
-    category: "Personal Belongings",
-    type: "Bag",
-    icon: Backpack,
-    code: "QRS-2026-001",
-    status: "Active",
-    scans: 3,
-    date: "Dec 08, 2026",
-    color: "blue",
-  },
-  {
-    id: 2,
-    name: "Family Safety Band",
-    category: "Child Safety",
-    type: "Wristband",
-    icon: Watch,
-    code: "QRS-2026-002",
-    status: "Active",
-    scans: 8,
-    date: "Dec 05, 2026",
-    color: "purple",
-  },
-  {
-    id: 3,
-    name: "House Keys",
-    category: "Personal Belongings",
-    type: "Keys",
-    icon: KeyRound,
-    code: "QRS-2026-003",
-    status: "Active",
-    scans: 1,
-    date: "Dec 02, 2026",
-    color: "orange",
-  },
-  {
-    id: 4,
-    name: "Office Laptop",
-    category: "Electronics",
-    type: "Electronics",
-    icon: Smartphone,
-    code: "QRS-2026-004",
-    status: "Inactive",
-    scans: 0,
-    date: "Nov 28, 2026",
-    color: "green",
-  },
-];
-
-const activities = [
-  {
-    id: 1,
-    name: "Family Safety Band",
-    code: "QRS-2026-002",
-    location: "Location shared by finder",
-    time: "Today, 10:42 AM",
-    status: "Location received",
-    type: "success",
-  },
-  {
-    id: 2,
-    name: "Travel Backpack",
-    code: "QRS-2026-001",
-    location: "Location unavailable",
-    time: "Yesterday, 04:18 PM",
-    status: "QR scanned",
-    type: "normal",
-  },
-  {
-    id: 3,
-    name: "House Keys",
-    code: "QRS-2026-003",
-    location: "Location shared by finder",
-    time: "Dec 07, 2026",
-    status: "Location received",
-    type: "success",
-  },
-];
-
-const familyMembers = [
-  {
-    id: 1,
-    name: "Family Member 1",
-    relation: "Child profile",
-    code: "QRS-2026-002",
-    status: "Protected",
-    color: "purple",
-  },
-  {
-    id: 2,
-    name: "Family Member 2",
-    relation: "Family profile",
-    code: "Not linked",
-    status: "Setup needed",
-    color: "blue",
-  },
-];
-
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "My QR Codes", icon: QrCode },
@@ -158,6 +59,9 @@ const navItems = [
 export default function Dashboard() {
   // Authenticated Google user from the Redux user slice.
   const { user } = useSelector((state) => state.user);
+  const backendTags = useSelector((state) => state.tags?.tags || []);
+  const backendMembers = useSelector((state) => state.members?.members || []);
+  const backendScans = useSelector((state) => state.scans?.scans || []);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -172,14 +76,71 @@ export default function Dashboard() {
     .map((part) => part[0].toUpperCase())
     .join("") || "U";
   const [activePage, setActivePage] = useState("Overview");
-  const [items, setItems] = useState(initialItems);
+  const itemTypeToUi = (value) => ({
+    CHILD: "Wristband", BAG: "Bag", ELECTRONICS: "Electronics",
+    KEYS: "Keys", OTHER: "Other",
+  }[value] || "Other");
+  const itemTypeToCategory = (value) => ({
+    CHILD: "Child Safety", BAG: "Personal Belongings",
+    ELECTRONICS: "Electronics", KEYS: "Personal Belongings", OTHER: "Other",
+  }[value] || "Other");
+  const items = backendTags.map((tag) => ({
+    ...tag,
+    id: tag._id,
+    name: tag.itemName,
+    category: itemTypeToCategory(tag.itemType),
+    type: itemTypeToUi(tag.itemType),
+    code: tag.publicToken,
+    status: tag.status === "ACTIVE" ? "Active" : tag.status === "INACTIVE" ? "Inactive" : "Lost",
+    scans: tag.totalScans || 0,
+    date: tag.createdAt ? new Date(tag.createdAt).toLocaleDateString() : "—",
+    contactNumber: tag.itemDetails?.contactNumber || "",
+    icon: tag.itemType === "CHILD" ? Watch : tag.itemType === "BAG" ? Backpack : tag.itemType === "KEYS" ? KeyRound : tag.itemType === "ELECTRONICS" ? Smartphone : Package,
+    color: "blue",
+  }));
+  const shortQrId = (value) => {
+    const token = String(value || "");
+    return token.length > 10 ? `${token.slice(0, 8)}…` : token || "—";
+  };
+  const relationshipLabel = (relationship) => ({
+    CHILD: "Child",
+    SPOUSE: "Spouse",
+    PARENT: "Parent",
+    SIBLING: "Sibling",
+    OTHER: "Other",
+  }[relationship] || "Other");
+  const familyMembers = backendMembers.map((member) => ({
+    ...member,
+    id: member._id,
+    relation: relationshipLabel(member.relationship),
+    code: "Family profile",
+    status: member.isActive ? "Protected" : "Inactive",
+    color: "purple",
+  }));
+  // Shared Redux-backed scan history for Overview, Location Map and Scan Activity.
+  const scanActivities = backendScans.map((scan) => {
+    const tag = scan.tag && typeof scan.tag === "object" ? scan.tag : {};
+    return {
+      ...scan,
+      id: scan._id || scan.scanId || scan.id,
+      itemName: scan.itemName || tag.itemName || scan.tagName || "Your RAKSH TAG",
+      publicToken: scan.publicToken || tag.publicToken || scan.qrId || "",
+      scannedAt: scan.scannedAt || scan.createdAt || scan.timestamp,
+      location: scan.location || scan.coordinates || null,
+    };
+  }).sort((a, b) => new Date(b.scannedAt || 0).getTime() - new Date(a.scannedAt || 0).getTime());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
+  const [showRegisterExisting, setShowRegisterExisting] = useState(false);
+  const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "" });
+  const [cameraActive, setCameraActive] = useState(false);
+  const scannerVideoRef = useRef(null);
+  const scannerStreamRef = useRef(null);
+  const scannerFrameRef = useRef(null);
   const [showSidebar, setShowSidebar] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [liveScans, setLiveScans] = useState([]);
   const [unreadScans, setUnreadScans] = useState(0);
   const [socketConnected, setSocketConnected] = useState(socket.connected);
   const [locationSearch, setLocationSearch] = useState("");
@@ -200,7 +161,14 @@ export default function Dashboard() {
     name: "",
     category: "Personal Belongings",
     type: "Bag",
+    publicToken: "",
   });
+  const [showMemberForm, setShowMemberForm] = useState(false);
+  const [editingMember, setEditingMember] = useState(null);
+  const [memberForm, setMemberForm] = useState({
+    name: "", relationship: "CHILD", age: "", phone: "",
+  });
+  const [apiBusy, setApiBusy] = useState(false);
 
   const filteredItems = items.filter((item) => {
     const matchesSearch =
@@ -275,15 +243,17 @@ export default function Dashboard() {
 
       console.log("🔔 QR SCAN EVENT RECEIVED:", payload);
       const scan = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        ...payload,
+        _id: payload._id || payload.scanId || `socket-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        tag: payload.tag?._id || payload.tag || payload.tagId || null,
         title: payload.title || "RAKSHTAG Alert",
         message: payload.message || "Someone scanned your QR code!",
-        itemName: payload.itemName || "Your RakshTag",
-        scannedAt: payload.scannedAt || new Date().toISOString(),
+        itemName: payload.itemName || payload.tag?.itemName || payload.tagName || "Your RAKSH TAG",
+        publicToken: payload.publicToken || payload.tag?.publicToken || payload.qrId || "",
+        scannedAt: payload.scannedAt || payload.createdAt || new Date().toISOString(),
         location: payload.location || null,
       };
-
-      setLiveScans((previous) => [scan, ...previous].slice(0, 50));
+      dispatch({ type: "scans/addScan", payload: scan });
       if (scanNotificationsEnabled) {
         setUnreadScans((previous) => previous + 1);
         setToast(`${scan.itemName} was scanned!`);
@@ -320,6 +290,81 @@ export default function Dashboard() {
     };
   }, [scanNotificationsEnabled]);
 
+  const getResponseData = (response) => response?.data?.data ?? response?.data ?? {};
+  const getErrorMessage = (error) =>
+    error?.response?.data?.message || error?.response?.data?.error || error?.message || "Something went wrong.";
+
+  // Fetch persisted scans once; subsequent Socket.IO events update the same slice.
+  useEffect(() => {
+    let mounted = true;
+    const loadScans = async () => {
+      dispatch({ type: "scans/setScansLoading", payload: true });
+      dispatch({ type: "scans/setScansError", payload: null });
+      try {
+        const response = await axiosInstance.get("tags/get-scans");
+        if (!mounted) return;
+        const data = getResponseData(response);
+        const scans = Array.isArray(data)
+          ? data
+          : data.scans || data.scanHistory || data.results || data.data?.scans || [];
+          console.log("📥 Loaded scan history:", scans);
+        dispatch({ type: "scans/setScans", payload: scans });
+      } catch (error) {
+        if (!mounted) return;
+        dispatch({ type: "scans/setScansError", payload: getErrorMessage(error) });
+        console.error("Could not load scan history:", error);
+      } finally {
+        if (mounted) dispatch({ type: "scans/setScansLoading", payload: false });
+      }
+    };
+    loadScans();
+    return () => { mounted = false; };
+  }, [dispatch]);
+
+  const mapItemType = (category, type) => {
+    if (category === "Child Safety") return "CHILD";
+    if (type === "Bag" || category === "Travel & Luggage") return "BAG";
+    if (type === "Keys") return "KEYS";
+    if (type === "Electronics" || category === "Electronics") return "ELECTRONICS";
+    return "OTHER";
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const loadDashboardData = async () => {
+      dispatch({ type: "tags/setTagsLoading", payload: true });
+      dispatch({ type: "members/setMembersLoading", payload: true });
+      try {
+        const [tagResponse, memberResponse] = await Promise.all([
+          axiosInstance.get("/tags/my-tags"),
+          axiosInstance.get("/members"),
+        ]);
+        if (!mounted) return;
+        const tagData = getResponseData(tagResponse);
+        const memberData = getResponseData(memberResponse);
+        const tags = Array.isArray(tagData) ? tagData : tagData.tags || tagData.data?.tags || [];
+        const members = Array.isArray(memberData) ? memberData : memberData.members || memberData.data?.members || [];
+        dispatch({ type: "tags/setTags", payload: tags });
+        dispatch({ type: "members/setMembers", payload: members });
+        dispatch({ type: "tags/setTagsError", payload: null });
+        dispatch({ type: "members/setMembersError", payload: null });
+      } catch (error) {
+        if (!mounted) return;
+        const message = getErrorMessage(error);
+        dispatch({ type: "tags/setTagsError", payload: message });
+        dispatch({ type: "members/setMembersError", payload: message });
+        notify(`Could not load dashboard data: ${message}`);
+      } finally {
+        if (mounted) {
+          dispatch({ type: "tags/setTagsLoading", payload: false });
+          dispatch({ type: "members/setMembersLoading", payload: false });
+        }
+      }
+    };
+    loadDashboardData();
+    return () => { mounted = false; };
+  }, [dispatch]);
+
   const formatScanTime = (value) => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
@@ -349,62 +394,206 @@ export default function Dashboard() {
     return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
-
-    if (!form.name.trim()) return;
-
-    const newItem = {
-      id: Date.now(),
-      name: form.name.trim(),
-      category: form.category,
-      type: form.type,
-      icon:
-        form.type === "Bag"
-          ? Backpack
-          : form.type === "Wristband"
-          ? Watch
-          : form.type === "Keys"
-          ? KeyRound
-          : Package,
-      code: `QRS-2026-${String(items.length + 1).padStart(3, "0")}`,
-      status: "Active",
-      scans: 0,
-      date: "Just now",
-      color: "blue",
-    };
-
-    setItems((prev) => [newItem, ...prev]);
-    setForm({
-      name: "",
-      category: "Personal Belongings",
-      type: "Bag",
-    });
-    setShowCreate(false);
-    setActivePage("My QR Codes");
-    notify("Item added to your dashboard.");
+    if (!form.name.trim()) {
+      notify("Enter an item or profile name.");
+      return;
+    }
+    setApiBusy(true);
+    try {
+      const response = await axiosInstance.post("/tags/create", {
+        itemName: form.name.trim(),
+        itemType: mapItemType(form.category, form.type),
+        itemDetails: {},
+      });
+      const data = getResponseData(response);
+      const createdTag = data.tag || data;
+      if (createdTag?._id) dispatch({ type: "tags/addTag", payload: createdTag });
+      else {
+        const refreshed = await axiosInstance.get("/tags/my-tags");
+        const result = getResponseData(refreshed);
+        dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
+      }
+      setForm({ name: "", category: "Personal Belongings", type: "Bag", publicToken: "" });
+      setShowCreate(false);
+      setActivePage("My QR Codes");
+      notify("QR tag registered successfully.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    } finally {
+      setApiBusy(false);
+    }
   };
 
-  const toggleStatus = (id) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status:
-                item.status === "Active" ? "Inactive" : "Active",
-            }
-          : item
-      )
-    );
-
-    notify("QR status updated.");
+  const extractPublicToken = (value) => {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw);
+      const parts = url.pathname.split("/").filter(Boolean);
+      return decodeURIComponent(parts[parts.length - 1] || raw);
+    } catch {
+      return raw;
+    }
   };
 
-  const deleteItem = (id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-    setSelectedItem(null);
-    notify("Item removed from this demo dashboard.");
+  const stopQrCamera = () => {
+    if (scannerFrameRef.current) cancelAnimationFrame(scannerFrameRef.current);
+    scannerFrameRef.current = null;
+    scannerStreamRef.current?.getTracks().forEach((track) => track.stop());
+    scannerStreamRef.current = null;
+    if (scannerVideoRef.current) scannerVideoRef.current.srcObject = null;
+    setCameraActive(false);
+  };
+
+  const startQrCamera = async () => {
+    if (!("BarcodeDetector" in window)) {
+      notify("Camera QR scanning is not supported in this browser. Enter the QR ID or URL manually.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      scannerStreamRef.current = stream;
+      if (scannerVideoRef.current) {
+        scannerVideoRef.current.srcObject = stream;
+        await scannerVideoRef.current.play();
+      }
+      setCameraActive(true);
+      const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+      const scanFrame = async () => {
+        if (!scannerVideoRef.current || !scannerStreamRef.current) return;
+        try {
+          const results = await detector.detect(scannerVideoRef.current);
+          if (results.length) {
+            const raw = String(results[0].rawValue || "").trim();
+            const qrCode = raw.split(/[?#]/)[0].replace(/\/$/, "").split("/").pop() || raw;
+            setExistingQrForm((previous) => ({ ...previous, code: qrCode }));
+            stopQrCamera();
+            notify("QR code captured. Add the details and register it.");
+            return;
+          }
+        } catch (error) { /* Keep scanning while the camera is active. */ }
+        scannerFrameRef.current = requestAnimationFrame(scanFrame);
+      };
+      scannerFrameRef.current = requestAnimationFrame(scanFrame);
+    } catch (error) {
+      notify("Could not access the camera. Check camera permission or enter the QR ID manually.");
+    }
+  };
+
+  const handleRegisterExistingQr = async (event) => {
+    event.preventDefault();
+    const publicToken = extractPublicToken(existingQrForm.code);
+    if (!publicToken || !existingQrForm.name.trim()) return;
+    if (items.some((item) => String(item.code).toLowerCase() === publicToken.toLowerCase())) {
+      notify("This QR code is already registered to your account.");
+      return;
+    }
+    setApiBusy(true);
+    try {
+      const response = await axiosInstance.post("/tags/create", {
+        itemName: existingQrForm.name.trim(),
+        itemType: mapItemType(existingQrForm.category, existingQrForm.type),
+        publicToken,
+        itemDetails: existingQrForm.contactNumber.trim()
+          ? { contactNumber: existingQrForm.contactNumber.trim() }
+          : {},
+      });
+      const data = getResponseData(response);
+      const createdTag = data.tag || data;
+      if (createdTag?._id) dispatch({ type: "tags/addTag", payload: createdTag });
+      else {
+        const refreshed = await axiosInstance.get("/tags/my-tags");
+        const result = getResponseData(refreshed);
+        dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
+      }
+      setExistingQrForm({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "" });
+      stopQrCamera();
+      setShowRegisterExisting(false);
+      setActivePage("My QR Codes");
+      notify("Existing RAKSH TAG QR registered successfully.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const toggleStatus = async (id) => {
+    const item = items.find((entry) => entry.id === id);
+    if (!item) return;
+    const nextStatus = item.status === "Active" ? "INACTIVE" : "ACTIVE";
+    try {
+      const response = await axiosInstance.put(`/tags/${id}`, { status: nextStatus });
+      const data = getResponseData(response);
+      const updatedTag = data.tag || data;
+      if (updatedTag?._id) {
+        dispatch({ type: "tags/updateTag", payload: updatedTag });
+      } else {
+        const refreshed = await axiosInstance.get("/tags/my-tags");
+        const result = getResponseData(refreshed);
+        dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
+      }
+      notify("QR status updated.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    }
+  };
+
+  const deleteItem = async (id) => {
+    try {
+      await axiosInstance.delete(`/tags/${id}`);
+      dispatch({ type: "tags/removeTag", payload: id });
+      setSelectedItem(null);
+      notify("QR tag deleted.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    }
+  };
+
+  const handleAddFamilyMember = async (event) => {
+    event.preventDefault();
+    if (!memberForm.name.trim()) return;
+    setApiBusy(true);
+    try {
+      const payload = {
+        name: memberForm.name.trim(),
+        relationship: memberForm.relationship,
+        age: memberForm.age === "" ? null : Number(memberForm.age),
+        phone: memberForm.phone.trim(),
+      };
+      const response = editingMember
+        ? await axiosInstance.put(`/members/${editingMember._id}`, payload)
+        : await axiosInstance.post("/members", payload);
+      const data = getResponseData(response);
+      const member = data.member || data;
+      if (member?._id) {
+        dispatch({ type: editingMember ? "members/updateMember" : "members/addMember", payload: member });
+      } else {
+        const refreshed = await axiosInstance.get("/members");
+        const result = getResponseData(refreshed);
+        dispatch({ type: "members/setMembers", payload: Array.isArray(result) ? result : result.members || [] });
+      }
+      setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" });
+      setEditingMember(null);
+      setShowMemberForm(false);
+      notify(editingMember ? "Family member updated." : "Family member added.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    } finally {
+      setApiBusy(false);
+    }
+  };
+
+  const handleDeleteFamilyMember = async (memberId) => {
+    try {
+      await axiosInstance.delete(`/members/${memberId}`);
+      dispatch({ type: "members/removeMember", payload: memberId });
+      notify("Family member removed.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    }
   };
 
   const pageTitle = {
@@ -497,7 +686,7 @@ export default function Dashboard() {
                   </td>
 
                   <td>
-                    <span className="code-text">{item.code}</span>
+                    <span className="code-text" title={item.code}>{shortQrId(item.code)}</span>
                   </td>
 
                   <td>
@@ -1353,6 +1542,20 @@ export default function Dashboard() {
         .empty-state span {
           font-size: 10px;
         }
+        .scan-empty-state {
+          align-items: flex-start;
+          padding: 22px 18px 25px;
+          color: #8491a7;
+          line-height: 1.55;
+        }
+        .scan-empty-state strong {
+          color: #263653;
+          font-size: 12px;
+        }
+        .scan-empty-state span {
+          max-width: 290px;
+          font-size: 10px;
+        }
 
         /* Activity */
 
@@ -1458,12 +1661,26 @@ export default function Dashboard() {
 
         .family-meta {
           min-width: 0;
-          flex: 1;
+          flex: 1 1 120px;
+          overflow: visible;
         }
 
         .family-meta strong {
           display: block;
-          font-size: 11px;
+          color: #17233e;
+          font-family: 'Manrope', sans-serif;
+          font-size: 13px;
+          font-weight: 800;
+          line-height: 1.45;
+          letter-spacing: 0;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          opacity: 1;
+          text-shadow: none;
+          filter: none;
+          transform: none;
+          -webkit-font-smoothing: antialiased;
+          text-rendering: geometricPrecision;
         }
 
         .family-meta span {
@@ -2113,6 +2330,30 @@ export default function Dashboard() {
        .location-history-panel { margin-bottom:4px; }.location-history-empty {display:flex;align-items:center;gap:10px;padding:17px;border:1px dashed #d9e4f3;border-radius:12px;background:#f9fbff;color:#7b8ca8;font-size:10px;line-height:1.6;}.location-history-empty svg {flex:none;color:#5783c6;}
        @media(max-width:850px){.location-map-layout{grid-template-columns:1fr}.map-empty-state{height:330px}}
 
+       /* Refined family profile cards */
+       .family-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:4px 20px 22px; }
+       .family-card { min-width:0; min-height:118px; display:grid; grid-template-columns:48px minmax(0,1fr) auto; grid-template-rows:auto 1fr; align-items:center; column-gap:13px; row-gap:12px; padding:17px; border:1px solid #e5ebf5; border-radius:17px; background:#fff; box-shadow:0 5px 18px rgba(25,48,91,.035); }
+       .family-card:hover { border-color:#c9e8fb; box-shadow:0 12px 26px rgba(25,91,145,.08); transform:translateY(-2px); }
+       .family-avatar { width:48px; height:48px; border-radius:15px; display:grid; place-items:center; background:linear-gradient(145deg,#f0eaff,#e9e1ff); color:#7955cb; }
+       .family-meta { min-width:0; flex:initial; }
+       .family-meta strong { color:#17233e; font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
+       .family-meta .family-relation { margin-top:4px; color:#8390a6; font-size:10px; }
+       .family-meta .family-code { display:flex; align-items:center; gap:5px; margin-top:7px; color:#7182a0; font-size:10px; }
+       .family-state { grid-column:3; grid-row:1; display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:20px; background:#eafaf3; color:#07845f; font-size:9px; font-weight:800; }
+       .family-state i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+       .family-state.pending { background:#fff5e8; color:#bd7b27; }
+       .family-actions { grid-column:1 / -1; display:flex; align-items:center; gap:8px; padding-top:11px; border-top:1px solid #f0f3f8; }
+       .family-action-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:33px; padding:0 11px; border:1px solid #e8edf5; border-radius:9px; background:#fff; color:#5f6e86; font:700 10px 'Manrope',sans-serif; cursor:pointer; transition:all .2s ease; }
+       .family-action-btn.edit:hover { color:#087fbd; border-color:#cdeafa; background:#f1faff; }
+       .family-action-btn.remove { margin-left:auto; color:#9b6870; }
+       .family-action-btn.remove:hover { color:#c34e5a; border-color:#f4d8dc; background:#fff7f7; }
+       .family-add-card { min-height:118px; padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px dashed #b9d7ea; border-radius:17px; background:linear-gradient(145deg,#f8fcff,#f2f9ff); color:#167eaf; transition:all .22s ease; }
+       .family-add-card:hover { border-color:#55b6e6; background:#eef8ff; transform:translateY(-2px); box-shadow:0 10px 22px rgba(24,137,190,.08); }
+       .family-add-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:11px; background:#e0f3ff; color:#078fce; }
+       .family-add-card strong { color:#176f9b; font-size:11px; }
+       .family-add-card small { color:#8a9bb0; font-size:9px; font-weight:500; }
+       @media(max-width:700px) { .family-grid { grid-template-columns:minmax(0,1fr); padding:0 13px 15px; gap:11px; } .family-card { grid-template-columns:44px minmax(0,1fr); padding:14px; } .family-avatar { width:44px; height:44px; } .family-state { grid-column:2; grid-row:2; justify-self:start; } .family-actions { grid-column:1 / -1; } .family-add-card { min-height:112px; } }
+
        @media (prefers-reduced-motion: reduce) {
           .qr-dashboard *,
           .qr-dashboard *::before,
@@ -2513,6 +2754,88 @@ export default function Dashboard() {
          .dash-toast { bottom:calc(78px + env(safe-area-inset-bottom)); }
        }
 
+
+       /* ===== Premium RakshTag overview refresh ===== */
+       .premium-welcome {
+         min-height:188px; position:relative; display:flex; align-items:center; justify-content:space-between;
+         gap:20px; overflow:hidden; margin:0 0 15px; padding:25px 30px;
+         border:1px solid #cde7fb; border-radius:19px;
+         background:linear-gradient(108deg,#e8f6ff 0%,#c9eaff 52%,#9bd9fb 100%);
+         box-shadow:0 10px 28px rgba(33,116,183,.09);
+       }
+       .premium-welcome::before,.premium-welcome::after { content:""; position:absolute; border:1px solid rgba(255,255,255,.48); border-radius:50%; pointer-events:none; }
+       .premium-welcome::before { width:360px;height:360px;right:13%;top:-230px; }
+       .premium-welcome::after { width:260px;height:260px;right:22%;bottom:-205px; }
+       .premium-welcome-copy { position:relative;z-index:3;max-width:610px; }
+       .premium-eyebrow { display:flex;align-items:center;gap:10px;color:#0878bd;font-size:9px;font-weight:900;letter-spacing:1.5px; }
+       .premium-eyebrow i { width:20px;height:1px;background:#168fd2; }
+       .premium-welcome h2 { margin:8px 0 5px;color:#102a50;font:800 clamp(25px,2.5vw,34px)/1.15 'Manrope',sans-serif;letter-spacing:-1.1px; }
+       .premium-welcome h2 em { color:#087fce;font-style:normal; }
+       .premium-welcome-copy>p { margin:0;color:#365777;font-size:12px;line-height:1.6; }
+       .premium-welcome-actions { display:flex;flex-wrap:wrap;gap:10px;margin-top:17px; }
+       .premium-primary-btn,.premium-outline-btn { min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:22px;font:800 10px 'Manrope',sans-serif;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s; }
+       .premium-primary-btn { border:1px solid #0b4c91;background:linear-gradient(110deg,#123d79,#087ec2);color:#fff;box-shadow:0 7px 16px rgba(10,75,139,.2); }
+       .premium-primary-btn:hover,.premium-outline-btn:hover { transform:translateY(-2px); }
+       .premium-outline-btn { border:1px solid #1689d4;background:rgba(255,255,255,.45);color:#12558e; }
+       .play-mark { display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#087fce;color:white;font-size:8px;padding-left:1px; }
+       .premium-hero-art { position:absolute;z-index:1;right:1.5%;top:0;bottom:0;width:43%;display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none; }
+       .premium-hero-art>img { position:relative;z-index:2;display:block;height:108%;max-width:58%;object-fit:contain;object-position:bottom right;filter:drop-shadow(0 12px 13px rgba(20,75,120,.13)); }
+       .premium-hero-shield { position:absolute;z-index:1;right:18%;top:12%;width:160px;height:145px;display:grid;place-items:center;color:rgba(255,255,255,.8);border:10px solid rgba(255,255,255,.34);border-radius:48% 48% 42% 42%;background:rgba(255,255,255,.18); }
+       .premium-hero-orbit { position:absolute;border:1px solid rgba(255,255,255,.48);border-radius:50%; }
+       .premium-hero-orbit.orbit-a { width:240px;height:150px;right:18%;top:18%;transform:rotate(-25deg); }
+       .premium-hero-orbit.orbit-b { width:190px;height:115px;right:24%;top:27%;transform:rotate(28deg); }
+       .premium-hero-note { position:absolute;z-index:3;right:42%;top:34%;color:#123d70;font-size:clamp(10px,1vw,14px);font-weight:800;font-style:italic;line-height:1.35;transform:rotate(-7deg); }
+       .premium-stat-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px; }
+       .premium-stat-card { position:relative;display:flex;align-items:center;gap:14px;min-height:83px;overflow:hidden;padding:14px 17px;border:1px solid #dbe8f7;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(30,65,110,.045); }
+       .premium-stat-card.stat-blue { background:linear-gradient(110deg,#fff 0%,#eaf7ff 100%);border-color:#cde7fb; }
+       .premium-stat-card.stat-green { background:linear-gradient(110deg,#fff 0%,#eafaf5 100%);border-color:#d2eee4; }
+       .premium-stat-card.stat-purple { background:linear-gradient(110deg,#fff 0%,#f3efff 100%);border-color:#e4dcfb; }
+       .premium-stat-icon { display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#dff2ff;color:#078bd1; }
+       .stat-green .premium-stat-icon { background:#d9f7ec;color:#079b72; }.stat-purple .premium-stat-icon { background:#e9e0ff;color:#8058d7; }
+       .premium-stat-card>div:nth-child(2) { position:relative;z-index:2;display:flex;flex-direction:column;gap:3px; }
+       .premium-stat-card strong { color:#132d55;font-size:25px;line-height:1;font-weight:850;letter-spacing:-.8px; }
+       .premium-stat-card>div:nth-child(2)>span { color:#607795;font-size:10px;font-weight:600; }
+       .premium-stat-spark { position:absolute;right:9px;bottom:12px;width:92px;height:30px;display:flex;align-items:flex-end;gap:5px;opacity:.72; }
+       .premium-stat-spark i { display:block;flex:1;border-radius:9px 9px 2px 2px;background:#55b9f3; }
+       .premium-stat-spark i:nth-child(1){height:30%}.premium-stat-spark i:nth-child(2){height:55%}.premium-stat-spark i:nth-child(3){height:42%}.premium-stat-spark i:nth-child(4){height:78%}.premium-stat-spark i:nth-child(5){height:95%}
+       .spark-green i { background:#31c5a5; }.spark-purple i { background:#a78af1; }
+       .premium-overview-grid { grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px;margin-bottom:14px; }
+       .premium-panel { border-color:#dce7f4;border-radius:17px;box-shadow:0 7px 22px rgba(23,52,91,.045); }
+       .premium-panel .panel-heading { padding:17px 18px 13px; }
+       .premium-panel-title { display:flex;align-items:center;gap:10px; }
+       .premium-panel-icon { display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:12px;background:#e5f4ff;color:#078bd1; }
+       .premium-panel-icon.green { background:#e1f8ef;color:#0c9a70; }
+       .premium-panel-title h3 { margin:0 0 3px;font-size:13px; }.premium-panel-title p { margin:0;font-size:9px; }
+       .premium-tag-list { padding:0 18px; }
+       .premium-tag-row { min-height:57px;gap:11px;border-top:1px solid #edf2f8; }
+       .premium-tag-row .item-icon { width:38px;height:38px;border-radius:12px; }
+       .premium-tag-row .overview-tag-meta strong { color:#1b3155;font-size:10px; }.premium-tag-row .overview-tag-meta span { font-size:8px; }
+       .premium-tag-row .more-btn { margin-left:1px;opacity:.75; }
+       .premium-add-row { width:calc(100% - 36px);margin-top:4px;margin-bottom:13px;min-height:36px;border:1px dashed #9fcdf0;border-radius:9px;background:#f7fbff;color:#1878b5;font-size:9px; }
+       .premium-timeline { position:relative;padding:0 17px 4px!important; }
+       .premium-activity-item { position:relative;align-items:flex-start;gap:10px;min-height:61px;padding:11px 0!important;border-top:1px solid #edf2f8!important;border-bottom:0!important; }
+       .premium-activity-item:first-child { border-top:0!important; }
+       .premium-activity-item .activity-icon { width:33px;height:33px;border-radius:11px; }
+       .premium-activity-item .activity-info { flex:1; }.premium-activity-item .activity-info strong { color:#1b3155;font-size:10px; }.premium-activity-item .activity-info p { color:#7889a5;font-size:8px;margin:3px 0 0; }
+       .timeline-state { flex:none;margin-top:3px;padding:5px 8px;border-radius:18px;font-size:8px;font-weight:850; }.timeline-state.safe { color:#07845f;background:#e0f8ee; }.timeline-state.scanned { color:#0878bf;background:#e4f3ff; }
+       .timeline-location-link { display:block;margin-top:4px;border:0;padding:0;background:none;color:#087eae;font:700 8px 'Manrope',sans-serif;cursor:pointer; }
+       .premium-panel .activity-privacy-note { margin:5px 13px 12px;padding:9px 10px;background:#eff7ff;border-radius:8px;font-size:8px; }
+       .premium-insights-panel { display:flex;align-items:center;gap:0;min-height:95px;margin:0 0 12px;padding:15px 18px;border:1px solid #dce8f5;border-radius:16px;background:linear-gradient(105deg,#fff 0%,#f5faff 70%,#e4f5ff 100%);box-shadow:0 7px 22px rgba(23,52,91,.04); }
+       .premium-insights-heading { display:flex;align-items:center;gap:10px;flex:1.05;min-width:160px;padding-right:17px; }
+       .premium-insights-heading .eyebrow { display:block;font-size:8px;letter-spacing:1px; }.premium-insights-heading h3 { margin:4px 0 0;color:#1b3155;font-size:14px; }
+       .premium-insight-metric { display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:4px 16px;border-left:1px solid #dce6f2; }
+       .insight-metric-icon { display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:#e4f3ff;color:#138bd0; }.insight-metric-icon.amber {background:#fff1d8;color:#d88a12}.insight-metric-icon.green {background:#def7ed;color:#0a9870}
+       .premium-insight-metric>div {display:flex;flex-direction:column;gap:3px;min-width:0}.premium-insight-metric small {color:#7587a2;font-size:8px}.premium-insight-metric strong {overflow:hidden;color:#1b3155;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.premium-insight-metric strong span,.premium-insight-metric>div>span {color:#7587a2;font-size:8px;font-weight:600}
+       .insight-family-btn {flex:none;min-height:35px;margin-left:8px;padding:0 12px;font-size:9px;background:#fff; }
+       .connection-dot { width:7px;height:7px;flex:none;border-radius:50%;background:#d49a3b; }.connection-dot.connected {background:#17a778;box-shadow:0 0 0 3px rgba(23,167,120,.12)}
+       @media(max-width:1100px) { .premium-hero-art {width:39%;right:0}.premium-hero-note{right:43%;font-size:10px}.premium-overview-grid{grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr)}.premium-stat-spark{opacity:.35} }
+       @media(max-width:900px) { .premium-overview-grid{grid-template-columns:1fr}.premium-hero-art{width:42%}.premium-insights-panel{flex-wrap:wrap;gap:12px}.premium-insights-heading{flex:1 1 100%;padding:0}.premium-insight-metric{flex:1 1 28%;padding:7px 10px}.insight-family-btn{margin-left:auto} }
+       @media(max-width:650px) {
+         .premium-welcome{min-height:230px;align-items:flex-start;padding:22px 18px;border-radius:16px}.premium-welcome-copy{max-width:100%;padding-right:0}.premium-welcome h2{max-width:300px;font-size:25px}.premium-welcome-copy>p{max-width:270px;font-size:10px}.premium-welcome-actions{max-width:230px;gap:7px;margin-top:13px}.premium-primary-btn,.premium-outline-btn{min-height:36px;padding:0 11px;font-size:9px}.premium-hero-art{right:-4px;bottom:0;top:45px;width:48%;opacity:.88}.premium-hero-art>img{height:100%;max-width:75%}.premium-hero-shield{right:12%;top:16%;width:100px;height:100px;border-width:7px}.premium-hero-shield svg{width:48px}.premium-hero-note{display:none}.premium-hero-orbit.orbit-a{width:150px;height:100px;right:10%;top:26%}.premium-hero-orbit.orbit-b{width:120px;height:75px;right:18%;top:32%}
+         .premium-stat-grid{grid-template-columns:1fr;gap:9px}.premium-stat-card{min-height:70px;padding:11px 13px}.premium-stat-icon{width:42px;height:42px}.premium-stat-card strong{font-size:22px}.premium-stat-spark{right:14px;opacity:.48}.premium-panel .panel-heading{padding:14px 13px 11px}.premium-tag-list{padding:0 13px}.premium-tag-row{min-height:55px;gap:8px}.premium-tag-row .more-btn{display:none}.premium-tag-row .status-pill{font-size:8px;padding:5px 6px}.premium-add-row{width:calc(100% - 26px);margin-left:13px;margin-right:13px}.premium-timeline{padding:0 13px 4px!important}.premium-activity-item{gap:8px}.timeline-state{font-size:7px;padding:5px 6px}.premium-insights-panel{align-items:stretch;flex-direction:column;padding:14px}.premium-insights-heading{flex:initial}.premium-insight-metric{flex:initial;border-left:0;border-top:1px solid #e4ebf4;padding:10px 0}.insight-family-btn{width:100%;margin:0}.overview-demo-note{font-size:8px;align-items:flex-start}
+       }
+       @media(max-width:380px) { .premium-welcome{min-height:245px;padding:18px 14px}.premium-welcome h2{font-size:22px}.premium-hero-art{width:44%;opacity:.65}.premium-welcome-actions{max-width:205px}.premium-primary-btn,.premium-outline-btn{font-size:8px;padding:0 9px}.premium-tag-row .overview-tag-meta strong{font-size:9px} }
+
      `}</style>
 
       {/* Sidebar */}
@@ -2660,14 +2983,14 @@ export default function Dashboard() {
                     </span>
                   </div>
 
-                  {liveScans.length === 0 ? (
+                  {scanActivities.length === 0 ? (
                     <p>No QR scans received yet. New scans will appear here in real time.</p>
                   ) : (
                     <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 10 }}>
-                      {liveScans.slice(0, 8).map((scan) => {
+                      {scanActivities.slice(0, 8).map((scan) => {
                         const mapUrl = shareFinderLocation ? getScanMapUrl(scan.location) : null;
                         return (
-                          <div key={scan.id} style={{ padding: "11px 0", borderTop: "1px solid #edf0f6" }}>
+                          <div key={scan.id || scan._id} style={{ padding: "11px 0", borderTop: "1px solid #edf0f6" }}>
                             <strong style={{ display: "block" }}>{scan.itemName} scanned</strong>
                             <p style={{ margin: "4px 0" }}>
                               {scan.location ? "Scanner location received" : "Location not shared"}
@@ -2710,56 +3033,59 @@ export default function Dashboard() {
         <div className="dash-content">
           {activePage === "Overview" && (
             <>
-              <section className="overview-intro">
-                <div>
-                  <span className="eyebrow">YOUR SAFETY SPACE</span>
-                  <h2>Welcome, {displayName}!</h2>
+              <section className="premium-welcome">
+                <div className="premium-welcome-copy">
+                  <span className="premium-eyebrow">YOUR SAFETY SPACE <i /></span>
+                  <h2>Welcome, <em>{displayName}!</em></h2>
                   <p>Manage your family bands and belongings from one place.</p>
-                </div>
-                <button className="primary-btn" onClick={() => setShowCreate(true)}>
-                  <Plus size={17} /> Add a QR tag
-                </button>
-              </section>
-
-              <section className="safety-status-card">
-                <div className="safety-status-mark"><ShieldCheck size={24} /></div>
-                <div className="safety-status-copy">
-                  <span className="safety-status-label">ACCOUNT STATUS</span>
-                  <h3>{activeCount} of {items.length} QR tags are active</h3>
-                  <p>Your active tags can help a finder contact you if something gets lost.</p>
-                </div>
-                <button className="status-manage" onClick={() => setActivePage("My QR Codes")}>
-                  Manage tags <ChevronRight size={15} />
-                </button>
-              </section>
-
-              <section className="overview-quick-stats">
-                <div className="quick-stat">
-                  <span className="quick-stat-icon"><QrCode size={18}/></span>
-                  <div><strong>{items.length}</strong><span>Registered tags</span></div>
-                </div>
-                <div className="quick-stat">
-                  <span className="quick-stat-icon green"><ScanLine size={18}/></span>
-                  <div><strong>{totalScans}</strong><span>Total scans</span></div>
-                </div>
-                <div className="quick-stat">
-                  <span className="quick-stat-icon purple"><Users size={18}/></span>
-                  <div><strong>{familyMembers.length}</strong><span>Family profiles</span></div>
-                </div>
-              </section>
-
-              <section className="overview-main-grid">
-                <div className="dash-panel overview-tags-panel">
-                  <div className="panel-heading">
-                    <div><h3>Your QR tags</h3><p>Items and people connected to your account.</p></div>
-                    <button className="view-all-btn" onClick={() => setActivePage("My QR Codes")}>See all <ChevronRight size={15}/></button>
+                  <div className="premium-welcome-actions">
+                    <button className="premium-primary-btn" onClick={() => setShowCreate(true)}>
+                      <ShieldCheck size={16} /> Register New Tag <ArrowUpRight size={15} />
+                    </button>
+                    <button className="premium-outline-btn" onClick={() => notify("How it works video will be available soon.")}>
+                      <span className="play-mark">▶</span> Watch How It Works
+                    </button>
                   </div>
-                  <div className="overview-tag-list">
+                </div>
+                <div className="premium-hero-art" aria-label="Child safety illustration">
+                  <div className="premium-hero-orbit orbit-a" />
+                  <div className="premium-hero-orbit orbit-b" />
+                  <div className="premium-hero-shield"><ShieldCheck size={70} strokeWidth={1.5} /></div>
+                  <img src="/hero-child.png" alt="Child wearing a backpack" />
+                  <span className="premium-hero-note">Because every<br />child's safety matters...</span>
+                </div>
+              </section>
+
+              <section className="premium-stat-grid">
+                <div className="premium-stat-card stat-blue">
+                  <span className="premium-stat-icon"><QrCode size={24}/></span>
+                  <div><strong>{items.length.toString().padStart(2, "0")}</strong><span>Registered Tags</span></div>
+                  <div className="premium-stat-spark spark-blue"><i/><i/><i/><i/><i/></div>
+                </div>
+                <div className="premium-stat-card stat-green">
+                  <span className="premium-stat-icon"><ScanLine size={24}/></span>
+                  <div><strong>{totalScans.toString().padStart(2, "0")}</strong><span>Total Scans</span></div>
+                  <div className="premium-stat-spark spark-green"><i/><i/><i/><i/><i/></div>
+                </div>
+                <div className="premium-stat-card stat-purple">
+                  <span className="premium-stat-icon"><Users size={24}/></span>
+                  <div><strong>{familyMembers.length.toString().padStart(2, "0")}</strong><span>Family Profiles</span></div>
+                  <div className="premium-stat-spark spark-purple"><i/><i/><i/><i/><i/></div>
+                </div>
+              </section>
+
+              <section className="overview-main-grid premium-overview-grid">
+                <div className="dash-panel overview-tags-panel premium-panel">
+                  <div className="panel-heading">
+                    <div className="premium-panel-title"><span className="premium-panel-icon blue"><QrCode size={19}/></span><div><h3>Your QR Tags</h3><p>Items and people connected to your account.</p></div></div>
+                    <button className="view-all-btn" onClick={() => setActivePage("My QR Codes")}>See all <ArrowUpRight size={15}/></button>
+                  </div>
+                  <div className="overview-tag-list premium-tag-list">
                     {items.slice(0, 4).map((item) => {
                       const ItemIcon = item.icon;
                       return (
                         <div
-                          className="overview-tag-row overview-tag-clickable"
+                          className="overview-tag-row overview-tag-clickable premium-tag-row"
                           key={item.id}
                           onClick={() => setSelectedItem(item)}
                           onKeyDown={(event) => {
@@ -2772,76 +3098,55 @@ export default function Dashboard() {
                           tabIndex={0}
                           aria-label={`Manage ${item.name}`}
                         >
-                          <div className={`item-icon ${item.color}`}><ItemIcon size={19}/></div>
-                          <div className="overview-tag-meta">
-                            <strong>{item.name}</strong>
-                            <span>{item.category}</span>
-                          </div>
-                          <span className={`status-pill ${item.status === "Active" ? "active" : "inactive"}`}>
-                            <span className="status-dot"/>{item.status}
-                          </span>
+                          <div className={`item-icon ${item.color}`}><ItemIcon size={21}/></div>
+                          <div className="overview-tag-meta"><strong>{item.name}</strong><span>{item.category}</span></div>
+                          <span className={`status-pill ${item.status === "Active" ? "active" : "inactive"}`}><span className="status-dot"/>{item.status}</span>
+                          <button className="more-btn" aria-label={`More options for ${item.name}`} onClick={(event) => { event.stopPropagation(); setSelectedItem(item); }}><MoreHorizontal size={18}/></button>
                         </div>
                       );
                     })}
                     {items.length === 0 && <div className="overview-empty">No tags yet. Add your first QR tag to get started.</div>}
                   </div>
-                  <button className="overview-add-row" onClick={() => setShowCreate(true)}><Plus size={16}/> Add another QR tag</button>
+                  <button className="overview-add-row premium-add-row" onClick={() => setShowCreate(true)}><Plus size={16}/> Add Another QR Tag</button>
                 </div>
 
-                <div className="dash-panel overview-activity-panel">
+                <div className="dash-panel overview-activity-panel premium-panel">
                   <div className="panel-heading">
-                    <div><h3>Recent scans</h3><p>Know when someone scans a tag.</p></div>
-                    <button className="view-all-btn" onClick={() => setActivePage("Scan Activity")}>See all <ChevronRight size={15}/></button>
+                    <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={19}/></span><div><h3>Recent Scans</h3><p>Know who scans a tag and when.</p></div></div>
+                    <button className="view-all-btn" onClick={() => setActivePage("Scan Activity")}>See all <ArrowUpRight size={15}/></button>
                   </div>
-                  <div className="activity-list">
-                    {liveScans.length > 0 ? liveScans.slice(0, 3).map((scan) => (
-                      <div className="activity-item" key={scan.id}>
-                        <div className={`activity-icon ${scan.location ? "success" : ""}`}>
-                          {scan.location ? <MapPin size={17}/> : <ScanLine size={17}/>}
-                        </div>
+                  <div className="activity-list premium-timeline">
+                    {scanActivities.length > 0 ? scanActivities.slice(0, 3).map((scan) => (
+                      <div className="activity-item premium-activity-item" key={scan.id || scan._id}>
+                        <div className={`activity-icon ${scan.location ? "success" : ""}`}>{scan.location ? <MapPin size={17}/> : <ScanLine size={17}/>}</div>
                         <div className="activity-info">
                           <strong>{scan.itemName}</strong>
                           <p>{scan.location ? "Location received" : "QR scanned · Location not shared"}</p>
                           <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
-                          {getScanMapUrl(scan.location) && (
-                            <button type="button" onClick={() => setActivePage("Location Map")}
-                              style={{ display: "inline-block", marginTop: 6, border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
-                              View on dashboard map
-                            </button>
-                          )}
+                          {getScanMapUrl(scan.location) && <button type="button" onClick={() => setActivePage("Location Map")} className="timeline-location-link">View shared location</button>}
                         </div>
+                        <span className={`timeline-state ${scan.location ? "safe" : "scanned"}`}>{scan.location ? "Safe" : "Scanned"}</span>
                       </div>
-                    )) : activities.slice(0, 3).map((activity) => (
-                      <div className="activity-item" key={activity.id}>
-                        <div className={`activity-icon ${activity.type === "success" ? "success" : ""}`}>
-                          {activity.type === "success" ? <MapPin size={17}/> : <ScanLine size={17}/>}
-                        </div>
-                        <div className="activity-info">
-                          <strong>{activity.name}</strong>
-                          <p>{activity.status}</p>
-                          <span className="activity-time">{activity.time}</span>
-                          {activity.location === "Location shared by finder" && <span className="scan-location-note"><MapPin size={11}/> Location shared by finder</span>}
-                        </div>
+                    )) : (
+                      <div className="overview-empty scan-empty-state">
+                        <ScanLine size={22} />
+                        <strong>No scans yet</strong>
+                        <span>Real QR scan activity will appear here when someone scans one of your tags.</span>
                       </div>
-                    ))}
+                    )}
                   </div>
                   <div className="activity-privacy-note"><ShieldCheck size={15}/> Location appears only when the person scanning chooses to share it.</div>
                 </div>
               </section>
 
-              <section className="overview-family-row">
-                <div>
-                  <span className="eyebrow">FAMILY SAFETY</span>
-                  <h3>People connected to you</h3>
-                  <p>Keep family profiles and their safety bands up to date.</p>
-                </div>
-                <div className="overview-family-right">
-                  <span className="family-summary">{familyMembers.filter((m) => m.status === "Protected").length} protected</span>
-                  <button className="secondary-btn" onClick={() => setActivePage("Family Safety")}>View family <ChevronRight size={14}/></button>
-                </div>
+              <section className="premium-insights-panel">
+                <div className="premium-insights-heading"><span className="premium-panel-icon blue"><Activity size={19}/></span><div><span className="eyebrow">YOUR ACCOUNT AT A GLANCE</span><h3>Safety Insights</h3></div></div>
+                <div className="premium-insight-metric"><span className="insight-metric-icon"><CalendarDays size={19}/></span><div><small>All-time activity</small><strong>{totalScans} <span>total scans</span></strong></div></div>
+                <div className="premium-insight-metric"><span className="insight-metric-icon amber"><Sparkles size={19}/></span><div><small>Most recent tag activity</small><strong>{scanActivities[0]?.itemName || "No activity yet"}</strong><span>{scanActivities[0] ? formatScanTime(scanActivities[0].scannedAt) : "Waiting for the first real scan"}</span></div></div>
+                <div className="premium-insight-metric"><span className="insight-metric-icon green"><ShieldCheck size={20}/></span><div><small>Protected family profiles</small><strong>{familyMembers.filter((member) => member.status === "Protected").length} <span>protected</span></strong></div></div>
+                <button className="premium-outline-btn insight-family-btn" onClick={() => setActivePage("Family Safety")}>View Family <ChevronRight size={15}/></button>
               </section>
-
-              <p className="overview-demo-note"><AlertCircle size={13}/> {socketConnected ? "Live scan notifications are connected." : "Waiting for the real-time server connection. Keep this dashboard open to receive instant scan alerts."}</p>
+              <p className="overview-demo-note"><span className={`connection-dot ${socketConnected ? "connected" : ""}`}/>{socketConnected ? "Live scan notifications are connected." : "Waiting for the real-time server connection. Keep this dashboard open to receive instant scan alerts."}</p>
             </>
           )}
 
@@ -2852,12 +3157,10 @@ export default function Dashboard() {
                   <h2>All your QR codes</h2>
                   <p>Manage, search and control your registered QR codes.</p>
                 </div>
-                <button
-                  className="primary-btn"
-                  onClick={() => setShowCreate(true)}
-                >
-                  <Plus size={17} /> Create New QR
-                </button>
+                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+                  <button className="secondary-btn" onClick={() => setShowRegisterExisting(true)}><ScanLine size={16}/> Register existing QR</button>
+                  <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={17} /> Create New QR</button>
+                </div>
               </section>
 
               {renderItemTable()}
@@ -2873,7 +3176,7 @@ export default function Dashboard() {
                 </div>
                 <button
                   className="primary-btn"
-                  onClick={() => notify("Connect your family registration flow.")}
+                  onClick={() => { setEditingMember(null); setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" }); setShowMemberForm(true); }}
                 >
                   <Plus size={17} /> Add Family Members
                 </button>
@@ -2889,34 +3192,55 @@ export default function Dashboard() {
 
                 <div className="family-grid">
                   {familyMembers.map((member) => (
-                    <div className="family-card" key={member.id}>
-                      <div
-                        className={`family-avatar ${
-                          member.color === "blue" ? "blue" : ""
-                        }`}
-                      >
-                        <UserRound size={22} />
+                    <article className="family-card" key={member.id}>
+                      <div className={`family-avatar ${member.color === "blue" ? "blue" : ""}`}>
+                        <UserRound size={23} />
                       </div>
                       <div className="family-meta">
                         <strong>{member.name}</strong>
-                        <span>{member.relation}</span>
-                        <span>{member.code}</span>
+                        <span className="family-relation">{member.relation} profile</span>
+                        <span className="family-code"><QrCode size={12} /> {member.code}</span>
                       </div>
-                      <span
-                        className={`family-state ${
-                          member.status === "Setup needed" ? "pending" : ""
-                        }`}
-                      >
-                        {member.status}
+                      <span className={`family-state ${member.status === "Setup needed" ? "pending" : ""}`}>
+                        <i /> {member.status}
                       </span>
-                    </div>
+                      <div className="family-actions">
+                        <button
+                          type="button"
+                          className="family-action-btn edit"
+                          onClick={() => {
+                            setEditingMember(member);
+                            setMemberForm({
+                              name: member.name || "",
+                              relationship: member.relationship || "OTHER",
+                              age: member.age ?? "",
+                              phone: member.phone || "",
+                            });
+                            setShowMemberForm(true);
+                          }}
+                        >
+                          <Pencil size={14} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="family-action-btn remove"
+                          onClick={() => handleDeleteFamilyMember(member.id)}
+                          aria-label={`Remove ${member.name}`}
+                        >
+                          <Trash2 size={14} /> Remove
+                        </button>
+                      </div>
+                    </article>
                   ))}
 
                   <button
+                    type="button"
                     className="family-add-card"
-                    onClick={() => notify("Connect your family registration flow.")}
+                    onClick={() => { setEditingMember(null); setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" }); setShowMemberForm(true); }}
                   >
-                    <Plus size={19} /> Add Family Members
+                    <span className="family-add-icon"><Plus size={20} /></span>
+                    <strong>Add a family member</strong>
+                    <small>Connect another person to your safety network</small>
                   </button>
                 </div>
               </div>
@@ -2964,14 +3288,14 @@ export default function Dashboard() {
               </div>
 
               {(() => {
-                const locatedScans = liveScans.filter((scan) =>
+                const locatedScans = scanActivities.filter((scan) =>
                   shareFinderLocation &&
                   scan.location &&
                   Number.isFinite(Number(scan.location.latitude)) &&
                   Number.isFinite(Number(scan.location.longitude))
                 );
                 const matchingScans = locatedScans.filter((scan) =>
-                  scan.itemName.toLowerCase().includes(locationSearch.trim().toLowerCase())
+                  String(scan.itemName || "").toLowerCase().includes(locationSearch.trim().toLowerCase())
                 );
                 const selectedScan =
                   matchingScans.find((scan) => scan.id === selectedLocationScanId) ||
@@ -3026,7 +3350,7 @@ export default function Dashboard() {
                           {matchingScans.map((scan) => (
                             <button
                               type="button"
-                              key={scan.id}
+                              key={scan.id || scan._id}
                               onClick={() => setSelectedLocationScanId(scan.id)}
                               style={{
                                 width: "100%", textAlign: "left", border: 0,
@@ -3063,15 +3387,18 @@ export default function Dashboard() {
               <section className="welcome-row">
                 <div>
                   <h2>Scan History</h2>
-                  <p>Review recent QR scans and location-sharing events.</p>
+                  <p>Every QR scan received by your account appears here in real time.</p>
                 </div>
+                <button type="button" className="secondary-btn" onClick={() => setUnreadScans(0)}>
+                  Mark notifications read
+                </button>
               </section>
 
               <div className="dash-panel activity-full">
                 <div className="panel-heading">
                   <div>
-                    <h3>Recent Activity</h3>
-                    <p>{liveScans.length ? "Live QR scan events received through Socket.IO." : "Waiting for live QR scan events."}</p>
+                    <h3>Recent Scan Activity</h3>
+                    <p>{scanActivities.length} scan{scanActivities.length === 1 ? "" : "s"} in your scan history. New scans are added automatically.</p>
                   </div>
                   <span className={`status-pill ${socketConnected ? "active" : "inactive"}`}>
                     {socketConnected ? "Live connection" : "Disconnected"}
@@ -3079,52 +3406,48 @@ export default function Dashboard() {
                 </div>
 
                 <div className="activity-list">
-                  {liveScans.length > 0 ? (
-                    liveScans.map((scan) => {
-                      const mapUrl = shareFinderLocation ? getScanMapUrl(scan.location) : null;
+                  {scanActivities.length > 0 ? (
+                    scanActivities.map((scan) => {
+                      const hasLocation = Boolean(getScanMapUrl(scan.location));
                       return (
-                        <div className="activity-item" key={scan.id}>
-                          <div className={`activity-icon ${scan.location ? "success" : ""}`}>
-                            {scan.location ? <MapPin size={18} /> : <ScanLine size={18} />}
+                        <div className="activity-item" key={scan.id || scan._id}>
+                          <div className={`activity-icon ${hasLocation ? "success" : ""}`}>
+                            {hasLocation ? <MapPin size={18} /> : <ScanLine size={18} />}
                           </div>
                           <div className="activity-info">
-                            <strong>{scan.itemName} was scanned</strong>
-                            <p>{scan.location ? "Scanner location received" : "Location not shared"}</p>
+                            <strong>{scan.itemName || "RAKSH TAG"} was scanned</strong>
+                            <p>{hasLocation ? "Finder shared their location" : "Finder did not share a location"}</p>
+                            {scan.publicToken && <p>QR ID: {scan.publicToken}</p>}
                             <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
-                            {mapUrl && (
+                            {hasLocation && (
                               <button type="button" onClick={() => setActivePage("Location Map")}
                                 style={{ display: "inline-block", marginTop: 7, border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
-                                View on dashboard map
+                                View shared location on map
                               </button>
                             )}
                           </div>
+                          <span className="activity-status">{hasLocation ? "Location received" : "QR scanned"}</span>
                         </div>
                       );
                     })
                   ) : (
-                    activities.map((activity) => (
-                      <div className="activity-item" key={activity.id}>
-                        <div className={`activity-icon ${activity.type === "success" ? "success" : ""}`}>
-                          {activity.type === "success" ? <MapPin size={18} /> : <ScanLine size={18} />}
-                        </div>
-                        <div className="activity-info">
-                          <strong>{activity.name}</strong>
-                          <p>{activity.code}</p>
-                          <p>{activity.location}</p>
-                          <span className="activity-time">{activity.time}</span>
-                          <div className="activity-status">{activity.status}</div>
-                        </div>
-                        <ChevronRight size={17} color="#a0aabd" />
+                    <div style={{ textAlign: "center", padding: "42px 18px", color: "#8290a5" }}>
+                      <div style={{ width: 54, height: 54, borderRadius: 16, background: "#f0f6fc", display: "grid", placeItems: "center", margin: "0 auto 14px", color: "#4c8fc7" }}>
+                        <ScanLine size={25} />
                       </div>
-                    ))
+                      <strong style={{ display: "block", color: "#263653", marginBottom: 6 }}>No scans received yet</strong>
+                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>When someone scans one of your registered RAKSH TAG QR codes, the scan event will appear here.</p>
+                      <span className={`status-pill ${socketConnected ? "active" : "inactive"}`} style={{ display: "inline-flex", marginTop: 14 }}>
+                        {socketConnected ? "Listening for scan events" : "Waiting for connection"}
+                      </span>
+                    </div>
                   )}
                 </div>
               </div>
 
               <div className="modal-note" style={{ marginTop: 18 }}>
                 <AlertCircle size={15} />
-                Scan history and finder locations will need to be fetched
-                from your backend. These entries are demonstration data.
+                Scan history is loaded from your account and updated in real time when a new QR scan is received.
               </div>
             </>
           )}
@@ -3238,6 +3561,59 @@ export default function Dashboard() {
         </div>
       </main>
 
+      {/* Register an already printed / unregistered QR tag */}
+      {showMemberForm && (
+        <div className="modal-backdrop" onClick={() => setShowMemberForm(false)}>
+          <div className="create-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-top">
+              <div>
+                <div className="modal-icon"><Users size={22}/></div>
+                <h2>{editingMember ? "Edit Family Member" : "Add Family Member"}</h2>
+                <p>Create a family profile linked to your RAKSH TAG account.</p>
+              </div>
+              <button className="close-modal" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}><X size={17}/></button>
+            </div>
+            <form onSubmit={handleAddFamilyMember}>
+              <div className="form-group"><label>Full name</label><input className="form-control" value={memberForm.name} onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} required /></div>
+              <div className="form-group"><label>Relationship</label><select className="form-control" value={memberForm.relationship} onChange={(e) => setMemberForm({ ...memberForm, relationship: e.target.value })}><option value="CHILD">Child</option><option value="SPOUSE">Wife</option><option value="SPOUSE">Husband</option><option value="SIBLING">Brother</option><option value="SIBLING">Sister</option><option value="PARENT">Mom</option><option value="PARENT">Dad</option><option value="OTHER">Other</option></select></div>
+              <div className="form-group"><label>Age (optional)</label><input className="form-control" type="number" min="0" value={memberForm.age} onChange={(e) => setMemberForm({ ...memberForm, age: e.target.value })} /></div>
+              <div className="form-group"><label>Phone (optional)</label><input className="form-control" type="tel" value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} /></div>
+              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</button></div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showRegisterExisting && (
+        <div className="modal-backdrop" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>
+          <div className="create-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="modal-top">
+              <div>
+                <div className="modal-icon"><ScanLine size={22}/></div>
+                <h2>Register an Existing QR</h2>
+                <p>Already have a RAKSH TAG band? Scan its printed QR and link it to your account.</p>
+              </div>
+              <button className="close-modal" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}><X size={17}/></button>
+            </div>
+            <div style={{ padding: 12, border: "1px solid #dceafa", background: "#f5faff", borderRadius: 12, marginBottom: 16 }}>
+              <strong style={{ display: "block", fontSize: 11, marginBottom: 5, color: "#263653" }}>Scan the QR printed on your band</strong>
+              <p style={{ margin: "0 0 10px", color: "#7b8ba8", fontSize: 10, lineHeight: 1.5 }}>Allow camera access and hold the QR code inside the camera frame. You can also type or paste its QR ID / URL below.</p>
+              <button type="button" className="secondary-btn" onClick={cameraActive ? stopQrCamera : startQrCamera}><ScanLine size={15}/> {cameraActive ? "Stop camera" : "Open camera scanner"}</button>
+              <video ref={scannerVideoRef} muted playsInline style={{ display: cameraActive ? "block" : "none", width: "100%", maxHeight: 190, objectFit: "cover", marginTop: 12, borderRadius: 10, background: "#101a39" }} />
+            </div>
+            <form onSubmit={handleRegisterExistingQr}>
+              <div className="form-group"><label>Scanned QR ID or URL</label><input className="form-control" value={existingQrForm.code} onChange={(e) => setExistingQrForm({ ...existingQrForm, code: e.target.value })} placeholder="e.g. QRS-2026-025 or https://.../scan/ID" required /></div>
+              <div className="form-group"><label>Person or item name</label><input className="form-control" value={existingQrForm.name} onChange={(e) => setExistingQrForm({ ...existingQrForm, name: e.target.value })} placeholder="e.g. Aarav's Safety Band" required /></div>
+              <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Child Safety</option><option>Personal Belongings</option><option>Electronics</option><option>Travel & Luggage</option><option>Other</option></select></div>
+              <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
+              <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
+              <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
+              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Create QR Modal */}
       {showCreate && (
         <div
@@ -3315,9 +3691,7 @@ export default function Dashboard() {
 
               <div className="modal-note">
                 <ShieldCheck size={15} />
-                This demo adds the item to your dashboard. Connect your
-                registration API and QR generation service to create a
-                real, scannable QR code.
+                A unique QR identity will be generated automatically when you create this tag.
               </div>
 
               <div className="modal-actions">
@@ -3329,7 +3703,7 @@ export default function Dashboard() {
                   Cancel
                 </button>
                 <button type="submit" className="primary-btn">
-                  <Plus size={15} /> Add Item
+                  <Plus size={15} /> {apiBusy ? "Saving..." : "Register QR"}
                 </button>
               </div>
             </form>
@@ -3363,7 +3737,7 @@ export default function Dashboard() {
             <div className="item-modal-code">
               <QrCode size={25} />
               <div>
-                <strong>{selectedItem.code}</strong>
+                <strong title={selectedItem.code}>{shortQrId(selectedItem.code)}</strong>
                 <span>{selectedItem.category}</span>
               </div>
             </div>
@@ -3463,7 +3837,7 @@ export default function Dashboard() {
                 alt={`QR code for ${qrPreviewItem.name}`}
               />
               <strong>{qrPreviewItem.name}</strong>
-              <span>{qrPreviewItem.code}</span>
+              <span title={qrPreviewItem.code}>{shortQrId(qrPreviewItem.code)}</span>
             </div>
 
             <div className="qr-preview-actions">

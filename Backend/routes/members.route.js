@@ -9,7 +9,7 @@ import {
   deleteFamilyMember,
 } from "../controllers/members.controller.js";
 
-import verifyJWT from "../middleware/verifyJWT.js";
+import {verifyJWT} from "../middleware/jwt.middleware.js";
 
 const router = express.Router();
 

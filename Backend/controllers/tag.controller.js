@@ -385,3 +385,30 @@ export const scanTag = asyncHandler(async (req, res) => {
     },
   });
 });
+
+
+export const getTagScans = asyncHandler(async (req, res) => {
+  const userTags = await Tag.find({
+    userId: req.user._id,
+  }).select("_id");
+
+  const tagIds = userTags.map((tag) => tag._id);
+
+  console.log("Logged-in user:", req.user._id);
+  console.log("User tags:", tagIds);
+
+  const scans = await Scan.find({
+    tag: { $in: tagIds },
+  })
+    .populate("tag")
+    .sort({ createdAt: -1 });
+
+  console.log("Total scans:", scans.length);
+
+  return res.status(200).json({
+    success: true,
+    message: "All scans retrieved successfully",
+    data: scans,
+  });
+});
+
