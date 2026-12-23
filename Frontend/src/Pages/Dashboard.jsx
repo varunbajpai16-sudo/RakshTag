@@ -56,6 +56,121 @@ const navItems = [
   { label: "Order a Band", icon: ShoppingBag },
 ];
 
+function ThreeDLocationMap({ location, title }) {
+  const mapNodeRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const [mapError, setMapError] = useState("");
+  const [is3D, setIs3D] = useState(true);
+
+  useEffect(() => {
+    const latitude = Number(location?.latitude);
+    const longitude = Number(location?.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !mapNodeRef.current) return;
+
+    let cancelled = false;
+    let map;
+    const loadMapLibre = () => new Promise((resolve, reject) => {
+      if (window.maplibregl) return resolve(window.maplibregl);
+      const existing = document.querySelector('script[data-maplibre-loader="raksha"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window.maplibregl), { once: true });
+        existing.addEventListener("error", reject, { once: true });
+        return;
+      }
+      const style = document.createElement("link");
+      style.rel = "stylesheet";
+      style.href = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+      document.head.appendChild(style);
+      const script = document.createElement("script");
+      script.src = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
+      script.async = true;
+      script.dataset.maplibreLoader = "raksha";
+      script.onload = () => window.maplibregl ? resolve(window.maplibregl) : reject(new Error("Map library did not load."));
+      script.onerror = () => reject(new Error("Could not load the 3D map. Check your internet connection."));
+      document.head.appendChild(script);
+    });
+
+    loadMapLibre().then((maplibregl) => {
+      if (cancelled || !mapNodeRef.current) return;
+      map = new maplibregl.Map({
+        container: mapNodeRef.current,
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: [longitude, latitude],
+        zoom: 15.5,
+        pitch: 62,
+        bearing: -18,
+        maxPitch: 75,
+        antialias: true,
+      });
+      mapInstanceRef.current = map;
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+      map.addControl(new maplibregl.FullscreenControl(), "top-right");
+      new maplibregl.Marker({ color: "#e11d48" }).setLngLat([longitude, latitude]).setPopup(
+        new maplibregl.Popup({ offset: 24 }).setHTML(`<strong>${String(title || "QR scan location").replace(/[&<>"']/g, "")}</strong><br/>Location shared during scan`)
+      ).addTo(map);
+
+      map.on("load", () => {
+        if (cancelled) return;
+        try {
+          const styleLayers = map.getStyle().layers || [];
+          const buildingStyleLayer = styleLayers.find((layer) => layer["source-layer"] === "building" && layer.source);
+          const vectorSourceId = buildingStyleLayer?.source || Object.keys(map.getStyle().sources || {}).find((id) => map.getStyle().sources[id].type === "vector");
+          const labelLayer = styleLayers.find((layer) => layer.type === "symbol");
+          if (vectorSourceId && !map.getLayer("raksha-3d-buildings")) {
+            map.addLayer({
+              id: "raksha-3d-buildings",
+              source: vectorSourceId,
+              "source-layer": "building",
+              type: "fill-extrusion",
+              minzoom: 13,
+              filter: ["all", ["has", "render_height"]],
+              paint: {
+                "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#d7e4f1", 35, "#8ca9c7", 100, "#526f91"],
+                "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+                "fill-extrusion-opacity": 0.88,
+              },
+            }, labelLayer?.id);
+          }
+        } catch (error) {
+          console.warn("3D building layer could not be added:", error);
+        }
+      });
+      map.on("error", (event) => {
+        if (event?.error) console.warn("Raksha 3D map error:", event.error);
+      });
+    }).catch((error) => {
+      if (!cancelled) setMapError(error.message || "The 3D map could not be loaded.");
+    });
+
+    return () => {
+      cancelled = true;
+      if (map) map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, [location?.latitude, location?.longitude, title]);
+
+  const toggleView = () => {
+    const next = !is3D;
+    setIs3D(next);
+    mapInstanceRef.current?.easeTo({ pitch: next ? 62 : 0, bearing: next ? -18 : 0, duration: 900 });
+  };
+
+  return (
+    <div style={{ position: "relative", height: 430, width: "100%", overflow: "hidden", background: "#dce8f3" }}>
+      <div ref={mapNodeRef} style={{ position: "absolute", inset: 0 }} />
+      <div style={{ position: "absolute", left: 14, top: 14, zIndex: 2, display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 12, background: "rgba(10, 20, 38, .82)", color: "#fff", boxShadow: "0 8px 24px rgba(15,23,42,.2)", backdropFilter: "blur(12px)", pointerEvents: "none" }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#fb7185", boxShadow: "0 0 0 4px rgba(251,113,133,.18)" }} />
+        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".02em" }}>RAKSHA · 3D CITY VIEW</span>
+      </div>
+      <button type="button" onClick={toggleView} style={{ position: "absolute", left: 14, bottom: 14, zIndex: 3, border: "1px solid rgba(255,255,255,.5)", borderRadius: 10, padding: "9px 13px", color: "#fff", background: "#172b4d", fontWeight: 800, fontSize: 11, cursor: "pointer", boxShadow: "0 5px 18px rgba(15,23,42,.2)" }}>
+        {is3D ? "Switch to 2D" : "Enable 3D view"}
+      </button>
+      {mapError && <div role="status" style={{ position: "absolute", inset: "auto 12px 58px", zIndex: 4, padding: 12, borderRadius: 10, background: "#fff", color: "#334155", fontSize: 12, boxShadow: "0 5px 20px rgba(15,23,42,.15)" }}>{mapError} The location coordinates are still available in the scan record.</div>}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   // Authenticated Google user from the Redux user slice.
   const { user } = useSelector((state) => state.user);
@@ -3444,15 +3559,7 @@ export default function Dashboard() {
                         </span>
                       </div>
                       {mapUrl ? (
-                        <iframe
-                          title={`Scanner location for ${selectedScan.itemName}`}
-                          src={mapUrl}
-                          width="100%"
-                          height="430"
-                          style={{ border: 0, display: "block" }}
-                          loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                        />
+                        <ThreeDLocationMap location={selectedScan.location} title={selectedScan.itemName} />
                       ) : (
                         <div className="map-empty-state">
                           <div className="map-empty-pin"><MapPin size={25} /></div>
