@@ -170,11 +170,32 @@ function ThreeDLocationMap({ location, title, ownerLocation }) {
               },
             });
           }
-          const bounds = new maplibregl.LngLatBounds(
-            [ownerLon, ownerLat],
-            [longitude, latitude]
+          // Keep the map focused on the scanned item when the owner is far away.
+          // Fitting two distant points would zoom out to a country-level view.
+          const separation = getDistanceAndBearing(
+            { latitude: ownerLat, longitude: ownerLon },
+            { latitude, longitude }
           );
-          map.fitBounds(bounds, { padding: 85, maxZoom: 15, duration: 900 });
+          if (separation.distanceKm <= 20) {
+            const bounds = new maplibregl.LngLatBounds(
+              [ownerLon, ownerLat],
+              [longitude, latitude]
+            );
+            map.fitBounds(bounds, {
+              padding: { top: 95, bottom: 95, left: 95, right: 95 },
+              maxZoom: 14.5,
+              minZoom: 12.5,
+              duration: 900,
+            });
+          } else {
+            map.easeTo({
+              center: [longitude, latitude],
+              zoom: 14.5,
+              pitch: is3D ? 62 : 0,
+              bearing: is3D ? -18 : 0,
+              duration: 900,
+            });
+          }
         });
       }
 
