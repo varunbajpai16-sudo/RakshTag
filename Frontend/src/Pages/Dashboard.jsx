@@ -45,6 +45,7 @@ import {
   Shield,
   Heart,
   ScanLine,
+  Navigation,
 } from "lucide-react";
 
 const navItems = [
@@ -56,7 +57,31 @@ const navItems = [
   { label: "Order a Band", icon: ShoppingBag },
 ];
 
-function ThreeDLocationMap({ location, title }) {
+function getDistanceAndBearing(from, to) {
+  const toRad = (value) => (value * Math.PI) / 180;
+  const toDeg = (value) => (value * 180) / Math.PI;
+  const lat1 = toRad(Number(from.latitude));
+  const lat2 = toRad(Number(to.latitude));
+  const deltaLat = lat2 - lat1;
+  const deltaLon = toRad(Number(to.longitude) - Number(from.longitude));
+  const a =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
+  const distanceKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const y = Math.sin(deltaLon) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(deltaLon);
+  const bearing = (toDeg(Math.atan2(y, x)) + 360) % 360;
+  const directions = ["North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West"];
+  return {
+    distanceKm,
+    bearing,
+    direction: directions[Math.round(bearing / 45) % 8],
+  };
+}
+
+function ThreeDLocationMap({ location, title, ownerLocation }) {
   const mapNodeRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const [mapError, setMapError] = useState("");
@@ -109,6 +134,50 @@ function ThreeDLocationMap({ location, title }) {
         new maplibregl.Popup({ offset: 24 }).setHTML(`<strong>${String(title || "QR scan location").replace(/[&<>"']/g, "")}</strong><br/>Location shared during scan`)
       ).addTo(map);
 
+      if (
+        ownerLocation &&
+        Number.isFinite(Number(ownerLocation.latitude)) &&
+        Number.isFinite(Number(ownerLocation.longitude))
+      ) {
+        const ownerLat = Number(ownerLocation.latitude);
+        const ownerLon = Number(ownerLocation.longitude);
+        new maplibregl.Marker({ color: "#2563eb" }).setLngLat([ownerLon, ownerLat])
+          .setPopup(new maplibregl.Popup({ offset: 24 }).setText("Your current location"))
+          .addTo(map);
+        map.on("load", () => {
+          if (cancelled) return;
+          if (!map.getSource("raksha-owner-direction")) {
+            map.addSource("raksha-owner-direction", {
+              type: "geojson",
+              data: {
+                type: "Feature",
+                geometry: {
+                  type: "LineString",
+                  coordinates: [[ownerLon, ownerLat], [longitude, latitude]],
+                },
+                properties: {},
+              },
+            });
+            map.addLayer({
+              id: "raksha-owner-direction-line",
+              type: "line",
+              source: "raksha-owner-direction",
+              paint: {
+                "line-color": "#2563eb",
+                "line-width": 4,
+                "line-dasharray": [2, 1.5],
+                "line-opacity": 0.95,
+              },
+            });
+          }
+          const bounds = new maplibregl.LngLatBounds(
+            [ownerLon, ownerLat],
+            [longitude, latitude]
+          );
+          map.fitBounds(bounds, { padding: 85, maxZoom: 15, duration: 900 });
+        });
+      }
+
       map.on("load", () => {
         if (cancelled) return;
         try {
@@ -148,7 +217,7 @@ function ThreeDLocationMap({ location, title }) {
       if (map) map.remove();
       mapInstanceRef.current = null;
     };
-  }, [location?.latitude, location?.longitude, title]);
+  }, [location?.latitude, location?.longitude, title, ownerLocation?.latitude, ownerLocation?.longitude]);
 
   const toggleView = () => {
     const next = !is3D;
@@ -274,6 +343,9 @@ export default function Dashboard() {
   const [socketConnected, setSocketConnected] = useState(socket.connected);
   const [locationSearch, setLocationSearch] = useState("");
   const [selectedLocationScanId, setSelectedLocationScanId] = useState(null);
+  const [ownerLocation, setOwnerLocation] = useState(null);
+  const [ownerLocationLoading, setOwnerLocationLoading] = useState(false);
+  const [ownerLocationError, setOwnerLocationError] = useState("");
   const seenScanEvents = useRef(new Map());
   const [selectedItem, setSelectedItem] = useState(null);
   const [qrPreviewItem, setQrPreviewItem] = useState(null);
@@ -532,6 +604,37 @@ export default function Dashboard() {
     loadDashboardData();
     return () => { mounted = false; };
   }, [dispatch]);
+
+  const requestOwnerLocation = () => {
+    setOwnerLocationError("");
+    if (!navigator.geolocation) {
+      setOwnerLocationError("Location is not supported by this browser.");
+      return;
+    }
+    setOwnerLocationLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setOwnerLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          capturedAt: new Date().toISOString(),
+        });
+        setOwnerLocationLoading(false);
+      },
+      (error) => {
+        const message =
+          error.code === 1
+            ? "Location permission was denied. Allow location access in your browser settings and try again."
+            : error.code === 2
+              ? "Your current location is unavailable. Check device location services and try again."
+              : "Location request timed out. Please try again.";
+        setOwnerLocationError(message);
+        setOwnerLocationLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+    );
+  };
 
   const formatScanTime = (value) => {
     const date = new Date(value);
@@ -3530,6 +3633,28 @@ export default function Dashboard() {
                 </div>
               </div>
 
+              <div className="dash-panel" style={{ padding: 16, marginBottom: 18, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
+                <div style={{ minWidth: 220, flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 13, color: "#172033" }}>
+                    <Navigation size={17} color="#2563eb" /> Direction from your location
+                  </div>
+                  <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 11, lineHeight: 1.5 }}>
+                    Your browser will ask permission. Your current location is used in this dashboard to calculate direction and straight-line distance; it is not sent to the QR tag.
+                  </p>
+                  {ownerLocation && <p style={{ margin: "6px 0 0", color: "#2563eb", fontSize: 10, fontWeight: 700 }}>Your location acquired · accuracy ±{Math.round(ownerLocation.accuracy || 0)} m</p>}
+                  {ownerLocationError && <p role="alert" style={{ margin: "6px 0 0", color: "#dc2626", fontSize: 11 }}>{ownerLocationError}</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={requestOwnerLocation}
+                  disabled={ownerLocationLoading}
+                  style={{ border: 0, borderRadius: 11, padding: "11px 15px", background: "#2563eb", color: "#fff", fontWeight: 800, fontSize: 11, cursor: ownerLocationLoading ? "wait" : "pointer", opacity: ownerLocationLoading ? .7 : 1, display: "inline-flex", alignItems: "center", gap: 8 }}
+                >
+                  <Navigation size={15} />
+                  {ownerLocationLoading ? "Getting your location..." : ownerLocation ? "Refresh my location" : "Share my current location"}
+                </button>
+              </div>
+
               {(() => {
                 const locatedScans = scanActivities.filter((scan) =>
                   shareFinderLocation &&
@@ -3545,6 +3670,9 @@ export default function Dashboard() {
                   matchingScans[0] ||
                   null;
                 const mapUrl = selectedScan ? getOSMEmbedUrl(selectedScan.location) : null;
+                const directionInfo = ownerLocation && selectedScan
+                  ? getDistanceAndBearing(ownerLocation, selectedScan.location)
+                  : null;
 
                 return (
                   <div className="location-map-layout">
@@ -3559,7 +3687,7 @@ export default function Dashboard() {
                         </span>
                       </div>
                       {mapUrl ? (
-                        <ThreeDLocationMap location={selectedScan.location} title={selectedScan.itemName} />
+                        <ThreeDLocationMap location={selectedScan.location} title={selectedScan.itemName} ownerLocation={ownerLocation} />
                       ) : (
                         <div className="map-empty-state">
                           <div className="map-empty-pin"><MapPin size={25} /></div>
@@ -3570,6 +3698,22 @@ export default function Dashboard() {
                               ? "When someone scans the child's QR code and allows location access, the scan point will appear here."
                               : "Try another name or tag. Only scans with shared coordinates can be shown."}</span>
                           </div>
+                        </div>
+                      )}
+                      {directionInfo && (
+                        <div style={{ margin: "12px 0 0", padding: "13px 14px", borderRadius: 12, background: "#eff6ff", border: "1px solid #bfdbfe", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+                          <div style={{ width: 38, height: 38, borderRadius: 12, background: "#dbeafe", color: "#1d4ed8", display: "grid", placeItems: "center" }}>
+                            <Navigation size={19} style={{ transform: `rotate(${directionInfo.bearing}deg)` }} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 150 }}>
+                            <strong style={{ display: "block", color: "#1e3a8a", fontSize: 13 }}>{directionInfo.direction} from your location</strong>
+                            <span style={{ display: "block", color: "#475569", fontSize: 11, marginTop: 3 }}>
+                              {directionInfo.distanceKm < 1
+                                ? `${Math.round(directionInfo.distanceKm * 1000)} metres`
+                                : `${directionInfo.distanceKm.toFixed(2)} km`} straight-line distance to the last scan point
+                            </span>
+                          </div>
+                          <span style={{ fontSize: 10, fontWeight: 800, color: "#1d4ed8" }}>APPROX. BEARING {Math.round(directionInfo.bearing)}°</span>
                         </div>
                       )}
                     </div>
