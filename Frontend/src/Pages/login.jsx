@@ -738,7 +738,9 @@ export default function Login() {
         .google-login-wrapper {
   width: 100%;
   display: flex;
+  align-items: center;
   justify-content: center;
+  margin-inline: auto;
   transition: all 0.25s ease;
   border-radius: 12px;
 }
@@ -748,8 +750,17 @@ export default function Login() {
   filter: drop-shadow(0 7px 12px #079be81c);
 }
 
+/* Keep Google's rendered button centered inside the login card. */
 .google-login-wrapper > div {
-  width: 100%;
+  width: min(300px, 100%) !important;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.google-login-wrapper iframe {
   max-width: 100%;
 }
 
