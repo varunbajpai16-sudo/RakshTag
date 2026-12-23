@@ -4032,6 +4032,71 @@ export default function Dashboard() {
         </button>
       </nav>
 
+      {apiBusy && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label="Loading dashboard data"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1100,
+            display: "grid",
+            placeItems: "center",
+            padding: 20,
+            background: "rgba(12, 25, 48, 0.28)",
+            backdropFilter: "blur(3px)",
+          }}
+        >
+          <style>{`
+            @keyframes raksh-dashboard-spin {
+              to { transform: rotate(360deg); }
+            }
+            @keyframes raksh-dashboard-pulse {
+              0%, 100% { opacity: .55; }
+              50% { opacity: 1; }
+            }
+          `}</style>
+          <div
+            style={{
+              width: "min(270px, 100%)",
+              padding: "27px 24px",
+              borderRadius: 20,
+              background: "#fff",
+              boxShadow: "0 20px 60px rgba(10, 25, 55, .2)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 13,
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                border: "4px solid #e7efff",
+                borderTopColor: "#2864e8",
+                animation: "raksh-dashboard-spin .8s linear infinite",
+              }}
+            />
+            <strong style={{ color: "#172746", fontSize: 14 }}>
+              Loading your dashboard
+            </strong>
+            <span
+              style={{
+                color: "#8290a5",
+                fontSize: 11,
+                textAlign: "center",
+                animation: "raksh-dashboard-pulse 1.4s ease-in-out infinite",
+              }}
+            >
+              Fetching your latest safety information…
+            </span>
+          </div>
+        </div>
+      )}
+
       {activeScanAlert && (
         <div role="alertdialog" aria-modal="true" aria-labelledby="scan-alert-title"
           style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(12,25,48,.48)", display: "grid", placeItems: "center", padding: 18, backdropFilter: "blur(3px)" }}>
