@@ -182,6 +182,44 @@ export default function Dashboard() {
     name: "", relationship: "CHILD", age: "", phone: "",
   });
   const [apiBusy, setApiBusy] = useState(false);
+  const apiRequestCount = useRef(0);
+
+  // Show the loader for every pending API request from this dashboard.
+  // A counter is used so parallel requests cannot hide the loader too early.
+  useEffect(() => {
+    const startRequest = (config) => {
+      apiRequestCount.current += 1;
+      setApiBusy(true);
+      config.__dashboardLoaderTracked = true;
+      return config;
+    };
+
+    const finishRequest = (responseOrError) => {
+      const config = responseOrError?.config || responseOrError?.response?.config;
+      if (config?.__dashboardLoaderTracked) {
+        apiRequestCount.current = Math.max(0, apiRequestCount.current - 1);
+        setApiBusy(apiRequestCount.current > 0);
+      }
+      return responseOrError;
+    };
+
+    const requestInterceptor = axiosInstance.interceptors.request.use(startRequest);
+    const responseInterceptor = axiosInstance.interceptors.response.use(
+      (response) => {
+        finishRequest(response);
+        return response;
+      },
+      (error) => {
+        finishRequest(error);
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axiosInstance.interceptors.request.eject(requestInterceptor);
+      axiosInstance.interceptors.response.eject(responseInterceptor);
+    };
+  }, []);
 
   const filteredItems = items.filter((item) => {
     const matchesSearch =
@@ -537,7 +575,6 @@ export default function Dashboard() {
     const item = items.find((entry) => entry.id === id);
     if (!item) return;
     const nextStatus = item.status === "Active" ? "INACTIVE" : "ACTIVE";
-    setApiBusy(true);
     try {
       const response = await axiosInstance.put(`/tags/${id}`, { status: nextStatus });
       const data = getResponseData(response);
@@ -552,13 +589,10 @@ export default function Dashboard() {
       notify("QR status updated.");
     } catch (error) {
       notify(getErrorMessage(error));
-    } finally {
-      setApiBusy(false);
     }
   };
 
   const deleteItem = async (id) => {
-    setApiBusy(true);
     try {
       await axiosInstance.delete(`/tags/${id}`);
       dispatch({ type: "tags/removeTag", payload: id });
@@ -566,8 +600,6 @@ export default function Dashboard() {
       notify("QR tag deleted.");
     } catch (error) {
       notify(getErrorMessage(error));
-    } finally {
-      setApiBusy(false);
     }
   };
 
@@ -653,15 +685,12 @@ export default function Dashboard() {
   };
 
   const handleDeleteFamilyMember = async (memberId) => {
-    setApiBusy(true);
     try {
       await axiosInstance.delete(`/members/${memberId}`);
       dispatch({ type: "members/removeMember", payload: memberId });
       notify("Family member removed.");
     } catch (error) {
       notify(getErrorMessage(error));
-    } finally {
-      setApiBusy(false);
     }
   };
 
@@ -816,56 +845,6 @@ export default function Dashboard() {
 
         .qr-dashboard * {
           box-sizing: border-box;
-        }
-
-        .request-loader-backdrop {
-          position: fixed;
-          inset: 0;
-          z-index: 9999;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(13, 27, 55, .28);
-          backdrop-filter: blur(3px);
-        }
-
-        .request-loader-card {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 18px 23px;
-          border: 1px solid #e6edf7;
-          border-radius: 16px;
-          background: #fff;
-          box-shadow: 0 18px 50px rgba(16, 35, 70, .16);
-          color: #263653;
-          font-size: 13px;
-          font-weight: 700;
-        }
-
-        .request-loader-spinner {
-          width: 23px;
-          height: 23px;
-          border: 3px solid #dceefa;
-          border-top-color: #079be8;
-          border-radius: 50%;
-          animation: requestSpin .75s linear infinite;
-          flex: 0 0 auto;
-        }
-
-        .button-spinner {
-          display: inline-block;
-          width: 14px;
-          height: 14px;
-          border: 2px solid rgba(255,255,255,.45);
-          border-top-color: #fff;
-          border-radius: 50%;
-          animation: requestSpin .75s linear infinite;
-          vertical-align: -2px;
-        }
-
-        @keyframes requestSpin {
-          to { transform: rotate(360deg); }
         }
 
         .dash-sidebar {
@@ -3725,7 +3704,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Relationship</label><select className="form-control" value={memberForm.relationship} onChange={(e) => setMemberForm({ ...memberForm, relationship: e.target.value })}><option value="CHILD">Child</option><option value="SPOUSE">Wife</option><option value="SPOUSE">Husband</option><option value="SIBLING">Brother</option><option value="SIBLING">Sister</option><option value="PARENT">Mom</option><option value="PARENT">Dad</option><option value="OTHER">Other</option></select></div>
               <div className="form-group"><label>Age (optional)</label><input className="form-control" type="number" min="0" value={memberForm.age} onChange={(e) => setMemberForm({ ...memberForm, age: e.target.value })} /></div>
               <div className="form-group"><label>Phone (optional)</label><input className="form-control" type="tel" value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} /></div>
-              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? <><span className="button-spinner" /> Saving...</> : editingMember ? "Save Changes" : "Add Member"}</button></div>
+              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</button></div>
             </form>
           </div>
         </div>
@@ -3755,7 +3734,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
               <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
-              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? <><span className="button-spinner" /> Registering...</> : <><CheckCircle2 size={15}/> Register QR code</>}</button></div>
+              <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
             </form>
           </div>
         </div>
@@ -3849,8 +3828,8 @@ export default function Dashboard() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary-btn" disabled={apiBusy}>
-                  {apiBusy ? <><span className="button-spinner" /> Saving...</> : <><Plus size={15} /> Register QR</>}
+                <button type="submit" className="primary-btn">
+                  <Plus size={15} /> {apiBusy ? "Saving..." : "Register QR"}
                 </button>
               </div>
             </form>
@@ -4050,15 +4029,6 @@ export default function Dashboard() {
           <span>More</span>
         </button>
       </nav>
-
-      {apiBusy && (
-        <div className="request-loader-backdrop" role="status" aria-live="polite" aria-label="Request in progress">
-          <div className="request-loader-card">
-            <span className="request-loader-spinner" />
-            <span>Please wait, processing your request...</span>
-          </div>
-        </div>
-      )}
 
       {toast && (
         <div className="dash-toast">
