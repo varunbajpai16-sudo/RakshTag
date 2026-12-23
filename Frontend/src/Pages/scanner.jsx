@@ -136,18 +136,19 @@ const QRScanPage = () => {
       <section className="finder-location"><div className="finder-location-header"><div className="finder-location-icon"><LocateFixed size={22} /></div><div className="finder-location-info"><h3>Your current location</h3>
         {locationStatus === "loading" && <p>Requesting location permission...</p>}
         {locationStatus === "success" && <p className="location-success"><CheckCircle2 size={14} />Location captured successfully</p>}
-        {locationStatus === "denied" && <p className="location-error">Location permission denied</p>}
-        {(locationStatus === "error" || locationStatus === "unsupported") && <p className="location-error">{locationStatus === "unsupported" ? "Your browser does not support location" : "Unable to access your location"}</p>}
+        {locationStatus === "denied" && <p className="location-error">Location access was denied. Tap “Share My Location” below and allow location access when your browser asks.</p>}
+        {(locationStatus === "error" || locationStatus === "unsupported") && <p className="location-error">{locationStatus === "unsupported" ? "Your browser does not support location sharing." : "We couldn't access your location. Please try again."}</p>}
       </div></div>
         {locationStatus === "success" && location && <div className="location-details"><div className="coordinates"><span>LATITUDE</span><strong>{location.latitude.toFixed(6)}</strong></div><div className="coordinates"><span>LONGITUDE</span><strong>{location.longitude.toFixed(6)}</strong></div><p className="accuracy-note"><Navigation size={11} style={{display:"inline"}} /> Estimated accuracy: ±{Math.round(location.accuracy)} metres</p><a href={location.mapsUrl} target="_blank" rel="noopener noreferrer" className="view-map-btn"><MapPin size={16} />View on Google Maps<ArrowUpRight size={15} /></a></div>}
-        {locationStatus !== "success" && <button className="retry-location" onClick={getLocation} disabled={locationStatus === "loading"}>{locationStatus === "loading" ? <><RefreshCw size={15} className="spin-icon" />Getting location...</> : <><MapPin size={15} />Try location again</>}</button>}
+        {locationStatus !== "success" && locationStatus !== "unsupported" && <button className="retry-location" onClick={getLocation} disabled={locationStatus === "loading"}>{locationStatus === "loading" ? <><RefreshCw size={15} className="spin-icon" />Requesting permission...</> : <><MapPin size={15} />Share My Location</>}</button>}
+        {locationStatus === "denied" && <p className="accuracy-note">If your browser has permanently blocked location access, enable Location for this site in your browser settings, then tap Share My Location again.</p>}
       </section>
       <section className="contact-section">
         <div className="section-heading"><span className="section-label">NEED URGENT HELP?</span><h2>Emergency assistance</h2><p>If someone is in immediate danger, contact emergency services.</p></div>
         <button className="action-card emergency-card" onClick={handleEmergency}><div className="action-icon emergency-icon"><ShieldAlert size={24} /></div><div className="action-details"><h3>Call Emergency Services</h3><p>Contact India's emergency response number 112.</p></div><div className="action-arrow"><ArrowUpRight size={21} /></div></button>
       </section>
       <section className="location-card"><div className="location-icon"><MapPin size={21} /></div><div><h3>Help them get home safely</h3><p>If possible, stay nearby in a safe public place until their family or the appropriate authorities arrive.</p></div></section>
-      <section className="privacy-note"><LockKeyhole size={17} /><p>Your privacy matters. Location is shared with the registered owner only when you grant browser location permission. You can deny permission and still register the scan.</p></section>
+      <section className="privacy-note"><LockKeyhole size={17} /><p>Your privacy matters. Your browser will ask for permission when you choose to share your location. Nothing is shared unless you allow it, and you can still register the scan without sharing your location.</p></section>
       <div className="scan-thankyou"><Heart size={17} /><span>A small action can make a big difference.</span></div>
     </div></main>
     <footer className="scan-footer"><div className="footer-brand"><img src="/raksh-tag-shield-transparent.png" alt="" /><span>Raksh<span>Tag</span></span></div><p>Helping people reconnect, one scan at a time.</p><span>© 2026 RakshTag</span></footer>
