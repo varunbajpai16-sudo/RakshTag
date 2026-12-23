@@ -155,6 +155,7 @@ export default function Dashboard() {
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadScans, setUnreadScans] = useState(0);
+  const [activeScanAlert, setActiveScanAlert] = useState(null);
   const [socketConnected, setSocketConnected] = useState(socket.connected);
   const [locationSearch, setLocationSearch] = useState("");
   const [selectedLocationScanId, setSelectedLocationScanId] = useState(null);
@@ -305,6 +306,7 @@ export default function Dashboard() {
         location: payload.location || null,
       };
       dispatch({ type: "scans/addScan", payload: scan });
+      if (scanNotificationsEnabled) setActiveScanAlert(scan);
       if (scanNotificationsEnabled) {
         setUnreadScans((previous) => previous + 1);
         setToast(`${scan.itemName} was scanned!`);
@@ -3097,7 +3099,7 @@ export default function Dashboard() {
                               {formatScanTime(scan.scannedAt)}
                             </span>
                             {mapUrl && (
-                              <button type="button" onClick={() => setActivePage("Location Map")}
+                              <button type="button" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); setShowNotifications(false); }}
                                 style={{ display: "block", marginTop: 6, border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
                                 View on dashboard map
                               </button>
@@ -4029,6 +4031,40 @@ export default function Dashboard() {
           <span>More</span>
         </button>
       </nav>
+
+      {activeScanAlert && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="scan-alert-title"
+          style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(12,25,48,.48)", display: "grid", placeItems: "center", padding: 18, backdropFilter: "blur(3px)" }}>
+          <div style={{ width: "min(440px,100%)", background: "#fff", borderRadius: 20, padding: 25, boxShadow: "0 24px 70px rgba(10,25,55,.25)", border: "1px solid #ffe0dc" }}>
+            <div style={{ width: 48, height: 48, borderRadius: 15, display: "grid", placeItems: "center", color: "#d93636", background: "#fff0ee", marginBottom: 15 }}>
+              <AlertCircle size={25} />
+            </div>
+            <span style={{ display: "inline-block", color: "#c92f2f", background: "#fff0ee", borderRadius: 20, padding: "5px 10px", fontSize: 10, fontWeight: 800, letterSpacing: ".5px" }}>RAKSHTAG SAFETY ALERT</span>
+            <h2 id="scan-alert-title" style={{ color: "#142142", fontSize: 21, margin: "13px 0 7px" }}>Your QR code was scanned</h2>
+            <p style={{ color: "#53627b", fontSize: 13, lineHeight: 1.6, margin: 0 }}>
+              <strong>{activeScanAlert.itemName}</strong> has just been scanned.
+              {getScanMapUrl(activeScanAlert.location) ? " The scanner shared a location. Resolve this alert to view it on the map." : " The scanner has not shared a location, so a map point is not available."}
+            </p>
+            <p style={{ color: "#96a1b2", fontSize: 11, margin: "12px 0 20px" }}>{formatScanTime(activeScanAlert.scannedAt)}</p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {getScanMapUrl(activeScanAlert.location) && (
+                <button type="button" className="primary-btn" style={{ flex: 1 }}
+                  onClick={() => {
+                    setSelectedLocationScanId(activeScanAlert.id || activeScanAlert._id);
+                    setLocationSearch("");
+                    setActivePage("Location Map");
+                    setActiveScanAlert(null);
+                    setShowNotifications(false);
+                  }}>
+                  <MapPin size={16} /> Resolve · View live location
+                </button>
+              )}
+              <button type="button" className="secondary-btn" style={{ flex: getScanMapUrl(activeScanAlert.location) ? 0 : 1 }}
+                onClick={() => setActiveScanAlert(null)}>Dismiss</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="dash-toast">
