@@ -113,6 +113,7 @@ const validateItemDetails = (itemType, details = {}) => {
 // 1. CREATE TAG
 // ========================================
 
+
 export const createTag = asyncHandler(async (req, res) => {
   const { itemType, itemName, ownerPhone, itemDetails = {} } = req.body;
 
@@ -129,27 +130,28 @@ export const createTag = asyncHandler(async (req, res) => {
   const sanitizedPhone = validateOwnerPhone(ownerPhone);
   const sanitizedDetails = validateItemDetails(itemType, itemDetails);
 
-  // Generate secure public token
+  // Generate secure public token and unique tag ID
   const publicToken = crypto.randomBytes(32).toString("hex");
+  const tagid = generateTagId();
 
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
 
   if (!frontendUrl) {
-    res.status(500);
-    throw new Error("FRONTEND_URL is not configured");
+    throw new Error("FRONTEND_URL environment variable is missing");
   }
 
   const scanUrl = `${frontendUrl}/scan/${publicToken}`;
-  const tagid = generateTagId();
 
-  // Generate printable PDF directly.
-  // No separate PNG QR code is generated.
-  const pdf = await generateTagPdf({
+  // Generate PDF
+  const generatedPdf = await generateTagPdf({
     scanUrl,
     itemName: itemName.trim(),
   });
+
+  // Convert PDF Uint8Array into Node.js Buffer
   const pdfBuffer = Buffer.from(generatedPdf);
-  // Save PDF Buffer in MongoDB
+
+  // Save tag and PDF in MongoDB
   const tag = await Tag.create({
     userId: req.user._id,
     itemType,
@@ -158,17 +160,16 @@ export const createTag = asyncHandler(async (req, res) => {
     itemDetails: sanitizedDetails,
     publicToken,
     tagId: tagid,
-
     qrPdf: pdfBuffer,
     qrPdfContentType: "application/pdf",
     qrPdfGeneratedAt: new Date(),
   });
 
-  // Do not include PDF Buffer twice in the response
+  // Exclude PDF Buffer from tag response
   const tagResponse = tag.toObject();
   delete tagResponse.qrPdf;
 
-  res.status(201).json({
+  return res.status(201).json({
     success: true,
     message: "RakshTag created successfully",
     data: {
