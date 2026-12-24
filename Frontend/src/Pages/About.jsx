@@ -106,7 +106,7 @@ export default function HowItWorks() {
         .how-page * { box-sizing: border-box; }
 
         .how-shell {
-          width: min(1180px, calc(100% - 48px));
+          width: min(1220px, calc(100% - 48px));
           margin: auto;
         }
 
@@ -148,7 +148,7 @@ export default function HowItWorks() {
 
         .how-nav a {
           color: #69758d;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 600;
           text-decoration: none;
           transition: .25s;
@@ -162,11 +162,11 @@ export default function HowItWorks() {
           justify-content: center;
           align-items: center;
           gap: 9px;
-          padding: 13px 21px;
+          padding: 13px 22px;
           border-radius: 11px;
           text-decoration: none;
           font-weight: 700;
-          font-size: 14px;
+          font-size: 15px;
           transition: .25s;
         }
 
@@ -193,11 +193,11 @@ export default function HowItWorks() {
           display: inline-flex;
           align-items: center;
           gap: 9px;
-          padding: 9px 14px;
+          padding: 9px 15px;
           border-radius: 30px;
           background: #e8f6ff;
           color: #079be8;
-          font-size: 11px;
+          font-size: 12.5px;
           font-weight: 800;
           letter-spacing: 1.2px;
         }
@@ -222,10 +222,10 @@ export default function HowItWorks() {
         .how-hero h1 span { color: #079be8; }
 
         .how-hero-copy > p {
-          font-size: 16px;
-          line-height: 1.85;
+          font-size: 18px;
+          line-height: 1.75;
           color: var(--muted);
-          max-width: 490px;
+          max-width: 510px;
           margin-bottom: 28px;
         }
 
@@ -242,7 +242,7 @@ export default function HowItWorks() {
           align-items: center;
           text-decoration: none;
           color: #079be8;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 700;
         }
 
@@ -315,9 +315,9 @@ export default function HowItWorks() {
         .how-qr-pattern span:nth-child(2n) { background: #079be8; }
 
         .how-qr-caption {
-          font-size: 12px;
+          font-size: 13.5px;
           font-weight: 700;
-          color: #8290a8;
+          color: #70809a;
           margin-top: 17px;
         }
 
@@ -331,7 +331,7 @@ export default function HowItWorks() {
           padding: 13px 16px;
           border-radius: 14px;
           box-shadow: 0 12px 35px #304b791c;
-          font-size: 12px;
+          font-size: 13.5px;
           font-weight: 700;
           animation: howFloat 4s ease-in-out infinite;
         }
@@ -360,8 +360,8 @@ export default function HowItWorks() {
 
         .how-section-heading p {
           color: var(--muted);
-          line-height: 1.8;
-          font-size: 15px;
+          line-height: 1.75;
+          font-size: 17px;
         }
 
         .how-steps {
@@ -409,15 +409,15 @@ export default function HowItWorks() {
 
         .how-step h3 {
           font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 19px;
+          font-size: 21px;
           margin: 0 0 12px;
           font-weight: 800;
         }
 
         .how-step p {
           color: var(--muted);
-          font-size: 13px;
-          line-height: 1.9;
+          font-size: 15px;
+          line-height: 1.75;
           margin: 0;
         }
 
@@ -459,7 +459,7 @@ export default function HowItWorks() {
 
         .how-usecase-tag {
           color: #079be8;
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 800;
           letter-spacing: 1px;
           text-transform: uppercase;
@@ -467,14 +467,14 @@ export default function HowItWorks() {
 
         .how-usecase h3 {
           font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 20px;
+          font-size: 22px;
           margin: 7px 0;
           font-weight: 800;
         }
 
         .how-usecase p {
           color: var(--muted);
-          font-size: 13px;
+          font-size: 15px;
           line-height: 1.7;
           max-width: 650px;
           margin: 0 0 12px;
@@ -487,9 +487,9 @@ export default function HowItWorks() {
         }
 
         .how-points span {
-          font-size: 11px;
+          font-size: 13.5px;
           font-weight: 600;
-          color: #60708d;
+          color: #556582;
           display: flex;
           align-items: center;
           gap: 5px;
@@ -518,8 +518,8 @@ export default function HowItWorks() {
 
         .how-scan-section p {
           color: var(--muted);
-          font-size: 14px;
-          line-height: 1.9;
+          font-size: 16px;
+          line-height: 1.75;
         }
 
         .how-scan-list {
@@ -546,14 +546,14 @@ export default function HowItWorks() {
         }
 
         .how-scan-item strong {
-          font-size: 14px;
+          font-size: 16px;
           display: block;
           margin-bottom: 4px;
         }
 
         .how-scan-item small {
           color: var(--muted);
-          font-size: 12px;
+          font-size: 14px;
           line-height: 1.6;
         }
 
@@ -603,12 +603,12 @@ export default function HowItWorks() {
 
         .how-notification-body strong {
           display: block;
-          font-size: 13px;
+          font-size: 15px;
           margin-bottom: 6px;
         }
 
         .how-notification-body p {
-          font-size: 11px;
+          font-size: 13.5px;
           line-height: 1.6;
           margin: 0;
         }
@@ -618,7 +618,7 @@ export default function HowItWorks() {
           align-items: center;
           gap: 9px;
           color: #079be8;
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 700;
           margin-top: 22px;
         }
@@ -636,15 +636,15 @@ export default function HowItWorks() {
 
         .how-privacy h2 {
           font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 30px;
+          font-size: 32px;
           margin: 13px 0;
           font-weight: 800;
         }
 
         .how-privacy p {
           color: #d7e4ff;
-          font-size: 13px;
-          line-height: 1.8;
+          font-size: 15.5px;
+          line-height: 1.75;
           max-width: 560px;
         }
 
@@ -674,7 +674,7 @@ export default function HowItWorks() {
 
         .how-final p {
           color: var(--muted);
-          font-size: 14px;
+          font-size: 16.5px;
           margin-bottom: 27px;
         }
 
@@ -684,8 +684,8 @@ export default function HowItWorks() {
           display: flex;
           justify-content: space-between;
           gap: 20px;
-          color: #8290a8;
-          font-size: 12px;
+          color: #6f7e99;
+          font-size: 14px;
         }
 
         @media (max-width: 850px) {
