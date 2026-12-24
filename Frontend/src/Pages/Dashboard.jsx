@@ -3948,39 +3948,58 @@ export default function Dashboard() {
           )}
 
           {activePage === "Order a Band" && (
-            <>
-              <section className="shop-hero">
-                <div className="shop-hero-copy">
-                  <span className="shop-eyebrow"><Sparkles size={14} /> SAFETY THAT STAYS WITH THEM</span>
-                  <h2>Give your family<br />a little more <em>peace of mind.</em></h2>
-                  <p>Choose a comfortable, QR-enabled RakshTag band. Every band can be linked to a family safety profile.</p>
-                  <div className="shop-hero-points"><span><ShieldCheck size={15}/> Durable & comfortable</span><span><QrCode size={15}/> Unique QR identity</span></div>
+            <section className="band-launch-page" style={{ width: "100%", maxWidth: 1180, margin: "0 auto", padding: "clamp(12px, 2vw, 26px) 0 36px" }}>
+              <style>{`
+                .band-launch-page * { box-sizing: border-box; }
+                .band-launch-shell { position:relative; isolation:isolate; overflow:hidden; min-height:570px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); align-items:center; gap:22px; padding:clamp(30px,5vw,66px); border-radius:28px; color:#fff; background:linear-gradient(122deg,#0c1935 0%,#102b55 58%,#075b83 100%); box-shadow:0 24px 65px rgba(13,37,75,.17); }
+                .band-launch-shell:before { content:""; position:absolute; z-index:-1; width:540px; height:540px; right:-160px; top:-220px; border:1px solid rgba(255,255,255,.11); border-radius:50%; box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.02); }
+                .band-launch-copy { position:relative; z-index:2; max-width:660px; }
+                .band-launch-kicker { display:inline-flex; align-items:center; gap:9px; margin-bottom:25px; color:#a8dfff; font-size:12px; font-weight:800; letter-spacing:2.2px; text-transform:uppercase; }
+                .band-launch-kicker:before { content:""; width:26px; height:2px; background:#48c4f2; }
+                .band-launch-title { margin:0; color:#fff; font-size:clamp(54px,8.2vw,104px); line-height:.91; font-weight:900; letter-spacing:-.075em; }
+                .band-launch-title span { display:block; color:#69d0f5; }
+                .band-launch-subtitle { max-width:490px; margin:25px 0 0; color:#d2deef; font-size:clamp(15px,1.5vw,18px); line-height:1.75; }
+                .band-launch-divider { width:100%; max-width:430px; height:1px; margin:30px 0 22px; background:linear-gradient(90deg,rgba(255,255,255,.25),transparent); }
+                .band-launch-note { display:flex; align-items:flex-start; gap:12px; max-width:470px; color:#dbe9f7; font-size:13px; line-height:1.65; }
+                .band-launch-note-icon { flex:none; width:34px; height:34px; display:grid; place-items:center; border:1px solid rgba(125,213,250,.35); border-radius:10px; color:#83d9ff; background:rgba(76,184,230,.1); }
+                .band-launch-art { position:relative; min-height:390px; display:grid; place-items:center; }
+                .band-launch-halo { position:absolute; width:min(34vw,350px); aspect-ratio:1; border-radius:50%; border:1px solid rgba(147,220,255,.24); box-shadow:0 0 0 24px rgba(147,220,255,.035),0 0 0 58px rgba(147,220,255,.025),inset 0 0 65px rgba(100,197,244,.08); }
+                .band-launch-band { position:relative; width:245px; height:300px; transform:rotate(-23deg); filter:drop-shadow(0 28px 24px rgba(0,0,0,.35)); }
+                .band-launch-strap { position:absolute; left:73px; top:0; width:100px; height:300px; border-radius:48px; background:linear-gradient(90deg,#d7e2ec,#fff 22%,#b8c8d8 52%,#f8fbff 78%,#a9bdcf); box-shadow:inset 8px 0 13px rgba(26,53,82,.16),inset -7px 0 12px rgba(26,53,82,.18); }
+                .band-launch-face { position:absolute; left:30px; top:96px; width:185px; height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:5px solid #d6e3ed; border-radius:22px; background:linear-gradient(145deg,#fff,#e8f1f8); color:#102d50; box-shadow:0 8px 18px rgba(7,23,48,.28),inset 0 0 0 1px #fff; }
+                .band-launch-face svg { width:53px; height:53px; }
+                .band-launch-face small { font-size:9px; font-weight:900; letter-spacing:2px; }
+                .band-launch-art-label { position:absolute; right:0; bottom:25px; padding:11px 15px; border:1px solid rgba(255,255,255,.17); border-radius:12px; color:#e5f5ff; background:rgba(255,255,255,.08); backdrop-filter:blur(12px); font-size:10px; font-weight:800; letter-spacing:1.5px; }
+                .band-launch-footer { display:flex; justify-content:space-between; align-items:center; gap:15px; margin-top:20px; padding:18px 4px 0; color:#8290a6; font-size:12px; }
+                .band-launch-footer strong { color:#2b4163; font-weight:800; }
+                .band-launch-footer button { border:0; background:transparent; color:#1768b7; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
+                @media(max-width:820px){ .band-launch-shell { grid-template-columns:1fr; min-height:unset; padding:38px 30px 25px; } .band-launch-copy { max-width:100%; } .band-launch-art { min-height:300px; } .band-launch-halo { width:260px; } .band-launch-band { transform:scale(.83) rotate(-23deg); } .band-launch-art-label { right:5%; bottom:10px; } }
+                @media(max-width:480px){ .band-launch-shell { padding:32px 22px 20px; border-radius:20px; } .band-launch-title { font-size:clamp(52px,15vw,72px); } .band-launch-subtitle { margin-top:18px; } .band-launch-art { min-height:255px; } .band-launch-band { transform:scale(.7) rotate(-23deg); } .band-launch-footer { align-items:flex-start; flex-direction:column; } }
+                @media(prefers-reduced-motion:no-preference){ .band-launch-band { animation:band-launch-float 5s ease-in-out infinite; } @keyframes band-launch-float { 0%,100%{translate:0 0} 50%{translate:0 -10px} } }
+              `}</style>
+
+              <div className="band-launch-shell">
+                <div className="band-launch-copy">
+                  <div className="band-launch-kicker">RAKSHTAG WEARABLES</div>
+                  <h1 className="band-launch-title">COMING<span>SOON.</span></h1>
+                  <p className="band-launch-subtitle">A safer way to stay connected is on its way. RakshTag safety bands are being prepared for our first release.</p>
+                  <div className="band-launch-divider" />
+                  <div className="band-launch-note">
+                    <span className="band-launch-note-icon"><ShieldCheck size={18}/></span>
+                    <span>We’re getting the first batch ready. Band ordering will open here as soon as the launch is confirmed.</span>
+                  </div>
                 </div>
-                <div className="shop-hero-art"><div className="shop-orbit orbit-one"/><div className="shop-orbit orbit-two"/><div className="band-visual"><div className="band-strap"/><div className="band-face"><QrCode size={54}/><small>RAKSHTAG</small></div></div><span className="floating-tag">STAY CONNECTED</span></div>
-              </section>
-
-              <div className="shop-section-heading">
-                <div><span className="shop-kicker">THE RAKSHTAG COLLECTION</span><h2>Find the right band</h2><p>Available styles, ready to order.</p></div>
-                <button className="shop-cart-button" onClick={() => setShowBandOrder(true)}><ShoppingBag size={17}/> Cart <b>{bandCart.reduce((n, x) => n + x.qty, 0)}</b></button>
+                <div className="band-launch-art" aria-label="Illustration of a RakshTag QR safety wristband">
+                  <div className="band-launch-halo" />
+                  <div className="band-launch-band"><div className="band-launch-strap"/><div className="band-launch-face"><QrCode/><small>RAKSHTAG</small></div></div>
+                  <div className="band-launch-art-label">YOUR SAFETY. ALWAYS WITH YOU.</div>
+                </div>
               </div>
-
-              <div className="band-product-grid">
-                {[
-                  { id: "kids", name: "Kids Safety Band", desc: "Lightweight everyday protection for little explorers.", price: 499, color: "#ffbd59", tone: "sunset", stock: "In stock", tag: "MOST POPULAR", icon: "KIDS" },
-                  { id: "classic", name: "Classic Safety Band", desc: "A clean, minimal fit for teens and adults.", price: 599, color: "#5c8cff", tone: "ocean", stock: "In stock", tag: "EVERYDAY PICK", icon: "CLASSIC" },
-                  { id: "premium", name: "Premium Reflective Band", desc: "A premium finish with added low-light visibility.", price: 799, color: "#a78bfa", tone: "violet", stock: "Limited stock", tag: "PREMIUM", icon: "PREMIUM" },
-                ].map((product) => (
-                  <article className="band-product-card" key={product.id}>
-                    <div className={`product-art ${product.tone}`}><span className="product-tag">{product.tag}</span><div className="product-band" style={{ "--band-color": product.color }}><div className="product-band-face"><QrCode size={36}/><small>ST</small></div></div><span className="product-stock"><i/> {product.stock}</span></div>
-                    <div className="product-details"><div className="product-title-row"><h3>{product.name}</h3><strong>₹{product.price}</strong></div><p>{product.desc}</p><div className="product-meta"><span><ShieldCheck size={14}/> QR linked</span><span><Heart size={14}/> Family ready</span></div><button className="product-add-btn" onClick={() => { setBandCart((prev) => { const found = prev.find((x) => x.id === product.id); return found ? prev.map((x) => x.id === product.id ? { ...x, qty: x.qty + 1 } : x) : [...prev, { ...product, qty: 1 }]; }); notify(`${product.name} added to your cart.`); }}><Plus size={16}/> Add to cart <ArrowUpRight size={15}/></button></div>
-                  </article>
-                ))}
+              <div className="band-launch-footer">
+                <span><strong>RAKSHTAG</strong> · Smart identification for safer moments</span>
+                <button type="button" onClick={() => setActivePage("My QR Codes")}>Manage your QR codes <ArrowUpRight size={14}/></button>
               </div>
-
-              <div className="shop-trust-strip"><div><ShieldCheck size={20}/><span><b>Designed for safety</b><small>Comfort-first everyday wear</small></span></div><div><QrCode size={20}/><span><b>QR profile linking</b><small>Connect each band in your app</small></span></div><div><Package size={20}/><span><b>Order support</b><small>Delivery details collected at checkout</small></span></div></div>
-
-              {bandCart.length > 0 && <section className="cart-summary-panel"><div><span className="shop-kicker">YOUR SELECTION</span><h3>{bandCart.reduce((n, x) => n + x.qty, 0)} band(s) in your cart</h3><p>{bandCart.map((x) => `${x.name} × ${x.qty}`).join(" · ")}</p></div><div className="cart-summary-total"><strong>₹{bandCart.reduce((n, x) => n + x.price * x.qty, 0)}</strong><button className="primary-btn" onClick={() => setShowBandOrder(true)}>Continue to order <ChevronRight size={16}/></button></div></section>}
-            </>
+            </section>
           )}
 
           {activePage === "Settings" && (
