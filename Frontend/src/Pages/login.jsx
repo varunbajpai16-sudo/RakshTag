@@ -105,7 +105,9 @@ export default function Login() {
       return;
     }
 
-    const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+
     if (!emailPattern.test(email.trim())) {
       dispatch(setUserError("Please enter a valid email address."));
       return;
@@ -154,14 +156,17 @@ export default function Login() {
       return;
     }
 
-    const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!emailPattern.test(email.trim())) {
       dispatch(setUserError("Please enter a valid email address."));
       return;
     }
 
     if (password.length < 8) {
-      dispatch(setUserError("Your password must be at least 8 characters long."));
+      dispatch(
+        setUserError("Your password must be at least 8 characters long."),
+      );
       return;
     }
 
@@ -1166,7 +1171,11 @@ export default function Login() {
           </div>
 
           <span className="login-card-eyebrow">SECURE ACCESS</span>
-          <h2>{authMode === "signup" ? "Create your account" : "Welcome to RakshTag"}</h2>
+          <h2>
+            {authMode === "signup"
+              ? "Create your account"
+              : "Welcome to RakshTag"}
+          </h2>
 
           <p className="login-card-subtitle">
             {authMode === "signup"
@@ -1175,11 +1184,18 @@ export default function Login() {
           </p>
 
           {!isAuthenticated && !isLoading && (
-            <div className="login-method-switch" role="tablist" aria-label="Login method">
+            <div
+              className="login-method-switch"
+              role="tablist"
+              aria-label="Login method"
+            >
               <button
                 type="button"
                 className={authMethod === "google" ? "active" : ""}
-                onClick={() => { setAuthMethod("google"); dispatch(setUserError(null)); }}
+                onClick={() => {
+                  setAuthMethod("google");
+                  dispatch(setUserError(null));
+                }}
                 role="tab"
                 aria-selected={authMethod === "google"}
               >
@@ -1188,7 +1204,10 @@ export default function Login() {
               <button
                 type="button"
                 className={authMethod === "email" ? "active" : ""}
-                onClick={() => { setAuthMethod("email"); dispatch(setUserError(null)); }}
+                onClick={() => {
+                  setAuthMethod("email");
+                  dispatch(setUserError(null));
+                }}
                 role="tab"
                 aria-selected={authMethod === "email"}
               >
@@ -1200,8 +1219,12 @@ export default function Login() {
           {isLoading ? (
             <div className="auth-loading">
               <div className="auth-spinner" />
-              <span className="auth-loading-text">{isAuthenticated ? "Logging you out..." : "Signing you in..."}</span>
-              <span className="auth-loading-subtext">Please wait while we secure your connection.</span>
+              <span className="auth-loading-text">
+                {isAuthenticated ? "Logging you out..." : "Signing you in..."}
+              </span>
+              <span className="auth-loading-subtext">
+                Please wait while we secure your connection.
+              </span>
             </div>
           ) : isAuthenticated && user ? (
             <div className="logged-in-card">
@@ -1209,101 +1232,186 @@ export default function Login() {
                 <img
                   src={user.avatar || user.picture || "/default-avatar.png"}
                   alt={user.name || "User"}
-                  onError={(e) => { e.currentTarget.src = "/default-avatar.png"; }}
+                  onError={(e) => {
+                    e.currentTarget.src = "/default-avatar.png";
+                  }}
                 />
                 <div>
-                  <span className="logged-in-status"><CheckCircle2 size={13} /> You're logged in</span>
+                  <span className="logged-in-status">
+                    <CheckCircle2 size={13} /> You're logged in
+                  </span>
                   <h3>{user.name || "RakshTag User"}</h3>
                   <p>{user.email}</p>
                 </div>
               </div>
-              <button className="login-submit" onClick={() => navigate("/dashboard")} type="button">Go to Dashboard</button>
-              <button className="logout-button" onClick={handleLogout} type="button">Logout</button>
+              <button
+                className="login-submit"
+                onClick={() => navigate("/dashboard")}
+                type="button"
+              >
+                Go to Dashboard
+              </button>
+              <button
+                className="logout-button"
+                onClick={handleLogout}
+                type="button"
+              >
+                Logout
+              </button>
             </div>
           ) : authMethod === "email" ? (
             <form
               className="email-login-form"
-              onSubmit={authMode === "signup" ? handleEmailSignup : handleEmailLogin}
+              onSubmit={
+                authMode === "signup" ? handleEmailSignup : handleEmailLogin
+              }
             >
               {authMode === "signup" && (
                 <>
-                  <label className="login-label" htmlFor="signup-name">Full name</label>
+                  <label className="login-label" htmlFor="signup-name">
+                    Full name
+                  </label>
                   <div className="login-input-wrap">
                     <Fingerprint size={17} />
-                    <input id="signup-name" type="text" autoComplete="name"
-                      placeholder="Enter your full name" value={name}
-                      onChange={(e) => setName(e.target.value)} required />
+                    <input
+                      id="signup-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Enter your full name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
                   </div>
                 </>
               )}
 
-              <label className="login-label" htmlFor="login-email">Email address</label>
+              <label className="login-label" htmlFor="login-email">
+                Email address
+              </label>
               <div className="login-input-wrap">
                 <Mail size={17} />
-                <input id="login-email" type="email" autoComplete="email"
-                  placeholder="you@example.com" value={email}
-                  onChange={(e) => setEmail(e.target.value)} required />
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
 
-              <label className="login-label" htmlFor="login-password">Password</label>
+              <label className="login-label" htmlFor="login-password">
+                Password
+              </label>
               <div className="login-input-wrap">
                 <Lock size={17} />
-                <input id="login-password" type={showPassword ? "text" : "password"}
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
-                  placeholder={authMode === "signup" ? "Create a password (8+ characters)" : "Enter your password"}
-                  value={password} onChange={(e) => setPassword(e.target.value)}
-                  minLength={authMode === "signup" ? 8 : undefined} required />
-                <button type="button" className="login-password-toggle"
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={
+                    authMode === "signup" ? "new-password" : "current-password"
+                  }
+                  placeholder={
+                    authMode === "signup"
+                      ? "Create a password (8+ characters)"
+                      : "Enter your password"
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={authMode === "signup" ? 8 : undefined}
+                  required
+                />
+                <button
+                  type="button"
+                  className="login-password-toggle"
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}>
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
 
               {authMode === "signup" && (
                 <>
-                  <label className="login-label" htmlFor="signup-confirm-password">Confirm password</label>
+                  <label
+                    className="login-label"
+                    htmlFor="signup-confirm-password"
+                  >
+                    Confirm password
+                  </label>
                   <div className="login-input-wrap">
                     <Lock size={17} />
-                    <input id="signup-confirm-password" type={showPassword ? "text" : "password"}
-                      autoComplete="new-password" placeholder="Re-enter your password"
-                      value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
-                      minLength={8} required />
+                    <input
+                      id="signup-confirm-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Re-enter your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      minLength={8}
+                      required
+                    />
                   </div>
                 </>
               )}
 
-              <button className="login-submit" type="submit" disabled={isLoading}>
-                {authMode === "signup" ? "Create RakshTag Account" : "Sign in with Email"}
+              <button
+                className="login-submit"
+                type="submit"
+                disabled={isLoading}
+              >
+                {authMode === "signup"
+                  ? "Create RakshTag Account"
+                  : "Sign in with Email"}
               </button>
 
               <p className="signup-prompt">
-                {authMode === "signup" ? "Already have an account?" : "Don't have an account yet?"}
-                <button type="button" onClick={() => {
-                  setAuthMode(authMode === "signup" ? "login" : "signup");
-                  dispatch(setUserError(null));
-                  setPassword("");
-                  setConfirmPassword("");
-                }}>
+                {authMode === "signup"
+                  ? "Already have an account?"
+                  : "Don't have an account yet?"}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(authMode === "signup" ? "login" : "signup");
+                    dispatch(setUserError(null));
+                    setPassword("");
+                    setConfirmPassword("");
+                  }}
+                >
                   {authMode === "signup" ? "Sign in" : "Create account"}
                 </button>
               </p>
             </form>
           ) : (
             <div className="google-login-wrapper">
-              <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError}
-                theme="outline" size="large" shape="rectangular"
-                text="continue_with" width={300} logo_alignment="center" />
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                theme="outline"
+                size="large"
+                shape="rectangular"
+                text="continue_with"
+                width={300}
+                logo_alignment="center"
+              />
             </div>
           )}
 
           {error && !isLoading && !isAuthenticated && (
-            <div className="login-error" role="alert">{error}</div>
+            <div className="login-error" role="alert">
+              {error}
+            </div>
           )}
 
           <div className="login-google-note">
             <ShieldCheck size={16} />
-            <span>{authMethod === "google" ? "Secure sign-in powered by Google" : "Your credentials are sent securely"}</span>
+            <span>
+              {authMethod === "google"
+                ? "Secure sign-in powered by Google"
+                : "Your credentials are sent securely"}
+            </span>
           </div>
 
           <div className="login-security">
