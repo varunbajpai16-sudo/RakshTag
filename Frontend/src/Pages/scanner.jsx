@@ -33,7 +33,111 @@ const QRScanPage = () => {
   const [locationStatus, setLocationStatus] = useState("loading");
   const [scanStatus, setScanStatus] = useState("loading");
   const [scanError, setScanError] = useState("");
+  const [language, setLanguage] = useState(null);
+  const [selectedLanguage, setSelectedLanguage] = useState("en");
   const scanSubmitted = useRef(false);
+
+  const copy = {
+    en: {
+      chooseLanguage: "Choose your language",
+      chooseSubtitle: "Select a language to continue to the safety page.",
+      english: "English",
+      hindi: "हिन्दी",
+      continue: "Continue",
+      found: "{t.found}",
+      thankScan: "{t.thankScan}",
+      verifying: "Verifying QR code...",
+      registeredProfile: "RakshTag Profile",
+      safetyVerification: "Safety tag verification",
+      registered: "SCAN REGISTERED",
+      pending: "VERIFYING QR CODE",
+      inactive: "TAG INACTIVE",
+      attention: "SCAN NEEDS ATTENTION",
+      scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected.",
+      scanPending: "Please wait while we securely verify this safety tag.",
+      tryAgain: "Please try scanning this QR code again.",
+      callEmergency: "{t.callEmergency}",
+      emergencyDesc: "{t.emergencyDesc}",
+      tapCall: "{t.tapCall}",
+      shareLocation: "{t.shareLocation}",
+      locationDesc: "{t.locationDesc}",
+      shared: "Shared",
+      tapShare: "Tap to Share",
+      currentLocation: "{t.currentLocation}",
+      requesting: "{t.requesting}",
+      captured: "{t.captured}",
+      denied: "Location permission was denied. Tap {t.shareLocation} and allow access when prompted.",
+      unsupported: "{t.unsupported}",
+      locationError: "{t.locationError}",
+      latitude: "LATITUDE",
+      longitude: "LONGITUDE",
+      accuracy: "Estimated accuracy",
+      metres: "metres",
+      viewMap: "{t.viewMap}",
+      retryPermission: "{t.retryPermission}",
+      enableLocation: "{t.enableLocation}",
+      tagline: "“Safety for Your Loved Ones,",
+      taglineSecond: "Anywhere, Anytime”",
+      quickAction: "{t.quickAction}",
+      needHelp: "{t.needHelp}",
+      privacy: "{t.privacy}",
+      footer: "{t.footer}",
+      scanRegistered: "Scan registered",
+      registeredTag: "Registered safety tag",
+      safetyProfile: "Safety profile",
+      verifyTitle: "Safety tag verification",
+    },
+    hi: {
+      chooseLanguage: "अपनी भाषा चुनें",
+      chooseSubtitle: "सुरक्षा पेज पर आगे बढ़ने के लिए भाषा चुनें।",
+      english: "English",
+      hindi: "हिन्दी",
+      continue: "आगे बढ़ें",
+      found: "क्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
+      thankScan: "स्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाने में मदद करें।",
+      verifying: "QR कोड की जाँच हो रही है...",
+      registeredProfile: "RakshTag प्रोफ़ाइल",
+      safetyVerification: "सेफ्टी टैग की जाँच",
+      registered: "स्कैन दर्ज हो गया",
+      pending: "QR कोड की जाँच जारी है",
+      inactive: "टैग निष्क्रिय है",
+      attention: "स्कैन में समस्या",
+      scanSuccess: "स्कैन दर्ज हो गया है। यदि अभिभावक का डैशबोर्ड कनेक्ट है, तो उन्हें सूचना भेज दी गई है।",
+      scanPending: "कृपया प्रतीक्षा करें, हम इस सेफ्टी टैग की सुरक्षित जाँच कर रहे हैं।",
+      tryAgain: "कृपया इस QR कोड को दोबारा स्कैन करें।",
+      callEmergency: "आपातकालीन सहायता के लिए कॉल करें",
+      emergencyDesc: "भारत के आपातकालीन नंबर 112 पर सीधे कॉल करें",
+      tapCall: "कॉल करें",
+      shareLocation: "अपनी लाइव लोकेशन भेजें",
+      locationDesc: "इस स्कैन के साथ परिवार को अपनी सटीक GPS लोकेशन भेजें",
+      shared: "भेज दी गई",
+      tapShare: "लोकेशन भेजें",
+      currentLocation: "आपकी वर्तमान लोकेशन",
+      requesting: "लोकेशन की अनुमति माँगी जा रही है…",
+      captured: "लोकेशन सफलतापूर्वक मिल गई",
+      denied: "लोकेशन की अनुमति नहीं मिली। लोकेशन भेजें पर टैप करें और ब्राउज़र में अनुमति दें।",
+      unsupported: "आपका ब्राउज़र लोकेशन शेयर करने की सुविधा नहीं देता।",
+      locationError: "आपकी लोकेशन नहीं मिल सकी। कृपया दोबारा कोशिश करें।",
+      latitude: "अक्षांश",
+      longitude: "देशांतर",
+      accuracy: "अनुमानित सटीकता",
+      metres: "मीटर",
+      viewMap: "मैप पर लोकेशन देखें",
+      retryPermission: "लोकेशन की अनुमति फिर से माँगें",
+      enableLocation: "यदि अनुमति पहले से ब्लॉक है, तो ब्राउज़र सेटिंग्स में इस वेबसाइट के लिए लोकेशन चालू करें और फिर कोशिश करें।",
+      tagline: "“अपने प्रियजनों की सुरक्षा,",
+      taglineSecond: "हर जगह, हर समय”",
+      quickAction: "आपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
+      needHelp: "मदद चाहिए? RakshTag सपोर्ट से संपर्क करें।",
+      privacy: "आपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है। अनुमति न देने पर भी स्कैन दर्ज किया जा सकता है।",
+      footer: "लोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
+      scanRegistered: "स्कैन दर्ज हो गया",
+      registeredTag: "रजिस्टर्ड सेफ्टी टैग",
+      safetyProfile: "सुरक्षा प्रोफ़ाइल",
+      verifyTitle: "सेफ्टी टैग की जाँच",
+    },
+  };
+  const t = copy[language || "en"];
 
   const submitScan = async (capturedLocation) => {
     if (scanSubmitted.current || !publicToken) return;
@@ -119,10 +223,10 @@ const QRScanPage = () => {
 
   const scanMessage =
     scanStatus === "success"
-      ? "The scan has been registered. The guardian has been alerted if their dashboard is connected."
+      ? t.scanSuccess
       : scanStatus === "loading"
-      ? "Please wait while we securely verify this safety tag."
-      : scanError || "Please try scanning this QR code again.";
+      ? t.scanPending
+      : scanError || t.tryAgain;
 
   return (
     <div className="qr-scan-page">
@@ -136,9 +240,9 @@ const QRScanPage = () => {
           min-height: 100vh;
           color: var(--navy);
           background:
-            radial-gradient(ellipse at 0% 8%, rgba(255, 205, 135, .16), transparent 34%),
-            radial-gradient(ellipse at 100% 72%, rgba(7, 155, 232, .13), transparent 35%),
-            linear-gradient(145deg, #fffaf0 0%, #f5fbff 56%, #eaf8ff 100%);
+            radial-gradient(ellipse at 10% 10%, rgba(7,155,232,.10), transparent 35%),
+            radial-gradient(ellipse at 90% 45%, rgba(7,155,232,.09), transparent 35%),
+            #f7faff;
           font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           position: relative;
           overflow: hidden;
@@ -157,17 +261,17 @@ const QRScanPage = () => {
         .brand { display:inline-flex; align-items:center; gap:9px; text-decoration:none; color:var(--navy); font-size:25px; font-weight:800; letter-spacing:-1px; white-space:nowrap; }
         .brand img { width:43px; height:43px; object-fit:contain; display:block; }
         .brand-blue { color:#079be8; }
-        .portal-pill { display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:10px; background:#f0f3f7; color:#344154; font-size:13px; font-weight:600; }
+        .portal-pill { display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:10px; background:#e8f6ff; border:1px solid #ccecff; color:#344154; font-size:13px; font-weight:600; }
         .portal-dot { width:9px; height:9px; border-radius:50%; background:#e65b68; box-shadow:0 0 0 4px rgba(230,91,104,.1); }
         .scan-main { width:100%; max-width:590px; padding:32px 20px 42px; margin:0 auto; }
         .welcome-banner {
           display:flex; align-items:center; gap:15px; padding:18px 19px; margin-bottom:25px;
-          border:1px solid #f0c98f; border-radius:18px;
-          background:linear-gradient(110deg,#fff2dc,#fff8ec);
-          box-shadow:0 8px 22px rgba(151,103,39,.09);
+          border:1px solid #ccecff; border-radius:18px;
+          background:linear-gradient(110deg,#ffffff,#eaf6ff);
+          box-shadow:0 8px 22px rgba(7,127,192,.08);
           animation:enter .55s ease both;
         }
-        .welcome-icon { width:52px; height:52px; flex:0 0 52px; display:grid; place-items:center; border-radius:15px; color:#dc7c37; background:#ffe6c5; }
+        .welcome-icon { width:52px; height:52px; flex:0 0 52px; display:grid; place-items:center; border-radius:15px; color:#087fc0; background:#e1f3ff; }
         .welcome-banner h1 { margin:0 0 5px; font-size:clamp(19px,4vw,25px); line-height:1.2; font-weight:900; letter-spacing:-.7px; }
         .welcome-banner p { margin:0; color:#554a3c; font-size:13.5px; line-height:1.5; }
         .profile-card {
@@ -206,13 +310,13 @@ const QRScanPage = () => {
         .action-card:disabled { opacity:.72; cursor:wait; }
         .action-card:before { content:""; position:absolute; width:150px; height:150px; border-radius:50%; border:1px solid rgba(255,255,255,.15); right:-70px; top:-75px; }
         .call-action { background:linear-gradient(105deg,#2765e9,#06b9d9); }
-        .location-action { background:linear-gradient(105deg,#f05b3f,#ffad2f); }
+        .location-action { background:linear-gradient(105deg,#087fc0,#079be8); }
         .action-icon { width:57px; height:57px; flex:0 0 57px; display:grid; place-items:center; border-radius:16px; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.32); box-shadow:inset 0 1px 3px rgba(255,255,255,.18); }
         .action-copy { min-width:0; flex:1; position:relative; z-index:1; }
         .action-copy strong { display:block; margin-bottom:4px; font-size:18px; line-height:1.2; font-weight:800; letter-spacing:-.3px; }
         .action-copy span { display:block; color:rgba(255,255,255,.91); font-size:12.5px; line-height:1.45; }
         .action-tag { align-self:flex-start; flex-shrink:0; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.78); color:#15517b; font-size:11px; font-weight:800; white-space:nowrap; }
-        .location-action .action-tag { color:#92501f; }
+        .location-action .action-tag { color:#087fc0; }
         .location-panel {
           margin:0 0 23px; padding:15px 17px; border:1px solid #d9eaf6; border-radius:17px;
           background:rgba(255,255,255,.76); box-shadow:0 7px 20px rgba(32,69,101,.05);
@@ -243,6 +347,15 @@ const QRScanPage = () => {
         .scan-footer p { margin:0 0 4px; }
         @keyframes enter { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
         @keyframes spin { to { transform:rotate(360deg); } }
+        .language-screen { min-height:calc(100vh - 76px); display:grid; place-items:center; padding:28px 18px; }
+        .language-card { width:min(100%,440px); padding:30px 24px; border:1px solid #e1eaf9; border-radius:24px; background:rgba(255,255,255,.94); box-shadow:0 18px 48px rgba(28,55,105,.10); text-align:center; animation:enter .5s ease both; }
+        .language-logo { width:70px; height:70px; object-fit:contain; margin:0 auto 13px; }
+        .language-card h1 { margin:0 0 8px; font-size:25px; font-weight:850; letter-spacing:-.7px; }
+        .language-card p { margin:0 0 23px; color:#657286; font-size:14px; line-height:1.6; }
+        .language-options { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+        .language-option { min-height:62px; border:1.5px solid #d9e8f5; border-radius:14px; background:#f7faff; color:#101a39; font:700 16px Inter,sans-serif; cursor:pointer; transition:.2s; }
+        .language-option.selected { border-color:#079be8; background:#e8f6ff; box-shadow:0 0 0 3px rgba(7,155,232,.10); color:#087fc0; }
+        .language-continue { width:100%; min-height:50px; border:0; border-radius:13px; background:linear-gradient(100deg,#087fc0,#079be8); color:#fff; font:800 15px Inter,sans-serif; cursor:pointer; box-shadow:0 8px 18px rgba(7,155,232,.18); }
         @media (min-width:760px) {
           .scan-main { padding-top:43px; }
           .welcome-banner { padding:20px 23px; }
@@ -280,6 +393,21 @@ const QRScanPage = () => {
         }
       `}</style>
 
+      {!language ? (
+        <div className="language-screen">
+          <section className="language-card">
+            <img className="language-logo" src="/raksh-tag-shield-transparent.png" alt="RakshTag" />
+            <h1>अपनी भाषा चुनें / Choose your language</h1>
+            <p>सुरक्षा पेज पर आगे बढ़ने के लिए भाषा चुनें।<br />Select a language to continue to the RakshTag safety page.</p>
+            <div className="language-options">
+              <button type="button" className={`language-option ${selectedLanguage === "en" ? "selected" : ""}`} onClick={() => setSelectedLanguage("en")}>English</button>
+              <button type="button" className={`language-option ${selectedLanguage === "hi" ? "selected" : ""}`} onClick={() => setSelectedLanguage("hi")}>हिन्दी</button>
+            </div>
+            <button type="button" className="language-continue" onClick={() => setLanguage(selectedLanguage)}>{selectedLanguage === "hi" ? "आगे बढ़ें" : "Continue"}</button>
+          </section>
+        </div>
+      ) : (
+      <>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
 
@@ -295,8 +423,8 @@ const QRScanPage = () => {
         <section className="welcome-banner">
           <div className="welcome-icon"><ShieldAlert size={31} /></div>
           <div>
-            <h1>FOUND A LOST PERSON?</h1>
-            <p>Thank you for scanning! Let’s get them home safely.</p>
+            <h1>{t.found}</h1>
+            <p>{t.thankScan}</p>
           </div>
         </section>
 
@@ -307,14 +435,14 @@ const QRScanPage = () => {
             </div>
           </div>
           <div className="profile-info">
-            <h2>{scanStatus === "success" ? item.name : "RakshTag Profile"}</h2>
+            <h2>{scanStatus === "success" ? item.name : t.registeredProfile}</h2>
             <p className="profile-type">
-              {scanStatus === "success" ? item.type : "Safety tag verification"}
+              {scanStatus === "success" ? item.type : t.safetyVerification}
             </p>
             <span className={`scan-state ${scanStatus === "success" ? "success" : scanStatus === "loading" ? "pending" : ""}`}>
-              {scanStatus === "success" ? <><CheckCircle2 size={13} /> SCAN REGISTERED</> :
-                scanStatus === "loading" ? <><RefreshCw size={12} className="spin" /> VERIFYING QR CODE</> :
-                <><ShieldAlert size={13} /> {scanStatus === "inactive" ? "TAG INACTIVE" : "SCAN NEEDS ATTENTION"}</>}
+              {scanStatus === "success" ? <><CheckCircle2 size={13} /> {t.registered}</> :
+                scanStatus === "loading" ? <><RefreshCw size={12} className="spin" /> {t.pending}</> :
+                <><ShieldAlert size={13} /> {scanStatus === "inactive" ? t.inactive : t.attention}</>}
             </span>
             <p className="profile-note">{scanMessage}</p>
           </div>
@@ -324,10 +452,10 @@ const QRScanPage = () => {
           <button className="action-card call-action" onClick={handleEmergency}>
             <span className="action-icon"><Phone size={30} fill="currentColor" /></span>
             <span className="action-copy">
-              <strong>Call Emergency Services</strong>
-              <span>Connect directly to India’s emergency number 112</span>
+              <strong>{t.callEmergency}</strong>
+              <span>{t.emergencyDesc}</span>
             </span>
-            <span className="action-tag">Tap to Call</span>
+            <span className="action-tag">{t.tapCall}</span>
           </button>
 
           <button
@@ -337,10 +465,10 @@ const QRScanPage = () => {
           >
             <span className="action-icon"><MapPin size={30} fill="currentColor" /></span>
             <span className="action-copy">
-              <strong>Share Live Location</strong>
-              <span>Send the exact GPS pin with this scan to the family</span>
+              <strong>{t.shareLocation}</strong>
+              <span>{t.locationDesc}</span>
             </span>
-            <span className="action-tag">{locationStatus === "success" ? "Shared" : "Tap to Share"}</span>
+            <span className="action-tag">{locationStatus === "success" ? t.shared : t.tapShare}</span>
           </button>
         </section>
 
@@ -348,52 +476,54 @@ const QRScanPage = () => {
           <div className="location-heading">
             <div className="location-symbol"><LocateFixed size={21} /></div>
             <div className="location-copy">
-              <h3>Your current location</h3>
-              {locationStatus === "loading" && <p>Requesting location permission…</p>}
-              {locationStatus === "success" && <p className="location-success"><CheckCircle2 size={13} style={{display:"inline",verticalAlign:"-2px"}} /> Location captured successfully</p>}
-              {locationStatus === "denied" && <p className="location-error">Location permission was denied. Tap Share Live Location and allow access when prompted.</p>}
-              {(locationStatus === "error" || locationStatus === "unsupported") && <p className="location-error">{locationStatus === "unsupported" ? "This browser does not support location sharing." : "We couldn’t access your location. Please try again."}</p>}
+              <h3>{t.currentLocation}</h3>
+              {locationStatus === "loading" && <p>{t.requesting}</p>}
+              {locationStatus === "success" && <p className="location-success"><CheckCircle2 size={13} style={{display:"inline",verticalAlign:"-2px"}} /> {t.captured}</p>}
+              {locationStatus === "denied" && <p className="location-error">{t.denied}</p>}
+              {(locationStatus === "error" || locationStatus === "unsupported") && <p className="location-error">{locationStatus === "unsupported" ? t.unsupported : t.locationError}</p>}
             </div>
           </div>
 
           {locationStatus === "success" && location && (
             <div className="location-details">
-              <div className="coordinates"><span>LATITUDE</span><strong>{location.latitude.toFixed(6)}</strong></div>
-              <div className="coordinates"><span>LONGITUDE</span><strong>{location.longitude.toFixed(6)}</strong></div>
-              <p className="accuracy-note"><Navigation size={11} style={{display:"inline",verticalAlign:"-2px"}} /> Estimated accuracy: ±{Math.round(location.accuracy)} metres</p>
+              <div className="coordinates"><span>{t.latitude.toUpperCase()}</span><strong>{location.latitude.toFixed(6)}</strong></div>
+              <div className="coordinates"><span>{t.longitude.toUpperCase()}</span><strong>{location.longitude.toFixed(6)}</strong></div>
+              <p className="accuracy-note"><Navigation size={11} style={{display:"inline",verticalAlign:"-2px"}} /> {t.accuracy}: ±{Math.round(location.accuracy)} {t.metres}</p>
               <a href={location.mapsUrl} target="_blank" rel="noopener noreferrer" className="map-link">
-                <MapPin size={14} /> View shared location on map <ArrowUpRight size={13} />
+                <MapPin size={14} /> {t.viewMap} <ArrowUpRight size={13} />
               </a>
             </div>
           )}
 
           {locationStatus !== "success" && locationStatus !== "unsupported" && (
             <button className="retry-location" onClick={getLocation} disabled={locationStatus === "loading"}>
-              {locationStatus === "loading" ? <><RefreshCw size={13} className="spin" /> Requesting permission…</> : <><MapPin size={13} /> Try location permission again</>}
+              {locationStatus === "loading" ? <><RefreshCw size={13} className="spin" /> {t.requesting}</> : <><MapPin size={13} /> {t.retryPermission}</>}
             </button>
           )}
           {locationStatus === "denied" && (
-            <p className="accuracy-note">If access was permanently blocked, enable Location for this site in your browser settings, then try again.</p>
+            <p className="accuracy-note">{t.enableLocation}</p>
           )}
         </section>
 
         <section className="support-message">
-          <h2 className="tagline">“Safety for Your Loved Ones,<br /> Anywhere, Anytime”</h2>
+          <h2 className="tagline">{t.tagline}<br /> {t.taglineSecond}</h2>
           <div className="tagline-underline" />
-          <p>Your quick action can make a difference. Thank you for helping.</p>
-          <p>Need help? Contact RakshTag Support.</p>
+          <p>{t.quickAction}</p>
+          <p>{t.needHelp}</p>
         </section>
 
         <div className="privacy-note">
           <LockKeyhole size={14} />
-          <span>Your location is shared only with your permission. The scan can still be registered if you decline location access.</span>
+          <span>{t.privacy}</span>
         </div>
       </main>
 
       <footer className="scan-footer">
-        <p>Helping people reconnect, one scan at a time.</p>
+        <p>{t.footer}</p>
         <span>© 2026 RakshTag</span>
       </footer>
+      </>
+      )}
     </div>
   );
 };
