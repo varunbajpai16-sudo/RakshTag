@@ -297,6 +297,8 @@ export default function Dashboard() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [overviewTagFilter, setOverviewTagFilter] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
+  const [showQrPayment, setShowQrPayment] = useState(false);
+  const [pendingQrPayload, setPendingQrPayload] = useState(null);
   const [showRegisterExisting, setShowRegisterExisting] = useState(false);
   const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
   const [cameraActive, setCameraActive] = useState(false);
@@ -629,35 +631,26 @@ export default function Dashboard() {
       notify("Enter a valid owner or parent phone number (10–15 digits).");
       return;
     }
-    setApiBusy(true);
-    try {
-      const safetyGroup = mapCategoryToSafetyGroup(form.category);
-      const response = await axiosInstance.post("/tags/create", {
-        itemName: form.name.trim(),
-        itemType: mapItemType(form.category, form.type),
-        ownerPhone,
-        itemDetails: {
-          safetyGroup,
-          category: form.category,
-        },
-      });
-      const data = getResponseData(response);
-      const createdTag = data.tag || data;
-      if (createdTag?._id) dispatch({ type: "tags/addTag", payload: createdTag });
-      else {
-        const refreshed = await axiosInstance.get("/tags/my-tags");
-        const result = getResponseData(refreshed);
-        dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
-      }
-      setForm({ name: "", category: "Personal Belongings", type: "Bag", ownerPhone: "", publicToken: "" });
-      setShowCreate(false);
-      setActivePage("My QR Codes");
-      notify("QR tag registered successfully.");
-    } catch (error) {
-      notify(getErrorMessage(error));
-    } finally {
-      setApiBusy(false);
-    }
+
+    // Keep the exact tag payload ready, but do not create the QR until payment succeeds.
+    const safetyGroup = mapCategoryToSafetyGroup(form.category);
+    setPendingQrPayload({
+      itemName: form.name.trim(),
+      itemType: mapItemType(form.category, form.type),
+      ownerPhone,
+      itemDetails: {
+        safetyGroup,
+        category: form.category,
+      },
+    });
+    setShowCreate(false);
+    setShowQrPayment(true);
+  };
+
+  const handleQrPayment = () => {
+    // Payment gateway integration is intentionally not faked. A verified gateway
+    // callback must call the create-tag API with pendingQrPayload.
+    notify("Secure payment is not connected yet. Connect Razorpay to accept the ₹50 payment.");
   };
 
   const extractPublicToken = (value) => {
@@ -4336,6 +4329,39 @@ export default function Dashboard() {
                 <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => setShowBandOrder(false)}>Keep shopping</button><button type="submit" className="primary-btn">Place order request <ArrowUpRight size={15}/></button></div>
               </form>
             </>}
+          </div>
+        </div>
+      )}
+
+      {/* QR creation payment step */}
+      {showQrPayment && (
+        <div className="modal-backdrop" onClick={() => { setShowQrPayment(false); setPendingQrPayload(null); }}>
+          <div className="create-modal" role="dialog" aria-modal="true" aria-labelledby="qr-payment-title" onClick={(e) => e.stopPropagation()} style={{ width: "min(540px, 100%)", maxWidth: 540, padding: 0, overflow: "hidden" }}>
+            <div style={{ padding: "25px 26px 22px", color: "#fff", background: "linear-gradient(125deg,#10234b 0%,#174a91 58%,#087fae 100%)", position: "relative" }}>
+              <button type="button" onClick={() => { setShowQrPayment(false); setPendingQrPayload(null); }} aria-label="Close payment page" style={{ position: "absolute", right: 18, top: 18, width: 34, height: 34, borderRadius: 10, border: "1px solid rgba(255,255,255,.24)", background: "rgba(255,255,255,.1)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}><X size={17}/></button>
+              <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 11, letterSpacing: 1.5, fontWeight: 800, color: "#b9e8ff" }}><ShieldCheck size={16}/> RAKSHTAG SECURE CHECKOUT</div>
+              <h2 id="qr-payment-title" style={{ margin: "18px 0 7px", color: "#fff", fontSize: 27, letterSpacing: -.7 }}>Complete your payment</h2>
+              <p style={{ margin: 0, color: "#d4e5fa", fontSize: 13, lineHeight: 1.6 }}>One small step to activate your family's QR safety profile.</p>
+            </div>
+
+            <div style={{ padding: 25 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: 15, border: "1px solid #e4ebf5", borderRadius: 15, background: "#f8fbff" }}>
+                <div style={{ width: 48, height: 48, flex: "0 0 48px", borderRadius: 13, display: "grid", placeItems: "center", color: "#1762b7", background: "#e8f3ff" }}><QrCode size={25}/></div>
+                <div style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", color: "#172b4d", fontSize: 14 }}>RakshTag QR Registration</strong><span style={{ display: "block", marginTop: 4, color: "#7b8ba4", fontSize: 12 }}>{pendingQrPayload?.itemName || "New safety QR"}</span></div>
+                <span style={{ color: "#16814d", background: "#e9f8f0", borderRadius: 20, padding: "5px 9px", fontSize: 10, fontWeight: 800 }}>ONE TIME</span>
+              </div>
+
+              <div style={{ marginTop: 21, paddingBottom: 17, borderBottom: "1px solid #e9eef5" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, color: "#64748b", fontSize: 13 }}><span>QR registration fee</span><strong style={{ color: "#253957" }}>₹50.00</strong></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 12, color: "#64748b", fontSize: 13 }}><span>Taxes</span><strong style={{ color: "#253957" }}>Included</strong></div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "17px 0 19px" }}><strong style={{ color: "#172b4d", fontSize: 15 }}>Total payable</strong><strong style={{ color: "#124b9a", fontSize: 29, letterSpacing: -.8 }}>₹50</strong></div>
+
+              <div style={{ display: "flex", gap: 9, alignItems: "flex-start", padding: 12, borderRadius: 11, background: "#fff8e9", color: "#8b641b", fontSize: 11, lineHeight: 1.55 }}><AlertCircle size={16} style={{ flex: "0 0 auto", marginTop: 1 }}/> Your QR code will be generated only after the payment is successfully verified.</div>
+              <button type="button" className="primary-btn" onClick={handleQrPayment} style={{ width: "100%", justifyContent: "center", marginTop: 18, minHeight: 48, fontSize: 14 }}>Pay ₹50 securely <ArrowUpRight size={17}/></button>
+              <button type="button" className="secondary-btn" onClick={() => { setShowQrPayment(false); setShowCreate(true); }} style={{ width: "100%", justifyContent: "center", marginTop: 9 }}>Back to details</button>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 15, color: "#8a98ad", fontSize: 10 }}><ShieldCheck size={13}/> Secure payment · QR generated after verification</div>
+            </div>
           </div>
         </div>
       )}
