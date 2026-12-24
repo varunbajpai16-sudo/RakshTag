@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
@@ -17,6 +17,10 @@ import {
   CheckCircle2,
   Sparkles,
   Fingerprint,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 // Production / development API configuration
@@ -34,8 +38,15 @@ const authAPI = axios.create({
 export default function Login() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [authMethod, setAuthMethod] = useState("google");
+  const [authMode, setAuthMode] = useState("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  const { user, isAuthenticated, isLoading } = useSelector(
+  const { user, isAuthenticated, isLoading, error } = useSelector(
     (state) => state.user,
   );
 
@@ -85,12 +96,121 @@ export default function Login() {
     dispatch(setUserError("Google authentication failed. Please try again."));
   };
 
+  // EMAIL + PASSWORD LOGIN
+  const handleEmailLogin = async (event) => {
+    event.preventDefault();
+
+    if (!email.trim() || !password) {
+      dispatch(setUserError("Please enter both your email and password."));
+      return;
+    }
+
+    const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    if (!emailPattern.test(email.trim())) {
+      dispatch(setUserError("Please enter a valid email address."));
+      return;
+    }
+
+    if (!API_BASE_URL) {
+      dispatch(setUserError("API URL is not configured."));
+      return;
+    }
+
+    try {
+      dispatch(setUserError(null));
+      dispatch(setUserLoading(true));
+
+      // Backend should expose POST /auth/login and return { user: {...} }.
+      const result = await authAPI.post("/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (!result.data?.user) {
+        throw new Error("User information was not returned by the server.");
+      }
+
+      dispatch(setUser(result.data.user));
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.message ||
+        (error.code === "ERR_NETWORK"
+          ? "Unable to connect to RakshTag server. Please try again."
+          : error.message || "Email or password is incorrect.");
+
+      dispatch(setUserError(errorMessage));
+    } finally {
+      dispatch(setUserLoading(false));
+    }
+  };
+
+  // EMAIL + PASSWORD SIGN UP
+  const handleEmailSignup = async (event) => {
+    event.preventDefault();
+
+    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
+      dispatch(setUserError("Please complete all fields."));
+      return;
+    }
+
+    const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    if (!emailPattern.test(email.trim())) {
+      dispatch(setUserError("Please enter a valid email address."));
+      return;
+    }
+
+    if (password.length < 8) {
+      dispatch(setUserError("Your password must be at least 8 characters long."));
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      dispatch(setUserError("Your passwords do not match."));
+      return;
+    }
+
+    if (!API_BASE_URL) {
+      dispatch(setUserError("API URL is not configured."));
+      return;
+    }
+
+    try {
+      dispatch(setUserError(null));
+      dispatch(setUserLoading(true));
+
+      // Backend should expose POST /auth/register and return { user: {...} }.
+      const result = await authAPI.post("/auth/register", {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (!result.data?.user) {
+        throw new Error("User information was not returned by the server.");
+      }
+
+      dispatch(setUser(result.data.user));
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.message ||
+        (error.code === "ERR_NETWORK"
+          ? "Unable to connect to RakshTag server. Please try again."
+          : error.message || "Unable to create your account.");
+
+      dispatch(setUserError(errorMessage));
+    } finally {
+      dispatch(setUserLoading(false));
+    }
+  };
+
   // LOGOUT
   const handleLogout = async () => {
     try {
       dispatch(setUserLoading(true));
 
-      const response = await authAPI.post("/api/auth/logout", {});
+      const response = await authAPI.post("/auth/logout", {});
 
       if (response.data.success) {
         dispatch(clearUser());
@@ -587,6 +707,77 @@ export default function Login() {
           transform: translateX(3px);
         }
 
+        .login-method-switch {
+          display: flex;
+          gap: 6px;
+          padding: 5px;
+          margin: 4px 0 20px;
+          background: #f1f6fc;
+          border: 1px solid #e7edf6;
+          border-radius: 12px;
+        }
+
+        .login-method-switch button {
+          flex: 1;
+          min-height: 40px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: #71809c;
+          font: inherit;
+          font-size: 11px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .login-method-switch button.active {
+          color: #087fc0;
+          background: white;
+          box-shadow: 0 2px 8px #304b7912;
+        }
+
+        .email-login-form { width: 100%; }
+
+        .email-login-form .login-label { margin-top: 3px; }
+
+        .email-login-form .login-submit:disabled {
+          opacity: .65;
+          cursor: not-allowed;
+          transform: none;
+        }
+
+        .signup-prompt {
+          margin: 19px 0 0;
+          text-align: center;
+          color: #8290a8;
+          font-size: 11px;
+        }
+
+        .signup-prompt button {
+          border: 0;
+          padding: 0;
+          margin-left: 4px;
+          background: transparent;
+          color: #079be8;
+          font: inherit;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .signup-prompt button:hover { text-decoration: underline; }
+
+        .login-error {
+          padding: 11px 13px;
+          margin: 0 0 16px;
+          border: 1px solid #fecaca;
+          border-radius: 10px;
+          background: #fff5f5;
+          color: #b91c1c;
+          font-size: 11px;
+          line-height: 1.5;
+        }
+
         .login-google-note {
           display: flex;
           align-items: center;
@@ -975,88 +1166,149 @@ export default function Login() {
           </div>
 
           <span className="login-card-eyebrow">SECURE ACCESS</span>
-          <h2>Welcome to RakshTag</h2>
+          <h2>{authMode === "signup" ? "Create your account" : "Welcome to RakshTag"}</h2>
 
           <p className="login-card-subtitle">
-            Sign in with your Google account to manage your QR profiles, protect
-            your belongings, and keep your loved ones connected.
+            {authMode === "signup"
+              ? "Create your RakshTag account to start protecting your loved ones and belongings."
+              : "Sign in to manage your QR profiles, protect your belongings, and keep your loved ones connected."}
           </p>
 
-          <div className="google-login-wrapper">
-            {isLoading ? (
-              <div className="auth-loading">
-                <div className="auth-spinner" />
+          {!isAuthenticated && !isLoading && (
+            <div className="login-method-switch" role="tablist" aria-label="Login method">
+              <button
+                type="button"
+                className={authMethod === "google" ? "active" : ""}
+                onClick={() => { setAuthMethod("google"); dispatch(setUserError(null)); }}
+                role="tab"
+                aria-selected={authMethod === "google"}
+              >
+                Continue with Google
+              </button>
+              <button
+                type="button"
+                className={authMethod === "email" ? "active" : ""}
+                onClick={() => { setAuthMethod("email"); dispatch(setUserError(null)); }}
+                role="tab"
+                aria-selected={authMethod === "email"}
+              >
+                Email & Password
+              </button>
+            </div>
+          )}
 
-                <span className="auth-loading-text">
-                  {isAuthenticated ? "Logging you out..." : "Signing you in..."}
-                </span>
-
-                <span className="auth-loading-subtext">
-                  Please wait while we secure your connection.
-                </span>
-              </div>
-            ) : isAuthenticated && user ? (
-              <div className="logged-in-card">
-                <div className="logged-in-profile">
-                  <img
-                    src={user.avatar || user.picture || "/default-avatar.png"}
-                    alt={user.name || "User"}
-                    onError={(e) => {
-                      e.currentTarget.src = "/default-avatar.png";
-                    }}
-                  />
-
-                  <div>
-                    <span className="logged-in-status">
-                      <CheckCircle2 size={13} />
-                      You're logged in
-                    </span>
-
-                    <h3>{user.name || "RakshTag User"}</h3>
-                    <p>{user.email}</p>
-                  </div>
-                </div>
-
-                <button
-                  className="login-submit"
-                  onClick={() => navigate("/dashboard")}
-                  type="button"
-                >
-                  Go to Dashboard
-                </button>
-
-                <button
-                  className="logout-button"
-                  onClick={handleLogout}
-                  type="button"
-                >
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <div className="google-login-wrapper">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={handleGoogleError}
-                  theme="outline"
-                  size="large"
-                  shape="rectangular"
-                  text="continue_with"
-                  width={300}
-                  logo_alignment="center"
+          {isLoading ? (
+            <div className="auth-loading">
+              <div className="auth-spinner" />
+              <span className="auth-loading-text">{isAuthenticated ? "Logging you out..." : "Signing you in..."}</span>
+              <span className="auth-loading-subtext">Please wait while we secure your connection.</span>
+            </div>
+          ) : isAuthenticated && user ? (
+            <div className="logged-in-card">
+              <div className="logged-in-profile">
+                <img
+                  src={user.avatar || user.picture || "/default-avatar.png"}
+                  alt={user.name || "User"}
+                  onError={(e) => { e.currentTarget.src = "/default-avatar.png"; }}
                 />
+                <div>
+                  <span className="logged-in-status"><CheckCircle2 size={13} /> You're logged in</span>
+                  <h3>{user.name || "RakshTag User"}</h3>
+                  <p>{user.email}</p>
+                </div>
               </div>
-            )}
-          </div>
+              <button className="login-submit" onClick={() => navigate("/dashboard")} type="button">Go to Dashboard</button>
+              <button className="logout-button" onClick={handleLogout} type="button">Logout</button>
+            </div>
+          ) : authMethod === "email" ? (
+            <form
+              className="email-login-form"
+              onSubmit={authMode === "signup" ? handleEmailSignup : handleEmailLogin}
+            >
+              {authMode === "signup" && (
+                <>
+                  <label className="login-label" htmlFor="signup-name">Full name</label>
+                  <div className="login-input-wrap">
+                    <Fingerprint size={17} />
+                    <input id="signup-name" type="text" autoComplete="name"
+                      placeholder="Enter your full name" value={name}
+                      onChange={(e) => setName(e.target.value)} required />
+                  </div>
+                </>
+              )}
+
+              <label className="login-label" htmlFor="login-email">Email address</label>
+              <div className="login-input-wrap">
+                <Mail size={17} />
+                <input id="login-email" type="email" autoComplete="email"
+                  placeholder="you@example.com" value={email}
+                  onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+
+              <label className="login-label" htmlFor="login-password">Password</label>
+              <div className="login-input-wrap">
+                <Lock size={17} />
+                <input id="login-password" type={showPassword ? "text" : "password"}
+                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                  placeholder={authMode === "signup" ? "Create a password (8+ characters)" : "Enter your password"}
+                  value={password} onChange={(e) => setPassword(e.target.value)}
+                  minLength={authMode === "signup" ? 8 : undefined} required />
+                <button type="button" className="login-password-toggle"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}>
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+
+              {authMode === "signup" && (
+                <>
+                  <label className="login-label" htmlFor="signup-confirm-password">Confirm password</label>
+                  <div className="login-input-wrap">
+                    <Lock size={17} />
+                    <input id="signup-confirm-password" type={showPassword ? "text" : "password"}
+                      autoComplete="new-password" placeholder="Re-enter your password"
+                      value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
+                      minLength={8} required />
+                  </div>
+                </>
+              )}
+
+              <button className="login-submit" type="submit" disabled={isLoading}>
+                {authMode === "signup" ? "Create RakshTag Account" : "Sign in with Email"}
+              </button>
+
+              <p className="signup-prompt">
+                {authMode === "signup" ? "Already have an account?" : "Don't have an account yet?"}
+                <button type="button" onClick={() => {
+                  setAuthMode(authMode === "signup" ? "login" : "signup");
+                  dispatch(setUserError(null));
+                  setPassword("");
+                  setConfirmPassword("");
+                }}>
+                  {authMode === "signup" ? "Sign in" : "Create account"}
+                </button>
+              </p>
+            </form>
+          ) : (
+            <div className="google-login-wrapper">
+              <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError}
+                theme="outline" size="large" shape="rectangular"
+                text="continue_with" width={300} logo_alignment="center" />
+            </div>
+          )}
+
+          {error && !isLoading && !isAuthenticated && (
+            <div className="login-error" role="alert">{error}</div>
+          )}
 
           <div className="login-google-note">
             <ShieldCheck size={16} />
-            <span>Secure sign-in powered by Google</span>
+            <span>{authMethod === "google" ? "Secure sign-in powered by Google" : "Your credentials are sent securely"}</span>
           </div>
 
           <div className="login-security">
             <ShieldCheck size={13} />
-            Your Google password is never shared with RakshTag.
+            Your login credentials are protected by RakshTag.
           </div>
         </section>
       </div>
