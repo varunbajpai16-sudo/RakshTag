@@ -902,37 +902,19 @@ export default function Dashboard() {
   };
 
   const renderItemTable = (lockedCategory = null) => {
-    // Category pages (Family / Animal / Luggage) use safetyGroup.
-    // The main QR list uses the actual backend itemType so KEYS and OTHER
-    // are not accidentally hidden under the generic "Other" safety group.
-    const baseItems = lockedCategory
+    const activeCategory = lockedCategory || categoryFilter;
+    const baseCategoryItems = lockedCategory
       ? items.filter((item) => item.safetyGroup === lockedCategory)
       : items;
-
-    const tableItems = baseItems
-      .filter((item) => {
-        const name = String(item.name || "");
-        const code = String(item.code || "");
-        const query = String(search || "").trim().toLowerCase();
-        const matchesSearch =
-          !query ||
-          name.toLowerCase().includes(query) ||
-          code.toLowerCase().includes(query);
-        const matchesStatus = filter === "All" || item.status === filter;
-        const matchesItemType =
-          Boolean(lockedCategory) ||
-          categoryFilter === "All" ||
-          String(item.itemType || "").toUpperCase() === categoryFilter;
-        return matchesSearch && matchesStatus && matchesItemType;
-      })
-      // Newest registered QR codes first; invalid/missing dates go last.
-      .sort((a, b) => {
-        const aTime = new Date(a.createdAt || 0).getTime();
-        const bTime = new Date(b.createdAt || 0).getTime();
-        const safeA = Number.isFinite(aTime) ? aTime : 0;
-        const safeB = Number.isFinite(bTime) ? bTime : 0;
-        return safeB - safeA;
-      });
+    const tableItems = baseCategoryItems.filter((item) => {
+      const matchesSearch =
+        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.code.toLowerCase().includes(search.toLowerCase());
+      const matchesFilter = filter === "All" || item.status === filter;
+      const matchesCategory =
+        activeCategory === "All" || item.safetyGroup === activeCategory;
+      return matchesSearch && matchesFilter && matchesCategory;
+    });
 
     return (
     <div className="dash-panel items-panel">
@@ -956,23 +938,16 @@ export default function Dashboard() {
 
       {!lockedCategory && (
         <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
-          {[
-            { value: "All", label: "All" },
-            { value: "CHILD", label: "Child / Family" },
-            { value: "BAG", label: "Bags" },
-            { value: "ELECTRONICS", label: "Electronics" },
-            { value: "KEYS", label: "Keys" },
-            { value: "OTHER", label: "Other" },
-          ].map((tab) => (
+          {["All", "Family", "Animal", "Luggage"].map((tab) => (
             <button
-              key={tab.value}
+              key={tab}
               type="button"
               role="tab"
-              aria-selected={categoryFilter === tab.value}
-              className={`tag-filter-tab ${categoryFilter === tab.value ? "active" : ""}`}
-              onClick={() => setCategoryFilter(tab.value)}
+              aria-selected={categoryFilter === tab}
+              className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
+              onClick={() => setCategoryFilter(tab)}
             >
-              {tab.label}
+              {tab}
             </button>
           ))}
         </div>
@@ -996,7 +971,6 @@ export default function Dashboard() {
           <option value="All">All statuses</option>
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
-          <option value="Lost">Lost</option>
         </select>
       </div>
 
