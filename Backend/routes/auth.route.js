@@ -7,9 +7,9 @@ import {
   login,
   logout,
   getCurrentUser,
-} from "../controller/auth.controller.js";
+} from "../controllers/auth.controller.js"
 
-import { protect } from "../middleware/auth.middleware.js";
+import { verifyJWT } from "../middleware/jwt.middleware.js";
 
 const router = express.Router();
 
@@ -18,6 +18,6 @@ router.post("/register", register);
 router.post("/login", login);
 router.post("/logout", logout);
 
-router.get("/me", protect, getCurrentUser);
+router.get("/me", verifyJWT, getCurrentUser);
 
 export default router;
