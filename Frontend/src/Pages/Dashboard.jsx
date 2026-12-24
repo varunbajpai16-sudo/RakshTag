@@ -2434,16 +2434,51 @@ export default function Dashboard() {
 
         /* QR code preview */
         .qr-preview-modal {
-          max-width: 430px;
-          text-align: center;
+          width: min(560px, calc(100vw - 36px));
+          max-width: 560px;
+          padding: 28px;
+          text-align: left;
+          border-radius: 24px;
+        }
+
+        .qr-preview-modal .modal-top {
+          align-items: flex-start;
+          margin-bottom: 20px;
+        }
+
+        .qr-preview-modal .modal-top h2 {
+          margin: 13px 0 5px;
+          color: #142344;
+          font-size: 23px;
+          line-height: 1.2;
+          letter-spacing: -.7px;
+        }
+
+        .qr-preview-modal .modal-top p {
+          margin: 0;
+          color: #8290a6;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+
+        .qr-preview-modal .modal-icon {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px;
+          color: #079be8;
+          background: #eaf7ff;
         }
 
         .qr-preview-card {
-          background: #f7f9fe;
-          border: 1px solid #e8edf7;
-          border-radius: 16px;
-          padding: 22px;
-          margin: 8px 0 17px;
+          background: #fff;
+          border: 1px solid #e5ebf4;
+          border-radius: 19px;
+          padding: 16px;
+          margin: 0 0 18px;
+          box-shadow: 0 8px 24px rgba(24, 52, 92, .045);
+          text-align: center;
         }
 
         .qr-preview-image {
@@ -2460,11 +2495,12 @@ export default function Dashboard() {
         .qr-preview-pdf {
           display: block;
           width: 100%;
-          height: 340px;
-          border: 0;
-          border-radius: 10px;
-          background: #fff;
-          margin: 0 auto 14px;
+          height: min(500px, 58vh);
+          min-height: 390px;
+          border: 1px solid #edf1f6;
+          border-radius: 13px;
+          background: #f8fafc;
+          margin: 0 auto 16px;
         }
 
         .qr-pdf-loading {
@@ -2478,33 +2514,56 @@ export default function Dashboard() {
 
         .qr-preview-card strong {
           display: block;
-          font-size: 14.5px;
-          color: #263653;
+          font-size: 16px;
+          color: #172746;
+          font-weight: 800;
+          margin-top: 3px;
         }
 
         .qr-preview-card .offline-tag-id {
           display: block;
-          margin-top: 10px;
-          color: #152443;
-          font-size: 15px;
+          margin: 13px auto 0;
+          max-width: 100%;
+          width: fit-content;
+          padding: 10px 13px;
+          border: 1px solid #dceefa;
+          border-radius: 11px;
+          color: #14527b;
+          background: #f1f9ff;
+          font-size: 12px;
+          line-height: 1.5;
           font-weight: 800;
-          letter-spacing: .06em;
+          letter-spacing: .035em;
           overflow-wrap: anywhere;
         }
 
         .qr-preview-card small {
           display: block;
-          margin-top: 6px;
-          color: #8995a9;
-          font-size: 11px;
-          line-height: 1.5;
+          max-width: 360px;
+          margin: 10px auto 2px;
+          color: #8793a7;
+          font-size: 11.5px;
+          line-height: 1.55;
         }
 
         .qr-preview-actions {
           display: flex;
-          justify-content: center;
-          gap: 9px;
+          justify-content: flex-end;
+          align-items: center;
+          gap: 10px;
           flex-wrap: wrap;
+        }
+
+        .qr-preview-actions .primary-btn,
+        .qr-preview-actions .secondary-btn {
+          min-height: 46px;
+          padding: 0 19px;
+          border-radius: 12px;
+          justify-content: center;
+        }
+
+        .qr-preview-actions .primary-btn {
+          box-shadow: 0 8px 18px rgba(7, 155, 232, .2);
         }
 
         /* Toast */
@@ -3111,6 +3170,11 @@ export default function Dashboard() {
          .modal-backdrop { padding:12px; align-items:center; overflow-y:auto; }
          .modal-actions, .qr-preview-actions { flex-wrap:wrap; gap:9px; }
          .modal-actions > *, .qr-preview-actions > * { flex:1 1 130px; }
+         .qr-preview-modal { padding:18px; }
+         .qr-preview-modal .modal-top h2 { font-size:21px; }
+         .qr-preview-card { padding:10px; }
+         .qr-preview-pdf { height:46vh; min-height:290px; }
+         .qr-preview-actions { justify-content:stretch; }
          .form-control { min-height:44px; font-size:16px; }
          .dash-toast {
            left:50%;
