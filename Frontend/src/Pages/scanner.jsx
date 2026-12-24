@@ -37,43 +37,43 @@ const QRScanPage = () => {
 
   // Both English and Hindi are shown together; there is no language picker.
   const t = {
-    found: "FOUND A LOST PERSON? / क्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
-    thankScan: "Thank you for scanning! Let's get them home safely. / स्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाएँ।",
-    registeredProfile: "RakshTag Profile / रक्षाटैग प्रोफ़ाइल",
-    safetyVerification: "Safety tag verification / सुरक्षा टैग की जाँच",
-    registered: "SCAN REGISTERED / स्कैन दर्ज हो गया",
-    pending: "VERIFYING QR CODE / QR कोड की जाँच जारी है",
-    inactive: "TAG INACTIVE / टैग निष्क्रिय है",
-    attention: "SCAN NEEDS ATTENTION / स्कैन में ध्यान देने की आवश्यकता है",
-    scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected. / स्कैन दर्ज हो गया है। अभिभावक का डैशबोर्ड कनेक्ट होने पर उन्हें सूचना भेज दी गई है।",
-    scanPending: "Please wait while we securely verify this safety tag. / कृपया प्रतीक्षा करें, हम इस सुरक्षा टैग की जाँच कर रहे हैं।",
-    tryAgain: "Please try scanning this QR code again. / कृपया इस QR कोड को दोबारा स्कैन करें।",
-    callEmergency: "Call Parent / Guardian / माता-पिता या अभिभावक को कॉल करें",
-    emergencyDesc: "Instant direct phone call / तुरंत सीधे फ़ोन कॉल करें",
-    tapCall: "Tap to Call / कॉल करें",
-    shareLocation: "Share Live Location / लाइव लोकेशन साझा करें",
-    locationDesc: "Send your exact GPS location to the family / परिवार को अपनी सटीक GPS लोकेशन भेजें",
-    shared: "Shared / साझा की गई",
-    tapShare: "Tap to Share / साझा करें",
-    currentLocation: "Your Current Location / आपकी वर्तमान लोकेशन",
-    requesting: "Requesting location permission… / लोकेशन की अनुमति माँगी जा रही है…",
-    captured: "Location captured successfully / लोकेशन सफलतापूर्वक मिल गई",
-    denied: "Location permission was denied. Please allow access in your browser. / लोकेशन की अनुमति नहीं मिली। कृपया ब्राउज़र में अनुमति दें।",
-    unsupported: "Your browser does not support location sharing. / आपका ब्राउज़र लोकेशन साझा करने का समर्थन नहीं करता।",
-    locationError: "We could not retrieve your location. Please try again. / आपकी लोकेशन नहीं मिल सकी। कृपया दोबारा कोशिश करें।",
-    latitude: "LATITUDE / अक्षांश",
-    longitude: "LONGITUDE / देशांतर",
-    accuracy: "Estimated accuracy / अनुमानित सटीकता",
-    metres: "metres / मीटर",
-    viewMap: "View Location on Map / मैप पर लोकेशन देखें",
-    retryPermission: "Retry Location / लोकेशन फिर से प्राप्त करें",
-    enableLocation: "If location access is blocked, enable it in your browser settings. / यदि लोकेशन की अनुमति ब्लॉक है, तो ब्राउज़र सेटिंग्स में इसे चालू करें।",
-    tagline: "“Safety for Your Loved Ones, / “अपने प्रियजनों की सुरक्षा,",
-    taglineSecond: "Anywhere, Anytime” / हर जगह, हर समय”",
-    quickAction: "Your quick action can make a difference. Thank you for helping. / आपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
-    needHelp: "Need help? Contact RakshTag Support. / मदद चाहिए? RakshTag सपोर्ट से संपर्क करें।",
-    privacy: "Your location is shared only with your permission. / आपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है।",
-    footer: "A small effort to reunite people with their loved ones. / लोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
+    found: "FOUND A LOST PERSON?\nक्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
+    thankScan: "Thank you for scanning! Let's get them home safely.\nस्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाएँ।",
+    registeredProfile: "RakshTag Profile\nरक्षाटैग प्रोफ़ाइल",
+    safetyVerification: "Safety tag verification\nसुरक्षा टैग की जाँच",
+    registered: "SCAN REGISTERED\nस्कैन दर्ज हो गया",
+    pending: "VERIFYING QR CODE\nQR कोड की जाँच जारी है",
+    inactive: "TAG INACTIVE\nटैग निष्क्रिय है",
+    attention: "SCAN NEEDS ATTENTION\nस्कैन में ध्यान देने की आवश्यकता है",
+    scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected.\nस्कैन दर्ज हो गया है। अभिभावक का डैशबोर्ड कनेक्ट होने पर उन्हें सूचना भेज दी गई है।",
+    scanPending: "Please wait while we securely verify this safety tag.\nकृपया प्रतीक्षा करें, हम इस सुरक्षा टैग की जाँच कर रहे हैं।",
+    tryAgain: "Please try scanning this QR code again.\nकृपया इस QR कोड को दोबारा स्कैन करें।",
+    callEmergency: "Call Parent\nGuardian\nमाता-पिता या अभिभावक को कॉल करें",
+    emergencyDesc: "Instant direct phone call\nतुरंत सीधे फ़ोन कॉल करें",
+    tapCall: "Tap to Call\nकॉल करें",
+    shareLocation: "Share Live Location\nलाइव लोकेशन साझा करें",
+    locationDesc: "Send your exact GPS location to the family\nपरिवार को अपनी सटीक GPS लोकेशन भेजें",
+    shared: "Shared\nसाझा की गई",
+    tapShare: "Tap to Share\nसाझा करें",
+    currentLocation: "Your Current Location\nआपकी वर्तमान लोकेशन",
+    requesting: "Requesting location permission…\nलोकेशन की अनुमति माँगी जा रही है…",
+    captured: "Location captured successfully\nलोकेशन सफलतापूर्वक मिल गई",
+    denied: "Location permission was denied. Please allow access in your browser.\nलोकेशन की अनुमति नहीं मिली। कृपया ब्राउज़र में अनुमति दें।",
+    unsupported: "Your browser does not support location sharing.\nआपका ब्राउज़र लोकेशन साझा करने का समर्थन नहीं करता।",
+    locationError: "We could not retrieve your location. Please try again.\nआपकी लोकेशन नहीं मिल सकी। कृपया दोबारा कोशिश करें।",
+    latitude: "LATITUDE\nअक्षांश",
+    longitude: "LONGITUDE\nदेशांतर",
+    accuracy: "Estimated accuracy\nअनुमानित सटीकता",
+    metres: "metres\nमीटर",
+    viewMap: "View Location on Map\nमैप पर लोकेशन देखें",
+    retryPermission: "Retry Location\nलोकेशन फिर से प्राप्त करें",
+    enableLocation: "If location access is blocked, enable it in your browser settings.\nयदि लोकेशन की अनुमति ब्लॉक है, तो ब्राउज़र सेटिंग्स में इसे चालू करें।",
+    tagline: "“Safety for Your Loved Ones,\n“अपने प्रियजनों की सुरक्षा,",
+    taglineSecond: "Anywhere, Anytime”\nहर जगह, हर समय”",
+    quickAction: "Your quick action can make a difference. Thank you for helping.\nआपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
+    needHelp: "Need help? Contact RakshTag Support.\nमदद चाहिए? RakshTag सपोर्ट से संपर्क करें।",
+    privacy: "Your location is shared only with your permission.\nआपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है।",
+    footer: "A small effort to reunite people with their loved ones.\nलोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
   };
 
   const submitScan = async (capturedLocation) => {
@@ -192,7 +192,7 @@ const QRScanPage = () => {
         catch (error) { if (error?.name !== "AbortError") console.error(error); }
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(message);
-        window.alert("Location link copied. / लोकेशन लिंक कॉपी हो गया।");
+        window.alert("Location link copied.\nलोकेशन लिंक कॉपी हो गया।");
       } else {
         window.open(url, "_blank", "noopener,noreferrer");
       }
@@ -388,6 +388,82 @@ const QRScanPage = () => {
           .location-panel { padding:13px; margin-bottom:19px; }
           .tagline { font-size:20px; }
         }
+        /* Readability improvements: larger content area, clearer type and more breathing room. */
+        .scan-main { max-width:760px; padding:42px 28px 54px; }
+        .scan-header { padding-left:max(28px, calc((100% - 1120px)/2)); padding-right:max(28px, calc((100% - 1120px)/2)); }
+        .qr-scan-page h1, .qr-scan-page h2, .qr-scan-page h3,
+        .qr-scan-page p, .qr-scan-page span, .qr-scan-page strong { white-space:pre-line; }
+        .welcome-banner { gap:20px; padding:24px 26px; margin-bottom:30px; }
+        .welcome-icon { width:64px; height:64px; flex-basis:64px; }
+        .welcome-banner h1 { font-size:clamp(22px,3vw,29px); line-height:1.35; margin-bottom:10px; }
+        .welcome-banner p { font-size:16px; line-height:1.8; }
+        .profile-card { gap:24px; padding:27px; margin-bottom:30px; }
+        .profile-avatar { width:126px; height:126px; flex-basis:126px; }
+        .profile-info h2 { font-size:30px; line-height:1.3; margin-bottom:9px; }
+        .profile-type { font-size:17px; line-height:1.6; margin-bottom:16px; }
+        .scan-state { font-size:13px; padding:9px 13px; line-height:1.4; }
+        .profile-note { font-size:15px; line-height:1.8; margin-top:13px; }
+        .action-stack { gap:20px; margin-bottom:30px; }
+        .action-card { min-height:112px; gap:20px; padding:22px 24px; border-radius:22px; }
+        .action-icon { width:66px; height:66px; flex-basis:66px; }
+        .action-copy strong { font-size:20px; line-height:1.45; margin-bottom:8px; }
+        .action-copy span { font-size:15px; line-height:1.7; }
+        .action-tag { font-size:13px; padding:8px 12px; }
+        .location-panel { padding:23px 25px; margin-bottom:30px; }
+        .location-heading { gap:16px; }
+        .location-symbol { width:52px; height:52px; flex-basis:52px; }
+        .location-copy h3 { font-size:18px; line-height:1.5; margin-bottom:8px; }
+        .location-copy p { font-size:15px; line-height:1.8; }
+        .coordinates { margin:12px 0; gap:18px; }
+        .coordinates span { font-size:13px; }
+        .coordinates strong { font-size:15px; }
+        .accuracy-note, .map-link, .retry-location { font-size:14px; line-height:1.7; }
+        .tagline { font-size:27px; line-height:1.55; margin-bottom:16px; }
+        .support-message p { font-size:15px; line-height:1.9; margin-bottom:8px; }
+        .privacy-note { font-size:14px; line-height:1.8; margin-top:22px; }
+        .scan-footer { font-size:13px; line-height:1.8; padding:22px 18px 28px; }
+
+        @media (max-width:600px) {
+          .scan-header { min-height:70px; padding:10px 16px; gap:10px; }
+          .brand { font-size:20px; }
+          .brand img { width:36px; height:36px; }
+          .portal-pill { max-width:58%; font-size:10px; line-height:1.5; padding:8px 9px; }
+          .scan-main { max-width:100%; padding:24px 16px 36px; }
+          .welcome-banner { align-items:flex-start; gap:13px; padding:18px 16px; margin-bottom:22px; }
+          .welcome-icon { width:46px; height:46px; flex-basis:46px; }
+          .welcome-icon svg { width:25px; height:25px; }
+          .welcome-banner h1 { font-size:19px; line-height:1.45; margin-bottom:9px; }
+          .welcome-banner p { font-size:14px; line-height:1.75; }
+          .profile-card { align-items:flex-start; gap:14px; padding:18px 15px; margin-bottom:23px; }
+          .profile-avatar { width:68px; height:68px; flex-basis:68px; }
+          .profile-avatar-inner svg { width:32px; height:32px; }
+          .profile-info h2 { font-size:22px; line-height:1.4; }
+          .profile-type { font-size:14px; line-height:1.7; margin-bottom:12px; }
+          .scan-state { font-size:11px; padding:7px 9px; white-space:normal; }
+          .profile-note { font-size:13px; line-height:1.8; }
+          .action-stack { gap:15px; margin-bottom:23px; }
+          .action-card { min-height:0; align-items:flex-start; gap:12px; padding:17px 14px; border-radius:17px; }
+          .action-icon { width:48px; height:48px; flex-basis:48px; border-radius:13px; }
+          .action-icon svg { width:24px; height:24px; }
+          .action-copy strong { font-size:16px; line-height:1.5; }
+          .action-copy span { font-size:13px; line-height:1.7; }
+          .action-tag { align-self:center; font-size:10px; padding:6px 8px; white-space:normal; text-align:center; }
+          .location-panel { padding:17px 15px; margin-bottom:24px; }
+          .location-symbol { width:43px; height:43px; flex-basis:43px; }
+          .location-copy h3 { font-size:16px; }
+          .location-copy p { font-size:13px; }
+          .coordinates span { font-size:11px; }
+          .coordinates strong { font-size:13px; }
+          .accuracy-note, .map-link, .retry-location { font-size:12px; }
+          .tagline { font-size:21px; line-height:1.55; }
+          .support-message p { font-size:13px; line-height:1.8; }
+          .privacy-note { font-size:12px; line-height:1.7; }
+        }
+        @media (max-width:360px) {
+          .portal-pill { font-size:9px; }
+          .action-card { flex-wrap:wrap; }
+          .action-tag { margin-left:60px; }
+        }
         @media (prefers-reduced-motion: reduce) {
           .qr-scan-page *, .qr-scan-page *:before, .qr-scan-page *:after {
             animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important;
@@ -402,7 +478,7 @@ const QRScanPage = () => {
         <Brand />
         <div className="portal-pill">
           <span className="portal-dot" />
-          Emergency Assistance Portal / आपातकालीन सहायता पोर्टल
+          Emergency Assistance Portal\nआपातकालीन सहायता पोर्टल
         </div>
       </header>
 
