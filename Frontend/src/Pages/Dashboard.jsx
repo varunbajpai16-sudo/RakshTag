@@ -375,20 +375,6 @@ export default function Dashboard() {
     };
   }, []);
 
-  const filteredItems = items.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.code.toLowerCase().includes(search.toLowerCase());
-
-    const matchesFilter =
-      filter === "All" || item.status === filter;
-
-    const matchesCategory =
-      categoryFilter === "All" || item.safetyGroup === categoryFilter;
-
-    return matchesSearch && matchesFilter && matchesCategory;
-  });
-
   const overviewFilteredItems = items.filter((item) =>
     overviewTagFilter === "All" ? true : item.safetyGroup === overviewTagFilter
   );
@@ -901,36 +887,57 @@ export default function Dashboard() {
     Settings: "Account Settings",
   };
 
-  const renderItemTable = () => (
+  const renderItemTable = (lockedCategory = null) => {
+    const activeCategory = lockedCategory || categoryFilter;
+    const baseCategoryItems = lockedCategory
+      ? items.filter((item) => item.safetyGroup === lockedCategory)
+      : items;
+    const tableItems = baseCategoryItems.filter((item) => {
+      const matchesSearch =
+        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.code.toLowerCase().includes(search.toLowerCase());
+      const matchesFilter = filter === "All" || item.status === filter;
+      const matchesCategory =
+        activeCategory === "All" || item.safetyGroup === activeCategory;
+      return matchesSearch && matchesFilter && matchesCategory;
+    });
+
+    return (
     <div className="dash-panel items-panel">
       <div className="panel-heading">
         <div>
-          <h3>Registered QR Codes</h3>
-          <p>Manage all your registered items and profiles.</p>
+          <h3>{lockedCategory ? `${lockedCategory} QR Codes` : "Registered QR Codes"}</h3>
+          <p>
+            {lockedCategory
+              ? `Manage your registered ${lockedCategory.toLowerCase()} QR tags.`
+              : "Manage all your registered items and profiles."}
+          </p>
         </div>
 
         <button
           className="view-all-btn"
-          onClick={() => setActivePage("My QR Codes")}
+          onClick={() => { setCategoryFilter("All"); setActivePage("My QR Codes"); }}
         >
           View all <ChevronRight size={15} />
         </button>
       </div>
 
-      <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
-        {["All", "Family", "Animal", "Luggage"].map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={categoryFilter === tab}
-            className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
-            onClick={() => setCategoryFilter(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      {!lockedCategory && (
+        <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
+          {["All", "Family", "Animal", "Luggage"].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === tab}
+              className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
+              onClick={() => setCategoryFilter(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="table-toolbar">
         <div className="table-search">
@@ -965,7 +972,7 @@ export default function Dashboard() {
           </thead>
 
           <tbody>
-            {filteredItems.map((item) => {
+            {tableItems.map((item) => {
               const ItemIcon = item.icon;
 
               return (
@@ -1020,7 +1027,7 @@ export default function Dashboard() {
               );
             })}
 
-            {filteredItems.length === 0 && (
+            {tableItems.length === 0 && (
               <tr>
                 <td colSpan="4">
                   <div className="empty-state">
@@ -1036,10 +1043,11 @@ export default function Dashboard() {
       </div>
 
       <div className="table-footer">
-        Showing {filteredItems.length} of {items.length} registered items
+        Showing {tableItems.length} of {baseCategoryItems.length} registered items
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="qr-dashboard">
@@ -3620,7 +3628,7 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {renderItemTable()}
+              {renderItemTable("Animal")}
             </>
           )}
 
@@ -3638,7 +3646,7 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {renderItemTable()}
+              {renderItemTable("Luggage")}
             </>
           )}
 
@@ -3747,6 +3755,8 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
+
+              {renderItemTable("Family")}
 
               <div className="safety-banner">
                 <div className="banner-left">
