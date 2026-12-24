@@ -619,15 +619,13 @@ export default function Dashboard() {
 
     setApiBusy(true);
     try {
-      const safetyGroup = mapCategoryToSafetyGroup(form.category);
       const response = await axiosInstance.post("/tags/create", {
         itemName: form.name.trim(),
         itemType: mapItemType(form.category, form.type),
         ownerPhone,
-        itemDetails: {
-          safetyGroup,
-          category: form.category,
-        },
+        // The backend validates itemDetails against itemType-specific fields.
+        // This form does not collect those fields, so send an empty object.
+        itemDetails: {},
       });
       const data = getResponseData(response);
       const createdTag = data.tag || data;
@@ -726,19 +724,14 @@ export default function Dashboard() {
     }
     setApiBusy(true);
     try {
-      const safetyGroup = mapCategoryToSafetyGroup(existingQrForm.category);
       const response = await axiosInstance.post("/tags/create", {
         itemName: existingQrForm.name.trim(),
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
         ownerPhone,
-        itemDetails: {
-          safetyGroup,
-          category: existingQrForm.category,
-          ...(existingQrForm.contactNumber.trim()
-            ? { contactNumber: existingQrForm.contactNumber.trim() }
-            : {}),
-        },
+        // Keep this payload compatible with validateItemDetails() in the API.
+        // The generic registration form does not collect schema-specific fields.
+        itemDetails: {},
       });
       const data = getResponseData(response);
       const createdTag = data.tag || data;
