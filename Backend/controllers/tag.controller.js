@@ -1,4 +1,3 @@
-
 import asyncHandler from "express-async-handler";
 import crypto from "crypto";
 import { getIO } from "../config/socket.js";
@@ -94,8 +93,7 @@ const validateItemDetails = (itemType, details = {}) => {
       throw new Error(`${key} cannot exceed 500 characters`);
     }
 
-    sanitizedDetails[key] =
-      typeof value === "string" ? value.trim() : value;
+    sanitizedDetails[key] = typeof value === "string" ? value.trim() : value;
   }
 
   if (
@@ -150,7 +148,7 @@ export const createTag = asyncHandler(async (req, res) => {
     scanUrl,
     itemName: itemName.trim(),
   });
-
+  const pdfBuffer = Buffer.from(generatedPdf);
   // Save PDF Buffer in MongoDB
   const tag = await Tag.create({
     userId: req.user._id,
@@ -161,7 +159,7 @@ export const createTag = asyncHandler(async (req, res) => {
     publicToken,
     tagId: tagid,
 
-    qrPdf: pdf,
+    qrPdf: pdfBuffer,
     qrPdfContentType: "application/pdf",
     qrPdfGeneratedAt: new Date(),
   });
@@ -176,7 +174,7 @@ export const createTag = asyncHandler(async (req, res) => {
     data: {
       tag: tagResponse,
       scanUrl,
-      pdf: pdf.toString("base64"),
+      pdf: pdfBuffer.toString("base64"),
       pdfContentType: "application/pdf",
     },
   });
@@ -215,9 +213,7 @@ export const getTagById = asyncHandler(async (req, res) => {
 
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
 
-  const scanUrl = frontendUrl
-    ? `${frontendUrl}/scan/${tag.publicToken}`
-    : null;
+  const scanUrl = frontendUrl ? `${frontendUrl}/scan/${tag.publicToken}` : null;
 
   const tagResponse = tag.toObject();
   delete tagResponse.qrPdf;
@@ -227,9 +223,7 @@ export const getTagById = asyncHandler(async (req, res) => {
     data: {
       tag: tagResponse,
       scanUrl,
-      pdf: tag.qrPdf
-        ? tag.qrPdf.toString("base64")
-        : null,
+      pdf: tag.qrPdf ? tag.qrPdf.toString("base64") : null,
       pdfContentType: tag.qrPdfContentType || "application/pdf",
       pdfGeneratedAt: tag.qrPdfGeneratedAt,
     },
@@ -287,10 +281,7 @@ export const updateTag = asyncHandler(async (req, res) => {
     const detailsToValidate =
       itemDetails !== undefined ? itemDetails : tag.itemDetails;
 
-    tag.itemDetails = validateItemDetails(
-      tag.itemType,
-      detailsToValidate
-    );
+    tag.itemDetails = validateItemDetails(tag.itemType, detailsToValidate);
   }
 
   // Update tag status
@@ -342,9 +333,7 @@ export const deleteTag = asyncHandler(async (req, res) => {
 // ========================================
 
 export const scanTag = asyncHandler(async (req, res) => {
-  const publicToken = req.params.publicToken
-    ?.trim()
-    .replace(/\.+$/, "");
+  const publicToken = req.params.publicToken?.trim().replace(/\.+$/, "");
 
   const { location } = req.body || {};
 
@@ -383,8 +372,7 @@ export const scanTag = asyncHandler(async (req, res) => {
       latitude <= 90 &&
       longitude >= -180 &&
       longitude <= 180 &&
-      (accuracy === undefined ||
-        (Number.isFinite(accuracy) && accuracy >= 0));
+      (accuracy === undefined || (Number.isFinite(accuracy) && accuracy >= 0));
 
     if (!valid) {
       res.status(400);
@@ -415,7 +403,7 @@ export const scanTag = asyncHandler(async (req, res) => {
       $inc: { totalScans: 1 },
       $set: { lastScannedAt: scan.scannedAt },
     },
-    { new: true }
+    { new: true },
   );
 
   if (!updatedTag) {

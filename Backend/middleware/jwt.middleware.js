@@ -9,7 +9,7 @@ import User from "../model/user.model.js";
 export const verifyJWT = asyncHandler(async (req, res, next) => {
   // 1️⃣ Get token from HTTP-only cookie
   const token = req.cookies?.rakshTagToken;
-  console.log("Token from cookie:", token); // Debugging line
+
 
   if (!token) {
     return res.status(401).json({
