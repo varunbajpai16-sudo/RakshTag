@@ -802,10 +802,15 @@ export default function Dashboard() {
       return existingTag;
     }
 
+    const ownerPhone = String(member.phone || user?.phone || "").trim();
+    if (!/^\\+?[0-9]{10,15}$/.test(ownerPhone)) {
+      throw new Error("Add a valid family/parent phone number (10–15 digits) to this family member before generating the QR.");
+    }
+
     const tagResponse = await axiosInstance.post("/tags/create", {
       itemName: `${member.name} - Family QR`,
       itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
-      ownerPhone: member.phone || user?.phone || "",
+      ownerPhone,
       itemDetails: {
         familyMemberId: member._id,
         familyMemberName: member.name,
@@ -831,11 +836,18 @@ export default function Dashboard() {
     if (!memberForm.name.trim()) return;
     setApiBusy(true);
     try {
+      const phone = memberForm.phone.trim();
+      if (!/^\\+?[0-9]{10,15}$/.test(phone)) {
+        notify("Enter a valid family/guardian phone number (10–15 digits, optionally starting with +).");
+        setApiBusy(false);
+        return;
+      }
+
       const payload = {
         name: memberForm.name.trim(),
         relationship: memberForm.relationship,
         age: memberForm.age === "" ? null : Number(memberForm.age),
-        phone: memberForm.phone.trim(),
+        phone,
       };
       const isEditing = Boolean(editingMember);
       const response = isEditing
@@ -4084,7 +4096,24 @@ export default function Dashboard() {
               <div className="form-group"><label>Full name</label><input className="form-control" value={memberForm.name} onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} required /></div>
               <div className="form-group"><label>Relationship</label><select className="form-control" value={memberForm.relationship} onChange={(e) => setMemberForm({ ...memberForm, relationship: e.target.value })}><option value="CHILD">Child</option><option value="SPOUSE">Wife</option><option value="SPOUSE">Husband</option><option value="SIBLING">Brother</option><option value="SIBLING">Sister</option><option value="PARENT">Mom</option><option value="PARENT">Dad</option><option value="OTHER">Other</option></select></div>
               <div className="form-group"><label>Age (optional)</label><input className="form-control" type="number" min="0" value={memberForm.age} onChange={(e) => setMemberForm({ ...memberForm, age: e.target.value })} /></div>
-              <div className="form-group"><label>Phone (optional)</label><input className="form-control" type="tel" value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} /></div>
+              <div className="form-group">
+                <label>Family / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
+                <input
+                  className="form-control"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={memberForm.phone}
+                  onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
+                  placeholder="e.g. +91 9876543210"
+                  pattern="\\+?[0-9]{10,15}"
+                  title="Enter 10–15 digits, optionally starting with +"
+                  required
+                />
+                <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
+                  This number is sent with the family QR for emergency contact.
+                </small>
+              </div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</button></div>
             </form>
           </div>

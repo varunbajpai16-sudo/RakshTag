@@ -33,111 +33,48 @@ const QRScanPage = () => {
   const [locationStatus, setLocationStatus] = useState("loading");
   const [scanStatus, setScanStatus] = useState("loading");
   const [scanError, setScanError] = useState("");
-  const [language, setLanguage] = useState(null);
-  const [selectedLanguage, setSelectedLanguage] = useState("en");
   const scanSubmitted = useRef(false);
 
-  const copy = {
-    en: {
-      chooseLanguage: "Choose your language",
-      chooseSubtitle: "Select a language to continue to the safety page.",
-      english: "English",
-      hindi: "हिन्दी",
-      continue: "Continue",
-      found: "Have you found someone who is lost?",
-      thankScan: "Thank you for scanning! Let’s help them get home safely.",
-      verifying: "Verifying QR code...",
-      registeredProfile: "RakshTag Profile",
-      safetyVerification: "Safety tag verification",
-      registered: "SCAN REGISTERED",
-      pending: "VERIFYING QR CODE",
-      inactive: "TAG INACTIVE",
-      attention: "SCAN NEEDS ATTENTION",
-      scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected.",
-      scanPending: "Please wait while we securely verify this safety tag.",
-      tryAgain: "Please try scanning this QR code again.",
-      callEmergency: "Call for Emergency Help",
-      emergencyDesc: "Call India’s emergency helpline at 112",
-      tapCall: "Tap to Call",
-      shareLocation: "Share Your Live Location",
-      locationDesc: "Share your precise GPS location with the family along with this scan",
-      shared: "Shared",
-      tapShare: "Tap to Share",
-      currentLocation: "Your Current Location",
-      requesting: "Requesting location permission…",
-      captured: "Location captured successfully",
-      denied: "Location permission was denied. Tap Share Your Live Location and allow access when prompted.",
-      unsupported: "Your browser does not support location sharing.",
-      locationError: "We could not retrieve your location. Please try again.",
-      latitude: "LATITUDE",
-      longitude: "LONGITUDE",
-      accuracy: "Estimated accuracy",
-      metres: "metres",
-      viewMap: "View Location on Map",
-      retryPermission: "Request Location Permission Again",
-      enableLocation: "If permission is already blocked, enable location for this website in your browser settings, then try again.",
-      tagline: "“Safety for Your Loved Ones,",
-      taglineSecond: "Anywhere, Anytime”",
-      quickAction: "A small act of kindness can make a big difference. Thank you for helping.",
-      needHelp: "Need help? Contact RakshTag Support.",
-      privacy: "Your location is shared only with your permission. The scan can still be registered if you decline.",
-      footer: "A small effort to bring people back to their loved ones.",
-      scanRegistered: "Scan registered",
-      registeredTag: "Registered safety tag",
-      safetyProfile: "Safety profile",
-      verifyTitle: "Safety tag verification",
-    },
-    hi: {
-      chooseLanguage: "अपनी भाषा चुनें",
-      chooseSubtitle: "सुरक्षा पेज पर आगे बढ़ने के लिए भाषा चुनें।",
-      english: "English",
-      hindi: "हिन्दी",
-      continue: "आगे बढ़ें",
-      found: "क्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
-      thankScan: "स्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाने में मदद करें।",
-      verifying: "QR कोड की जाँच हो रही है...",
-      registeredProfile: "RakshTag प्रोफ़ाइल",
-      safetyVerification: "सेफ्टी टैग की जाँच",
-      registered: "स्कैन दर्ज हो गया",
-      pending: "QR कोड की जाँच जारी है",
-      inactive: "टैग निष्क्रिय है",
-      attention: "स्कैन में समस्या",
-      scanSuccess: "स्कैन दर्ज हो गया है। यदि अभिभावक का डैशबोर्ड कनेक्ट है, तो उन्हें सूचना भेज दी गई है।",
-      scanPending: "कृपया प्रतीक्षा करें, हम इस सेफ्टी टैग की सुरक्षित जाँच कर रहे हैं।",
-      tryAgain: "कृपया इस QR कोड को दोबारा स्कैन करें।",
-      callEmergency: "आपातकालीन सहायता के लिए कॉल करें",
-      emergencyDesc: "भारत के आपातकालीन नंबर 112 पर सीधे कॉल करें",
-      tapCall: "कॉल करें",
-      shareLocation: "अपनी लाइव लोकेशन भेजें",
-      locationDesc: "इस स्कैन के साथ परिवार को अपनी सटीक GPS लोकेशन भेजें",
-      shared: "भेज दी गई",
-      tapShare: "लोकेशन भेजें",
-      currentLocation: "आपकी वर्तमान लोकेशन",
-      requesting: "लोकेशन की अनुमति माँगी जा रही है…",
-      captured: "लोकेशन सफलतापूर्वक मिल गई",
-      denied: "लोकेशन की अनुमति नहीं मिली। लोकेशन भेजें पर टैप करें और ब्राउज़र में अनुमति दें।",
-      unsupported: "आपका ब्राउज़र लोकेशन शेयर करने की सुविधा नहीं देता।",
-      locationError: "आपकी लोकेशन नहीं मिल सकी। कृपया दोबारा कोशिश करें।",
-      latitude: "अक्षांश",
-      longitude: "देशांतर",
-      accuracy: "अनुमानित सटीकता",
-      metres: "मीटर",
-      viewMap: "मैप पर लोकेशन देखें",
-      retryPermission: "लोकेशन की अनुमति फिर से माँगें",
-      enableLocation: "यदि अनुमति पहले से ब्लॉक है, तो ब्राउज़र सेटिंग्स में इस वेबसाइट के लिए लोकेशन चालू करें और फिर कोशिश करें।",
-      tagline: "“अपने प्रियजनों की सुरक्षा,",
-      taglineSecond: "हर जगह, हर समय”",
-      quickAction: "आपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
-      needHelp: "मदद चाहिए? RakshTag सपोर्ट से संपर्क करें।",
-      privacy: "आपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है। अनुमति न देने पर भी स्कैन दर्ज किया जा सकता है।",
-      footer: "लोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
-      scanRegistered: "स्कैन दर्ज हो गया",
-      registeredTag: "रजिस्टर्ड सेफ्टी टैग",
-      safetyProfile: "सुरक्षा प्रोफ़ाइल",
-      verifyTitle: "सेफ्टी टैग की जाँच",
-    },
+  // Both English and Hindi are shown together; there is no language picker.
+  const t = {
+    found: "FOUND A LOST PERSON? / क्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
+    thankScan: "Thank you for scanning! Let's get them home safely. / स्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाएँ।",
+    registeredProfile: "RakshTag Profile / रक्षाटैग प्रोफ़ाइल",
+    safetyVerification: "Safety tag verification / सुरक्षा टैग की जाँच",
+    registered: "SCAN REGISTERED / स्कैन दर्ज हो गया",
+    pending: "VERIFYING QR CODE / QR कोड की जाँच जारी है",
+    inactive: "TAG INACTIVE / टैग निष्क्रिय है",
+    attention: "SCAN NEEDS ATTENTION / स्कैन में ध्यान देने की आवश्यकता है",
+    scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected. / स्कैन दर्ज हो गया है। अभिभावक का डैशबोर्ड कनेक्ट होने पर उन्हें सूचना भेज दी गई है।",
+    scanPending: "Please wait while we securely verify this safety tag. / कृपया प्रतीक्षा करें, हम इस सुरक्षा टैग की जाँच कर रहे हैं।",
+    tryAgain: "Please try scanning this QR code again. / कृपया इस QR कोड को दोबारा स्कैन करें।",
+    callEmergency: "Call Parent / Guardian / माता-पिता या अभिभावक को कॉल करें",
+    emergencyDesc: "Instant direct phone call / तुरंत सीधे फ़ोन कॉल करें",
+    tapCall: "Tap to Call / कॉल करें",
+    shareLocation: "Share Live Location / लाइव लोकेशन साझा करें",
+    locationDesc: "Send your exact GPS location to the family / परिवार को अपनी सटीक GPS लोकेशन भेजें",
+    shared: "Shared / साझा की गई",
+    tapShare: "Tap to Share / साझा करें",
+    currentLocation: "Your Current Location / आपकी वर्तमान लोकेशन",
+    requesting: "Requesting location permission… / लोकेशन की अनुमति माँगी जा रही है…",
+    captured: "Location captured successfully / लोकेशन सफलतापूर्वक मिल गई",
+    denied: "Location permission was denied. Please allow access in your browser. / लोकेशन की अनुमति नहीं मिली। कृपया ब्राउज़र में अनुमति दें।",
+    unsupported: "Your browser does not support location sharing. / आपका ब्राउज़र लोकेशन साझा करने का समर्थन नहीं करता।",
+    locationError: "We could not retrieve your location. Please try again. / आपकी लोकेशन नहीं मिल सकी। कृपया दोबारा कोशिश करें।",
+    latitude: "LATITUDE / अक्षांश",
+    longitude: "LONGITUDE / देशांतर",
+    accuracy: "Estimated accuracy / अनुमानित सटीकता",
+    metres: "metres / मीटर",
+    viewMap: "View Location on Map / मैप पर लोकेशन देखें",
+    retryPermission: "Retry Location / लोकेशन फिर से प्राप्त करें",
+    enableLocation: "If location access is blocked, enable it in your browser settings. / यदि लोकेशन की अनुमति ब्लॉक है, तो ब्राउज़र सेटिंग्स में इसे चालू करें।",
+    tagline: "“Safety for Your Loved Ones, / “अपने प्रियजनों की सुरक्षा,",
+    taglineSecond: "Anywhere, Anytime” / हर जगह, हर समय”",
+    quickAction: "Your quick action can make a difference. Thank you for helping. / आपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
+    needHelp: "Need help? Contact RakshTag Support. / मदद चाहिए? RakshTag सपोर्ट से संपर्क करें।",
+    privacy: "Your location is shared only with your permission. / आपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है।",
+    footer: "A small effort to reunite people with their loved ones. / लोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
   };
-  const t = copy[language || "en"];
 
   const submitScan = async (capturedLocation) => {
     if (scanSubmitted.current || !publicToken) return;
@@ -171,6 +108,8 @@ const QRScanPage = () => {
         name: tag.itemName || "Registered safety tag",
         owner: "Registered with RakshTag",
         type: tag.itemType || "Safety profile",
+        guardianPhone: tag.guardianPhone || tag.parentPhone || tag.phone || tag.guardian?.phone || "",
+        childName: tag.childName || tag.memberName || "",
       });
       setScanStatus("success");
     } catch (error) {
@@ -226,7 +165,58 @@ const QRScanPage = () => {
   }, [publicToken]);
 
   const handleEmergency = () => {
-    window.location.href = "tel:112";
+    const phone = item.guardianPhone || "112";
+    window.location.href = `tel:${String(phone).replace(/[^+0-9]/g, "")}`;
+  };
+
+  const handleWhatsApp = () => {
+    const phone = String(item.guardianPhone || "").replace(/[^0-9]/g, "");
+    if (phone) {
+      window.open(`https://wa.me/${phone}`, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // If no guardian number is returned by the API, let the helper share the scan page.
+    if (navigator.share) {
+      navigator.share({ title: "RakshTag safety scan", text: "I scanned this RakshTag and need to contact the registered guardian." }).catch(() => {});
+    } else {
+      window.location.href = "https://wa.me/";
+    }
+  };
+
+  const handleShareLocation = async () => {
+    const shareCurrentLocation = async (coords) => {
+      const url = `https://www.google.com/maps?q=${coords.latitude},${coords.longitude}`;
+      const message = `My current location: ${url}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: "My live location", text: message, url }); }
+        catch (error) { if (error?.name !== "AbortError") console.error(error); }
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message);
+        window.alert("Location link copied. / लोकेशन लिंक कॉपी हो गया।");
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    };
+
+    if (location) {
+      await shareCurrentLocation(location);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationStatus("unsupported");
+      return;
+    }
+    setLocationStatus("loading");
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        const current = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
+        setLocation({ ...current, mapsUrl: `https://www.google.com/maps?q=${current.latitude},${current.longitude}` });
+        setLocationStatus("success");
+        await shareCurrentLocation(current);
+      },
+      (error) => setLocationStatus(error.code === error.PERMISSION_DENIED ? "denied" : "error"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   };
 
   const scanMessage =
@@ -250,7 +240,7 @@ const QRScanPage = () => {
           background:
             radial-gradient(ellipse at 10% 10%, rgba(7,155,232,.10), transparent 35%),
             radial-gradient(ellipse at 90% 45%, rgba(7,155,232,.09), transparent 35%),
-            #f7faff;
+            #f8fbfa;
           font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           position: relative;
           overflow: hidden;
@@ -318,7 +308,11 @@ const QRScanPage = () => {
         .action-card:disabled { opacity:.72; cursor:wait; }
         .action-card:before { content:""; position:absolute; width:150px; height:150px; border-radius:50%; border:1px solid rgba(255,255,255,.15); right:-70px; top:-75px; }
         .call-action { background:linear-gradient(105deg,#2765e9,#06b9d9); }
-        .location-action { background:linear-gradient(105deg,#087fc0,#079be8); }
+        .location-action { background:linear-gradient(105deg,#f05b42,#ffad32); }
+        .whatsapp-action { background:linear-gradient(105deg,#10ad69,#31d77a); }
+        .whatsapp-action .action-tag { color:#087847; }
+        .welcome-banner { border-color:#f2d0a0; background:linear-gradient(110deg,#fff8ed,#fff0d9); box-shadow:0 8px 22px rgba(176,120,48,.10); }
+        .welcome-icon { color:#d77c32; background:#ffead0; }
         .action-icon { width:57px; height:57px; flex:0 0 57px; display:grid; place-items:center; border-radius:16px; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.32); box-shadow:inset 0 1px 3px rgba(255,255,255,.18); }
         .action-copy { min-width:0; flex:1; position:relative; z-index:1; }
         .action-copy strong { display:block; margin-bottom:4px; font-size:18px; line-height:1.2; font-weight:800; letter-spacing:-.3px; }
@@ -377,8 +371,8 @@ const QRScanPage = () => {
           .scan-main { padding:22px 14px 28px; }
           .welcome-banner { padding:14px 13px; gap:11px; border-radius:15px; margin-bottom:17px; }
           .welcome-icon { width:43px; height:43px; flex-basis:43px; border-radius:13px; }
-          .welcome-banner h1 { font-size:18px; }
-          .welcome-banner p { font-size:11.5px; }
+          .welcome-banner h1 { font-size:15px; }
+          .welcome-banner p { font-size:10.5px; }
           .profile-card { gap:12px; padding:14px; border-radius:19px; margin-bottom:18px; }
           .profile-avatar { width:88px; height:88px; flex-basis:88px; }
           .profile-info h2 { font-size:23px; }
@@ -401,21 +395,6 @@ const QRScanPage = () => {
         }
       `}</style>
 
-      {!language ? (
-        <div className="language-screen">
-          <section className="language-card">
-            <img className="language-logo" src="/raksh-tag-shield-transparent.png" alt="RakshTag" />
-            <h1>अपनी भाषा चुनें / Choose your language</h1>
-            <p>सुरक्षा पेज पर आगे बढ़ने के लिए भाषा चुनें।<br />Select a language to continue to the RakshTag safety page.</p>
-            <div className="language-options">
-              <button type="button" className={`language-option ${selectedLanguage === "en" ? "selected" : ""}`} onClick={() => setSelectedLanguage("en")}>English</button>
-              <button type="button" className={`language-option ${selectedLanguage === "hi" ? "selected" : ""}`} onClick={() => setSelectedLanguage("hi")}>हिन्दी</button>
-            </div>
-            <button type="button" className="language-continue" onClick={() => setLanguage(selectedLanguage)}>{selectedLanguage === "hi" ? "आगे बढ़ें" : "Continue"}</button>
-          </section>
-        </div>
-      ) : (
-      <>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
 
@@ -423,7 +402,7 @@ const QRScanPage = () => {
         <Brand />
         <div className="portal-pill">
           <span className="portal-dot" />
-          Emergency Assistance Portal
+          Emergency Assistance Portal / आपातकालीन सहायता पोर्टल
         </div>
       </header>
 
@@ -468,7 +447,16 @@ const QRScanPage = () => {
 
           <button
             className="action-card location-action"
-            onClick={getLocation}
+            onClick={() => {
+              if (location?.mapsUrl) {
+                const text = `My current location: ${location.mapsUrl}`;
+                if (navigator.share) navigator.share({ title: "My location", text, url: location.mapsUrl }).catch(() => {});
+                else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text);
+                else window.open(location.mapsUrl, "_blank", "noopener,noreferrer");
+              } else {
+                getLocation();
+              }
+            }}
             disabled={locationStatus === "loading"}
           >
             <span className="action-icon"><MapPin size={30} fill="currentColor" /></span>
@@ -530,8 +518,6 @@ const QRScanPage = () => {
         <p>{t.footer}</p>
         <span>© 2026 RakshTag</span>
       </footer>
-      </>
-      )}
     </div>
   );
 };
