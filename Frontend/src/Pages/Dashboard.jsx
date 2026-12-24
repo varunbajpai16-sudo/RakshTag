@@ -4535,6 +4535,15 @@ export default function Dashboard() {
 
       {showMobileMore && (
         <div className="mobile-more-menu">
+          <button onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); setShowMobileMore(false); }}>
+            <Car size={17} /> Vehicle Safety
+          </button>
+          <button onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); setShowMobileMore(false); }}>
+            <PawPrint size={17} /> Animal Safety
+          </button>
+          <button onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); setShowMobileMore(false); }}>
+            <Luggage size={17} /> Luggage Safety
+          </button>
           <button onClick={() => { setActivePage("Order a Band"); setShowMobileMore(false); }}>
             <ShoppingBag size={17} /> Order a Band
           </button>
