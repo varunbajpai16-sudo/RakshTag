@@ -308,6 +308,7 @@ export default function Dashboard() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [unreadScans, setUnreadScans] = useState(0);
   const [activeScanAlert, setActiveScanAlert] = useState(null);
   const [socketConnected, setSocketConnected] = useState(socket.connected);
@@ -376,20 +377,6 @@ export default function Dashboard() {
       axiosInstance.interceptors.response.eject(responseInterceptor);
     };
   }, []);
-
-  const filteredItems = items.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.code.toLowerCase().includes(search.toLowerCase());
-
-    const matchesFilter =
-      filter === "All" || item.status === filter;
-
-    const matchesCategory =
-      categoryFilter === "All" || item.safetyGroup === categoryFilter;
-
-    return matchesSearch && matchesFilter && matchesCategory;
-  });
 
   const overviewFilteredItems = items.filter((item) =>
     overviewTagFilter === "All" ? true : item.safetyGroup === overviewTagFilter
@@ -894,36 +881,57 @@ export default function Dashboard() {
     Settings: "Account Settings",
   };
 
-  const renderItemTable = () => (
+  const renderItemTable = (lockedCategory = null) => {
+    const activeCategory = lockedCategory || categoryFilter;
+    const baseCategoryItems = lockedCategory
+      ? items.filter((item) => item.safetyGroup === lockedCategory)
+      : items;
+    const tableItems = baseCategoryItems.filter((item) => {
+      const matchesSearch =
+        item.name.toLowerCase().includes(search.toLowerCase()) ||
+        item.code.toLowerCase().includes(search.toLowerCase());
+      const matchesFilter = filter === "All" || item.status === filter;
+      const matchesCategory =
+        activeCategory === "All" || item.safetyGroup === activeCategory;
+      return matchesSearch && matchesFilter && matchesCategory;
+    });
+
+    return (
     <div className="dash-panel items-panel">
       <div className="panel-heading">
         <div>
-          <h3>Registered QR Codes</h3>
-          <p>Manage all your registered items and profiles.</p>
+          <h3>{lockedCategory ? `${lockedCategory} QR Codes` : "Registered QR Codes"}</h3>
+          <p>
+            {lockedCategory
+              ? `Manage your registered ${lockedCategory.toLowerCase()} QR tags.`
+              : "Manage all your registered items and profiles."}
+          </p>
         </div>
 
         <button
           className="view-all-btn"
-          onClick={() => setActivePage("My QR Codes")}
+          onClick={() => { setCategoryFilter("All"); setActivePage("My QR Codes"); }}
         >
           View all <ChevronRight size={15} />
         </button>
       </div>
 
-      <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
-        {["All", "Family", "Animal", "Luggage"].map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={categoryFilter === tab}
-            className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
-            onClick={() => setCategoryFilter(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      {!lockedCategory && (
+        <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
+          {["All", "Family", "Animal", "Luggage"].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === tab}
+              className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
+              onClick={() => setCategoryFilter(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="table-toolbar">
         <div className="table-search">
@@ -958,7 +966,7 @@ export default function Dashboard() {
           </thead>
 
           <tbody>
-            {filteredItems.map((item) => {
+            {tableItems.map((item) => {
               const ItemIcon = item.icon;
 
               return (
@@ -1013,7 +1021,7 @@ export default function Dashboard() {
               );
             })}
 
-            {filteredItems.length === 0 && (
+            {tableItems.length === 0 && (
               <tr>
                 <td colSpan="4">
                   <div className="empty-state">
@@ -1029,10 +1037,11 @@ export default function Dashboard() {
       </div>
 
       <div className="table-footer">
-        Showing {filteredItems.length} of {items.length} registered items
+        Showing {tableItems.length} of {baseCategoryItems.length} registered items
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="qr-dashboard">
@@ -3096,8 +3105,8 @@ export default function Dashboard() {
        .premium-stat-icon { display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#dff2ff;color:#078bd1; }
        .stat-green .premium-stat-icon { background:#d9f7ec;color:#079b72; }.stat-purple .premium-stat-icon { background:#e9e0ff;color:#8058d7; }
        .premium-stat-card>div:nth-child(2) { position:relative;z-index:2;display:flex;flex-direction:column;gap:3px; }
-       .premium-stat-card strong { color:#132d55;font-size:27px;line-height:1;font-weight:850;letter-spacing:-.8px; }
-       .premium-stat-card>div:nth-child(2)>span { color:#607795;font-size:12.5px;font-weight:600; }
+       .premium-stat-card strong { color:#132d55;font-size:28px;line-height:1;font-weight:850;letter-spacing:-.8px; }
+       .premium-stat-card>div:nth-child(2)>span { color:#607795;font-size:13.5px;font-weight:600; }
        .premium-stat-spark { position:absolute;right:9px;bottom:12px;width:92px;height:30px;display:flex;align-items:flex-end;gap:5px;opacity:.72; }
        .premium-stat-spark i { display:block;flex:1;border-radius:9px 9px 2px 2px;background:#55b9f3; }
        .premium-stat-spark i:nth-child(1){height:30%}.premium-stat-spark i:nth-child(2){height:55%}.premium-stat-spark i:nth-child(3){height:42%}.premium-stat-spark i:nth-child(4){height:78%}.premium-stat-spark i:nth-child(5){height:95%}
@@ -3108,36 +3117,36 @@ export default function Dashboard() {
        .premium-panel-title { display:flex;align-items:center;gap:10px; }
        .premium-panel-icon { display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:12px;background:#e5f4ff;color:#078bd1; }
        .premium-panel-icon.green { background:#e1f8ef;color:#0c9a70; }
-       .premium-panel-title h3 { margin:0 0 3px;font-size:15.5px; }.premium-panel-title p { margin:0;font-size:12px; }
+       .premium-panel-title h3 { margin:0 0 3px;font-size:16.5px; }.premium-panel-title p { margin:0;font-size:13px; }
        .premium-tag-list { padding:0 18px; }
        .premium-tag-row { min-height:60px;gap:11px;border-top:1px solid #edf2f8; }
        .premium-tag-row .item-icon { width:38px;height:38px;border-radius:12px; }
-       .premium-tag-row .overview-tag-meta strong { color:#1b3155;font-size:13px; }.premium-tag-row .overview-tag-meta span { font-size:11px; }
+       .premium-tag-row .overview-tag-meta strong { color:#1b3155;font-size:14px; }.premium-tag-row .overview-tag-meta span { font-size:12px; }
        .premium-tag-row .more-btn { margin-left:1px;opacity:.75; }
-       .premium-add-row { width:calc(100% - 36px);margin-top:4px;margin-bottom:13px;min-height:38px;border:1px dashed #9fcdf0;border-radius:9px;background:#f7fbff;color:#1878b5;font-size:12px; }
+       .premium-add-row { width:calc(100% - 36px);margin-top:4px;margin-bottom:13px;min-height:40px;border:1px dashed #9fcdf0;border-radius:9px;background:#f7fbff;color:#1878b5;font-size:13px; }
        .premium-timeline { position:relative;padding:0 17px 4px!important; }
        .premium-activity-item { position:relative;align-items:flex-start;gap:10px;min-height:64px;padding:11px 0!important;border-top:1px solid #edf2f8!important;border-bottom:0!important; }
        .premium-activity-item:first-child { border-top:0!important; }
        .premium-activity-item .activity-icon { width:33px;height:33px;border-radius:11px; }
-       .premium-activity-item .activity-info { flex:1; }.premium-activity-item .activity-info strong { color:#1b3155;font-size:13px; }.premium-activity-item .activity-info p { color:#7889a5;font-size:11.5px;margin:3px 0 0; }
-       .timeline-state { flex:none;margin-top:3px;padding:5px 9px;border-radius:18px;font-size:10.5px;font-weight:850; }.timeline-state.safe { color:#07845f;background:#e0f8ee; }.timeline-state.scanned { color:#0878bf;background:#e4f3ff; }
-       .timeline-location-link { display:block;margin-top:4px;border:0;padding:0;background:none;color:#087eae;font:700 11px 'Manrope',sans-serif;cursor:pointer; }
-       .premium-panel .activity-privacy-note { margin:5px 13px 12px;padding:9px 10px;background:#eff7ff;border-radius:8px;font-size:11px; }
+       .premium-activity-item .activity-info { flex:1; }.premium-activity-item .activity-info strong { color:#1b3155;font-size:14px; }.premium-activity-item .activity-info p { color:#7889a5;font-size:12.5px;margin:3px 0 0; }
+       .timeline-state { flex:none;margin-top:3px;padding:5px 10px;border-radius:18px;font-size:11.5px;font-weight:850; }.timeline-state.safe { color:#07845f;background:#e0f8ee; }.timeline-state.scanned { color:#0878bf;background:#e4f3ff; }
+       .timeline-location-link { display:block;margin-top:4px;border:0;padding:0;background:none;color:#087eae;font:700 12px 'Manrope',sans-serif;cursor:pointer; }
+       .premium-panel .activity-privacy-note { margin:5px 13px 12px;padding:9px 11px;background:#eff7ff;border-radius:8px;font-size:12px; }
        .premium-insights-panel { display:flex;align-items:center;gap:0;min-height:95px;margin:0 0 12px;padding:15px 18px;border:1px solid #dce8f5;border-radius:16px;background:linear-gradient(105deg,#fff 0%,#f5faff 70%,#e4f5ff 100%);box-shadow:0 7px 22px rgba(23,52,91,.04); }
        .premium-insights-heading { display:flex;align-items:center;gap:10px;flex:1.05;min-width:160px;padding-right:17px; }
-       .premium-insights-heading .eyebrow { display:block;font-size:10.5px;letter-spacing:1px; }.premium-insights-heading h3 { margin:4px 0 0;color:#1b3155;font-size:16px; }
+       .premium-insights-heading .eyebrow { display:block;font-size:11px;letter-spacing:1px; }.premium-insights-heading h3 { margin:4px 0 0;color:#1b3155;font-size:17px; }
        .premium-insight-metric { display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:4px 16px;border-left:1px solid #dce6f2; }
        .insight-metric-icon { display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:#e4f3ff;color:#138bd0; }.insight-metric-icon.amber {background:#fff1d8;color:#d88a12}.insight-metric-icon.green {background:#def7ed;color:#0a9870}
-       .premium-insight-metric>div {display:flex;flex-direction:column;gap:3px;min-width:0}.premium-insight-metric small {color:#7587a2;font-size:11px}.premium-insight-metric strong {overflow:hidden;color:#1b3155;font-size:14px;text-overflow:ellipsis;white-space:nowrap}.premium-insight-metric strong span,.premium-insight-metric>div>span {color:#7587a2;font-size:11px;font-weight:600}
-       .insight-family-btn {flex:none;min-height:38px;margin-left:8px;padding:0 14px;font-size:12px;background:#fff; }
+       .premium-insight-metric>div {display:flex;flex-direction:column;gap:3px;min-width:0}.premium-insight-metric small {color:#7587a2;font-size:12px}.premium-insight-metric strong {overflow:hidden;color:#1b3155;font-size:15px;text-overflow:ellipsis;white-space:nowrap}.premium-insight-metric strong span,.premium-insight-metric>div>span {color:#7587a2;font-size:12px;font-weight:600}
+       .insight-family-btn {flex:none;min-height:38px;margin-left:8px;padding:0 14px;font-size:13px;background:#fff; }
        .connection-dot { width:7px;height:7px;flex:none;border-radius:50%;background:#d49a3b; }.connection-dot.connected {background:#17a778;box-shadow:0 0 0 3px rgba(23,167,120,.12)}
        @media(max-width:1100px) { .premium-hero-art {width:39%;right:0}.premium-hero-note{right:43%;font-size:10px}.premium-overview-grid{grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr)}.premium-stat-spark{opacity:.35} }
        @media(max-width:900px) { .premium-overview-grid{grid-template-columns:1fr}.premium-hero-art{width:42%}.premium-insights-panel{flex-wrap:wrap;gap:12px}.premium-insights-heading{flex:1 1 100%;padding:0}.premium-insight-metric{flex:1 1 28%;padding:7px 10px}.insight-family-btn{margin-left:auto} }
        @media(max-width:650px) {
-         .premium-welcome{min-height:230px;align-items:flex-start;padding:22px 18px;border-radius:16px}.premium-welcome-copy{max-width:100%;padding-right:0}.premium-welcome h2{max-width:300px;font-size:25px}.premium-welcome-copy>p{max-width:270px;font-size:10px}.premium-welcome-actions{max-width:230px;gap:7px;margin-top:13px}.premium-primary-btn,.premium-outline-btn{min-height:36px;padding:0 11px;font-size:9px}.premium-hero-art{right:-4px;bottom:0;top:45px;width:48%;opacity:.88}.premium-hero-art>img{height:100%;max-width:75%}.premium-hero-shield{right:12%;top:16%;width:100px;height:100px;border-width:7px}.premium-hero-shield svg{width:48px}.premium-hero-note{display:none}.premium-hero-orbit.orbit-a{width:150px;height:100px;right:10%;top:26%}.premium-hero-orbit.orbit-b{width:120px;height:75px;right:18%;top:32%}
-         .premium-stat-grid{grid-template-columns:1fr;gap:9px}.premium-stat-card{min-height:70px;padding:11px 13px}.premium-stat-icon{width:42px;height:42px}.premium-stat-card strong{font-size:22px}.premium-stat-spark{right:14px;opacity:.48}.premium-panel .panel-heading{padding:14px 13px 11px}.premium-tag-list{padding:0 13px}.premium-tag-row{min-height:55px;gap:8px}.premium-tag-row .more-btn{display:none}.premium-tag-row .status-pill{font-size:8px;padding:5px 6px}.premium-add-row{width:calc(100% - 26px);margin-left:13px;margin-right:13px}.premium-timeline{padding:0 13px 4px!important}.premium-activity-item{gap:8px}.timeline-state{font-size:7px;padding:5px 6px}.premium-insights-panel{align-items:stretch;flex-direction:column;padding:14px}.premium-insights-heading{flex:initial}.premium-insight-metric{flex:initial;border-left:0;border-top:1px solid #e4ebf4;padding:10px 0}.insight-family-btn{width:100%;margin:0}.overview-demo-note{font-size:8px;align-items:flex-start}
+         .premium-welcome{min-height:230px;align-items:flex-start;padding:22px 18px;border-radius:16px}.premium-welcome-copy{max-width:100%;padding-right:0}.premium-welcome h2{max-width:300px;font-size:25px}.premium-welcome-copy>p{max-width:270px;font-size:13px}.premium-welcome-actions{max-width:260px;gap:8px;margin-top:14px}.premium-primary-btn,.premium-outline-btn{min-height:38px;padding:0 13px;font-size:12px}.premium-hero-art{right:-4px;bottom:0;top:45px;width:48%;opacity:.88}.premium-hero-art>img{height:100%;max-width:75%}.premium-hero-shield{right:12%;top:16%;width:100px;height:100px;border-width:7px}.premium-hero-shield svg{width:48px}.premium-hero-note{display:none}.premium-hero-orbit.orbit-a{width:150px;height:100px;right:10%;top:26%}.premium-hero-orbit.orbit-b{width:120px;height:75px;right:18%;top:32%}
+         .premium-stat-grid{grid-template-columns:1fr;gap:9px}.premium-stat-card{min-height:74px;padding:12px 14px}.premium-stat-icon{width:42px;height:42px}.premium-stat-card strong{font-size:24px}.premium-stat-spark{right:14px;opacity:.48}.premium-panel .panel-heading{padding:14px 13px 11px}.premium-tag-list{padding:0 13px}.premium-tag-row{min-height:58px;gap:8px}.premium-tag-row .more-btn{display:none}.premium-tag-row .status-pill{font-size:11px;padding:5px 8px}.premium-add-row{width:calc(100% - 26px);margin-left:13px;margin-right:13px}.premium-timeline{padding:0 13px 4px!important}.premium-activity-item{gap:8px}.timeline-state{font-size:10.5px;padding:5px 8px}.premium-insights-panel{align-items:stretch;flex-direction:column;padding:14px}.premium-insights-heading{flex:initial}.premium-insight-metric{flex:initial;border-left:0;border-top:1px solid #e4ebf4;padding:10px 0}.insight-family-btn{width:100%;margin:0}.overview-demo-note{font-size:11px;align-items:flex-start}
        }
-       @media(max-width:380px) { .premium-welcome{min-height:245px;padding:18px 14px}.premium-welcome h2{font-size:22px}.premium-hero-art{width:44%;opacity:.65}.premium-welcome-actions{max-width:205px}.premium-primary-btn,.premium-outline-btn{font-size:8px;padding:0 9px}.premium-tag-row .overview-tag-meta strong{font-size:9px} }
+       @media(max-width:380px) { .premium-welcome{min-height:245px;padding:18px 14px}.premium-welcome h2{font-size:22px}.premium-hero-art{width:44%;opacity:.65}.premium-welcome-actions{max-width:225px}.premium-primary-btn,.premium-outline-btn{font-size:11px;padding:0 10px}.premium-tag-row .overview-tag-meta strong{font-size:12.5px} }
 
        /* ===== Category quick cards, filter tabs & wave sparklines ===== */
        .hero-orbit-badge { position:absolute;z-index:2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 6px 16px rgba(15,40,80,.12); }
@@ -3158,15 +3167,15 @@ export default function Dashboard() {
        .cat-purple .overview-cat-icon { background:#e9e0ff;color:#8058d7; }
        .cat-coral .overview-cat-icon { background:#ffe4e6;color:#e11d48; }
        .overview-cat-card > div { min-width:0;display:flex;flex-direction:column;gap:2px; }
-       .overview-cat-card strong { color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
-       .overview-cat-card span { color:#647896;font-size:11px;font-weight:600; }
-       .premium-stat-card small { color:#7589a6;font-size:11px;font-weight:600;margin-top:1px; }
+       .overview-cat-card strong { color:#162d52;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .overview-cat-card span { color:#647896;font-size:12px;font-weight:600; }
+       .premium-stat-card small { color:#7589a6;font-size:12px;font-weight:600;margin-top:1px; }
        .premium-stat-wave { position:absolute;right:14px;bottom:16px;width:82px;height:32px;opacity:.9;pointer-events:none; }
        .wave-blue { color:#2389da; }
        .wave-green { color:#10a372; }
        .wave-purple { color:#8858e6; }
        .tag-filter-tabs { display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #edf2f8;background:#fff;overflow-x:auto; }
-       .tag-filter-tab { position:relative;padding:10px 2px;border:0;background:transparent;color:#6c7f9c;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;white-space:nowrap;transition:color .15s; }
+       .tag-filter-tab { position:relative;padding:10px 2px;border:0;background:transparent;color:#6c7f9c;font:700 13.5px 'Manrope',sans-serif;cursor:pointer;white-space:nowrap;transition:color .15s; }
        .tag-filter-tab:hover { color:#1678df; }
        .tag-filter-tab.active { color:#1678df;font-weight:800; }
        .tag-filter-tab.active::after { content:"";position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:3px;background:#1678df; }
@@ -3177,12 +3186,34 @@ export default function Dashboard() {
          .overview-category-strip { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
          .overview-cat-card { padding:10px 11px;gap:9px; }
          .overview-cat-icon { width:32px;height:32px;border-radius:9px; }
-         .overview-cat-card strong { font-size:11.5px; }
-         .overview-cat-card span { font-size:10px; }
+         .overview-cat-card strong { font-size:13px; }
+         .overview-cat-card span { font-size:11.5px; }
          .hero-orbit-badge { display:none; }
          .tag-filter-tabs { padding:0 13px;gap:14px; }
          .premium-stat-wave { width:64px;right:10px; }
        }
+
+       .sidebar-profile { cursor:pointer;transition:background .15s; }
+       .sidebar-profile:hover { background:#f3f8ff; }
+       .user-menu-wrap { position:relative; }
+       button.top-user { border:1px solid transparent;background:#fff;cursor:pointer;text-align:left;font-family:'Manrope',sans-serif;border-radius:12px;padding:4px 8px 4px 4px;transition:background .15s,border-color .15s; }
+       button.top-user:hover { background:#f5f9ff;border-color:#dce7f5; }
+       .user-menu-popover { position:absolute;right:0;top:calc(100% + 10px);width:230px;background:#fff;border:1px solid #dce7f5;border-radius:15px;box-shadow:0 16px 38px rgba(15,35,70,.14);padding:8px;z-index:80; }
+       .user-menu-head { padding:8px 10px 10px;border-bottom:1px solid #edf2f8;margin-bottom:6px; }
+       .user-menu-head strong { display:block;color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .user-menu-head span { display:block;color:#7587a2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
+       .user-menu-item { width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:#263653;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;text-align:left;transition:background .15s; }
+       .user-menu-item:hover { background:#f1f6ff; }
+       .user-menu-item.danger { color:#dc4d55; }
+       .user-menu-item.danger:hover { background:#fff2f3; }
+
+       /* Handwritten-style callout notes */
+       .dash-callout-note { display:flex;flex-direction:column;align-items:center;text-align:center;font:600 italic 14px/1.35 'Manrope',sans-serif;color:#152544;pointer-events:none; }
+       .dash-callout-note svg { width:120px;height:11px;margin-top:3px;color:#2e7d32; }
+       .sidebar-callout-note { margin:8px 8px 14px;padding:2px 4px;font-size:13px; }
+       .topbar-callout-note { margin:0 16px;max-width:265px;font-size:14px; }
+       .activity-callout-note { max-width:260px;margin-left:auto;margin-right:10px;font-size:13px; }
+       @media(max-width:1180px) { .topbar-callout-note,.activity-callout-note { display:none; } }
 
      `}</style>
 
@@ -3196,6 +3227,13 @@ export default function Dashboard() {
           />
           <span>Raksh<span>Tag</span></span>
         </a>
+
+        <div className="dash-callout-note sidebar-callout-note" aria-hidden="true">
+          <span>&ldquo;Safety for Your Loved Ones, Anywhere, Anytime&rdquo;</span>
+          <svg viewBox="0 0 120 12" fill="none">
+            <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+          </svg>
+        </div>
 
         <div className="nav-caption">MAIN MENU</div>
 
@@ -3263,7 +3301,23 @@ export default function Dashboard() {
           </button>
         </div>
 
-        <div className="sidebar-profile">
+        <div
+          className="sidebar-profile"
+          role="button"
+          tabIndex={0}
+          aria-label="Open profile and account settings"
+          onClick={() => {
+            setActivePage("Settings");
+            setShowSidebar(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setActivePage("Settings");
+              setShowSidebar(false);
+            }
+          }}
+        >
           <div className="profile-avatar">
             {profileImage ? (
               <img src={profileImage} alt={`${displayName} profile`} />
@@ -3277,7 +3331,10 @@ export default function Dashboard() {
           </div>
           <button
             className="sidebar-logout"
-            onClick={handleLogout}
+            onClick={(event) => {
+              event.stopPropagation();
+              handleLogout();
+            }}
             title="Logout"
           >
             <LogOut size={16} />
@@ -3307,12 +3364,20 @@ export default function Dashboard() {
             </div>
           </div>
 
+          <div className="dash-callout-note topbar-callout-note" aria-hidden="true">
+            <span>SOS / Missing Mode: Toggle immediate alert with 1 tap</span>
+            <svg viewBox="0 0 120 12" fill="none">
+              <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </div>
+
           <div className="topbar-actions">
 
             <div className="notification-wrap">
               <button
                 className="icon-btn"
                 onClick={() => {
+                  setShowUserMenu(false);
                   setShowNotifications((open) => !open);
                   setUnreadScans(0);
                 }}
@@ -3360,19 +3425,73 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="top-user">
-              <div className="top-user-avatar">
-                {profileImage ? (
-                  <img src={profileImage} alt={`${displayName} profile`} />
-                ) : (
-                  userInitials
-                )}
-              </div>
-              <div>
-                <strong>{displayName}</strong>
-                <span>Account Owner</span>
-              </div>
-              <ChevronDown size={14} color="#9aa5b7" />
+            <div className="user-menu-wrap">
+              <button
+                type="button"
+                className="top-user"
+                aria-expanded={showUserMenu}
+                aria-label="Open profile menu"
+                onClick={() => {
+                  setShowNotifications(false);
+                  setShowUserMenu((open) => !open);
+                }}
+              >
+                <div className="top-user-avatar">
+                  {profileImage ? (
+                    <img src={profileImage} alt={`${displayName} profile`} />
+                  ) : (
+                    userInitials
+                  )}
+                </div>
+                <div>
+                  <strong>{displayName}</strong>
+                  <span>Account Owner</span>
+                </div>
+                <ChevronDown size={14} color="#9aa5b7" />
+              </button>
+
+              {showUserMenu && (
+                <div className="user-menu-popover" role="menu">
+                  <div className="user-menu-head">
+                    <strong>{displayName}</strong>
+                    <span title={userEmail}>{userEmail}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="user-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setActivePage("Settings");
+                      setShowUserMenu(false);
+                    }}
+                  >
+                    <UserRound size={15} /> Profile &amp; Settings
+                  </button>
+                  <button
+                    type="button"
+                    className="user-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setCategoryFilter("All");
+                      setActivePage("My QR Codes");
+                      setShowUserMenu(false);
+                    }}
+                  >
+                    <QrCode size={15} /> My QR Codes
+                  </button>
+                  <button
+                    type="button"
+                    className="user-menu-item danger"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} /> Logout
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -3545,6 +3664,12 @@ export default function Dashboard() {
                 <div className="dash-panel overview-activity-panel premium-panel">
                   <div className="panel-heading">
                     <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={19}/></span><div><h3>Recent Scans &amp; Activity</h3><p>Know who scans a tag and when.</p></div></div>
+                    <div className="dash-callout-note activity-callout-note" aria-hidden="true">
+                      <span>&ldquo;Real-time scan pinpoints exact location of lost loved ones&rdquo;</span>
+                      <svg viewBox="0 0 120 12" fill="none">
+                        <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                      </svg>
+                    </div>
                     <button className="view-all-btn" onClick={() => setActivePage("Scan Activity")}>See all <ArrowUpRight size={15}/></button>
                   </div>
                   <div className="activity-list premium-timeline">
@@ -3613,7 +3738,7 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {renderItemTable()}
+              {renderItemTable("Animal")}
             </>
           )}
 
@@ -3631,7 +3756,7 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              {renderItemTable()}
+              {renderItemTable("Luggage")}
             </>
           )}
 
@@ -3740,6 +3865,8 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
+
+              {renderItemTable("Family")}
 
               <div className="safety-banner">
                 <div className="banner-left">
@@ -4491,7 +4618,29 @@ export default function Dashboard() {
               0%, 100% { opacity: .55; }
               50% { opacity: 1; }
             }
-          `}</style>
+            .sidebar-profile { cursor:pointer;transition:background .15s; }
+       .sidebar-profile:hover { background:#f3f8ff; }
+       .user-menu-wrap { position:relative; }
+       button.top-user { border:1px solid transparent;background:#fff;cursor:pointer;text-align:left;font-family:'Manrope',sans-serif;border-radius:12px;padding:4px 8px 4px 4px;transition:background .15s,border-color .15s; }
+       button.top-user:hover { background:#f5f9ff;border-color:#dce7f5; }
+       .user-menu-popover { position:absolute;right:0;top:calc(100% + 10px);width:230px;background:#fff;border:1px solid #dce7f5;border-radius:15px;box-shadow:0 16px 38px rgba(15,35,70,.14);padding:8px;z-index:80; }
+       .user-menu-head { padding:8px 10px 10px;border-bottom:1px solid #edf2f8;margin-bottom:6px; }
+       .user-menu-head strong { display:block;color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .user-menu-head span { display:block;color:#7587a2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
+       .user-menu-item { width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:#263653;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;text-align:left;transition:background .15s; }
+       .user-menu-item:hover { background:#f1f6ff; }
+       .user-menu-item.danger { color:#dc4d55; }
+       .user-menu-item.danger:hover { background:#fff2f3; }
+
+       /* Handwritten-style callout notes */
+       .dash-callout-note { display:flex;flex-direction:column;align-items:center;text-align:center;font:600 italic 14px/1.35 'Manrope',sans-serif;color:#152544;pointer-events:none; }
+       .dash-callout-note svg { width:120px;height:11px;margin-top:3px;color:#2e7d32; }
+       .sidebar-callout-note { margin:8px 8px 14px;padding:2px 4px;font-size:13px; }
+       .topbar-callout-note { margin:0 16px;max-width:265px;font-size:14px; }
+       .activity-callout-note { max-width:260px;margin-left:auto;margin-right:10px;font-size:13px; }
+       @media(max-width:1180px) { .topbar-callout-note,.activity-callout-note { display:none; } }
+
+     `}</style>
           <div
             style={{
               width: "min(270px, 100%)",
