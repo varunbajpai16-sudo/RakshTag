@@ -288,7 +288,7 @@ export default function Login() {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 13px;
+          font-size: 15px;
           color: #71809c;
         }
 
@@ -319,11 +319,11 @@ export default function Login() {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 9px 14px;
+          padding: 9px 15px;
           border-radius: 30px;
           background: #e7f5fd;
           color: #079be8;
-          font-size: 10px;
+          font-size: 12.5px;
           font-weight: 800;
           letter-spacing: 1px;
         }
@@ -332,7 +332,7 @@ export default function Login() {
           font-family: 'Inter', sans-serif;
           font-size: clamp(38px, 4.5vw, 56px);
           line-height: 1.15;
-          letter-spacing: -2.5px;
+          letter-spacing: -2.2px;
           margin: 25px 0 18px;
           font-weight: 800;
         }
@@ -341,9 +341,9 @@ export default function Login() {
 
         .login-left > p {
           color: var(--muted);
-          font-size: 14px;
-          line-height: 1.9;
-          max-width: 460px;
+          font-size: 16.5px;
+          line-height: 1.75;
+          max-width: 480px;
           margin-bottom: 30px;
         }
 
@@ -426,10 +426,10 @@ export default function Login() {
         }
 
         .login-qr-caption {
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 800;
           letter-spacing: 1px;
-          color: #8290a8;
+          color: #70809a;
           margin-top: 14px;
         }
 
@@ -443,7 +443,7 @@ export default function Login() {
           padding: 13px 16px;
           border-radius: 13px;
           box-shadow: 0 12px 35px #304b791c;
-          font-size: 11px;
+          font-size: 13px;
           font-weight: 800;
           animation: loginFloat 4s ease-in-out infinite;
         }
@@ -472,8 +472,8 @@ export default function Login() {
           display: flex;
           align-items: center;
           gap: 7px;
-          color: #71809c;
-          font-size: 11px;
+          color: #637390;
+          font-size: 13px;
           font-weight: 700;
         }
 
@@ -510,14 +510,14 @@ export default function Login() {
 
         .login-card-subtitle {
           color: var(--muted);
-          font-size: 12px;
+          font-size: 14.5px;
           line-height: 1.7;
           margin-bottom: 27px;
         }
 
         .login-label {
           display: block;
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 800;
           margin-bottom: 9px;
           color: #263653;
@@ -555,7 +555,7 @@ export default function Login() {
           outline: none;
           background: transparent;
           font-family: inherit;
-          font-size: 12px;
+          font-size: 14.5px;
           color: var(--dark);
         }
 

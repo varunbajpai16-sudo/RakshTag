@@ -148,7 +148,7 @@ export default function Pricing() {
         .pricing-page * { box-sizing: border-box; }
 
         .price-shell {
-          width: min(1180px, calc(100% - 48px));
+          width: min(1220px, calc(100% - 48px));
           margin: auto;
         }
 
@@ -190,7 +190,7 @@ export default function Pricing() {
 
         .price-nav a {
           color: #69758d;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 600;
           text-decoration: none;
           transition: .25s;
@@ -204,11 +204,11 @@ export default function Pricing() {
           justify-content: center;
           align-items: center;
           gap: 9px;
-          padding: 13px 21px;
+          padding: 13px 22px;
           border-radius: 11px;
           text-decoration: none;
           font-weight: 700;
-          font-size: 14px;
+          font-size: 15px;
           transition: .25s;
           border: none;
           cursor: pointer;
@@ -235,20 +235,20 @@ export default function Pricing() {
           display: inline-flex;
           align-items: center;
           gap: 9px;
-          padding: 9px 14px;
+          padding: 9px 15px;
           border-radius: 30px;
           background: #e8f6ff;
           color: #079be8;
-          font-size: 11px;
+          font-size: 12.5px;
           font-weight: 800;
           letter-spacing: 1.1px;
         }
 
         .price-hero h1 {
           font-family: 'Inter', sans-serif;
-          font-size: clamp(38px, 5vw, 57px);
+          font-size: clamp(40px, 5vw, 58px);
           line-height: 1.15;
-          letter-spacing: -2.5px;
+          letter-spacing: -2.2px;
           margin: 23px 0 17px;
           font-weight: 800;
         }
@@ -256,11 +256,11 @@ export default function Pricing() {
         .price-hero h1 span { color: #079be8; }
 
         .price-hero > p {
-          max-width: 590px;
+          max-width: 600px;
           margin: auto;
           color: var(--muted);
-          font-size: 15px;
-          line-height: 1.8;
+          font-size: 17px;
+          line-height: 1.75;
         }
 
         .price-toggle-wrap {
@@ -273,7 +273,7 @@ export default function Pricing() {
         }
 
         .price-toggle-label {
-          font-size: 13px;
+          font-size: 15px;
           font-weight: 700;
           color: #8290a8;
           cursor: pointer;
@@ -306,11 +306,11 @@ export default function Pricing() {
         .price-toggle.yearly span { transform: translateX(25px); }
 
         .price-save {
-          padding: 6px 10px;
+          padding: 6px 11px;
           border-radius: 20px;
           background: #e5f8ed;
           color: #159c63;
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 800;
         }
 
@@ -350,9 +350,9 @@ export default function Pricing() {
           white-space: nowrap;
           background: linear-gradient(110deg, #079be8, #087fc0);
           color: white;
-          padding: 8px 17px;
+          padding: 8px 18px;
           border-radius: 30px;
-          font-size: 10px;
+          font-size: 12px;
           font-weight: 800;
           letter-spacing: .6px;
           box-shadow: 0 5px 15px #079be844;
@@ -380,16 +380,16 @@ export default function Pricing() {
 
         .price-card h3 {
           font-family: 'Inter', sans-serif;
-          font-size: 21px;
+          font-size: 23px;
           font-weight: 800;
           margin: 0 0 7px;
         }
 
         .price-subtitle {
           color: var(--muted);
-          font-size: 12px;
-          line-height: 1.7;
-          min-height: 40px;
+          font-size: 14.5px;
+          line-height: 1.65;
+          min-height: 44px;
         }
 
         .price-amount {
@@ -407,15 +407,15 @@ export default function Pricing() {
         }
 
         .price-amount span {
-          color: #8290a8;
-          font-size: 12px;
+          color: #70809a;
+          font-size: 14px;
           font-weight: 600;
         }
 
         .price-billing {
-          color: #91a0b7;
-          font-size: 11px;
-          min-height: 17px;
+          color: #7f8fa8;
+          font-size: 13px;
+          min-height: 18px;
         }
 
         .price-divider {
@@ -425,7 +425,7 @@ export default function Pricing() {
         }
 
         .price-features-title {
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 800;
           margin-bottom: 17px;
         }
@@ -440,8 +440,8 @@ export default function Pricing() {
           display: flex;
           align-items: flex-start;
           gap: 10px;
-          font-size: 12px;
-          color: #5d6b84;
+          font-size: 14.5px;
+          color: #4f5d78;
           line-height: 1.5;
         }
 
@@ -487,9 +487,9 @@ export default function Pricing() {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 700;
-          color: #71809c;
+          color: #637390;
         }
 
         .price-assurance svg { color: #16a36b; }
@@ -515,8 +515,8 @@ export default function Pricing() {
 
         .price-heading p {
           color: var(--muted);
-          line-height: 1.8;
-          font-size: 14px;
+          line-height: 1.75;
+          font-size: 16.5px;
         }
 
         .price-use-grid {
@@ -561,15 +561,15 @@ export default function Pricing() {
 
         .price-use-card h3 {
           font-family: 'Inter', sans-serif;
-          font-size: 17px;
+          font-size: 19px;
           font-weight: 800;
           margin: 0 0 10px;
         }
 
         .price-use-card p {
           color: var(--muted);
-          font-size: 12px;
-          line-height: 1.8;
+          font-size: 14.5px;
+          line-height: 1.7;
           margin: 0;
         }
 
@@ -605,7 +605,7 @@ export default function Pricing() {
           background: white;
           color: var(--dark);
           font-family: inherit;
-          font-size: 13px;
+          font-size: 15.5px;
           font-weight: 700;
           cursor: pointer;
           gap: 15px;
@@ -624,8 +624,8 @@ export default function Pricing() {
         .price-faq-answer {
           padding: 0 22px 20px;
           color: var(--muted);
-          font-size: 12px;
-          line-height: 1.8;
+          font-size: 14.5px;
+          line-height: 1.75;
         }
 
         .price-cta {
@@ -674,7 +674,7 @@ export default function Pricing() {
 
         .price-cta-inner p {
           color: #d7e4ff;
-          font-size: 13px;
+          font-size: 16px;
           margin-bottom: 25px;
           position: relative;
           z-index: 1;
@@ -693,8 +693,8 @@ export default function Pricing() {
           display: flex;
           justify-content: space-between;
           gap: 20px;
-          color: #8290a8;
-          font-size: 12px;
+          color: #6f7e99;
+          font-size: 14px;
         }
 
         @media (max-width: 850px) {
