@@ -306,6 +306,7 @@ export default function Dashboard() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [unreadScans, setUnreadScans] = useState(0);
   const [activeScanAlert, setActiveScanAlert] = useState(null);
   const [socketConnected, setSocketConnected] = useState(socket.connected);
@@ -3199,6 +3200,20 @@ export default function Dashboard() {
          .premium-stat-wave { width:64px;right:10px; }
        }
 
+       .sidebar-profile { cursor:pointer;transition:background .15s; }
+       .sidebar-profile:hover { background:#f3f8ff; }
+       .user-menu-wrap { position:relative; }
+       button.top-user { border:1px solid transparent;background:#fff;cursor:pointer;text-align:left;font-family:'Manrope',sans-serif;border-radius:12px;padding:4px 8px 4px 4px;transition:background .15s,border-color .15s; }
+       button.top-user:hover { background:#f5f9ff;border-color:#dce7f5; }
+       .user-menu-popover { position:absolute;right:0;top:calc(100% + 10px);width:230px;background:#fff;border:1px solid #dce7f5;border-radius:15px;box-shadow:0 16px 38px rgba(15,35,70,.14);padding:8px;z-index:80; }
+       .user-menu-head { padding:8px 10px 10px;border-bottom:1px solid #edf2f8;margin-bottom:6px; }
+       .user-menu-head strong { display:block;color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .user-menu-head span { display:block;color:#7587a2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
+       .user-menu-item { width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:#263653;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;text-align:left;transition:background .15s; }
+       .user-menu-item:hover { background:#f1f6ff; }
+       .user-menu-item.danger { color:#dc4d55; }
+       .user-menu-item.danger:hover { background:#fff2f3; }
+
      `}</style>
 
       {/* Sidebar */}
@@ -3278,7 +3293,23 @@ export default function Dashboard() {
           </button>
         </div>
 
-        <div className="sidebar-profile">
+        <div
+          className="sidebar-profile"
+          role="button"
+          tabIndex={0}
+          aria-label="Open profile and account settings"
+          onClick={() => {
+            setActivePage("Settings");
+            setShowSidebar(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setActivePage("Settings");
+              setShowSidebar(false);
+            }
+          }}
+        >
           <div className="profile-avatar">
             {profileImage ? (
               <img src={profileImage} alt={`${displayName} profile`} />
@@ -3292,7 +3323,10 @@ export default function Dashboard() {
           </div>
           <button
             className="sidebar-logout"
-            onClick={handleLogout}
+            onClick={(event) => {
+              event.stopPropagation();
+              handleLogout();
+            }}
             title="Logout"
           >
             <LogOut size={16} />
@@ -3328,6 +3362,7 @@ export default function Dashboard() {
               <button
                 className="icon-btn"
                 onClick={() => {
+                  setShowUserMenu(false);
                   setShowNotifications((open) => !open);
                   setUnreadScans(0);
                 }}
@@ -3375,19 +3410,73 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="top-user">
-              <div className="top-user-avatar">
-                {profileImage ? (
-                  <img src={profileImage} alt={`${displayName} profile`} />
-                ) : (
-                  userInitials
-                )}
-              </div>
-              <div>
-                <strong>{displayName}</strong>
-                <span>Account Owner</span>
-              </div>
-              <ChevronDown size={14} color="#9aa5b7" />
+            <div className="user-menu-wrap">
+              <button
+                type="button"
+                className="top-user"
+                aria-expanded={showUserMenu}
+                aria-label="Open profile menu"
+                onClick={() => {
+                  setShowNotifications(false);
+                  setShowUserMenu((open) => !open);
+                }}
+              >
+                <div className="top-user-avatar">
+                  {profileImage ? (
+                    <img src={profileImage} alt={`${displayName} profile`} />
+                  ) : (
+                    userInitials
+                  )}
+                </div>
+                <div>
+                  <strong>{displayName}</strong>
+                  <span>Account Owner</span>
+                </div>
+                <ChevronDown size={14} color="#9aa5b7" />
+              </button>
+
+              {showUserMenu && (
+                <div className="user-menu-popover" role="menu">
+                  <div className="user-menu-head">
+                    <strong>{displayName}</strong>
+                    <span title={userEmail}>{userEmail}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="user-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setActivePage("Settings");
+                      setShowUserMenu(false);
+                    }}
+                  >
+                    <UserRound size={15} /> Profile &amp; Settings
+                  </button>
+                  <button
+                    type="button"
+                    className="user-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setCategoryFilter("All");
+                      setActivePage("My QR Codes");
+                      setShowUserMenu(false);
+                    }}
+                  >
+                    <QrCode size={15} /> My QR Codes
+                  </button>
+                  <button
+                    type="button"
+                    className="user-menu-item danger"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} /> Logout
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -4456,7 +4545,21 @@ export default function Dashboard() {
               0%, 100% { opacity: .55; }
               50% { opacity: 1; }
             }
-          `}</style>
+            .sidebar-profile { cursor:pointer;transition:background .15s; }
+       .sidebar-profile:hover { background:#f3f8ff; }
+       .user-menu-wrap { position:relative; }
+       button.top-user { border:1px solid transparent;background:#fff;cursor:pointer;text-align:left;font-family:'Manrope',sans-serif;border-radius:12px;padding:4px 8px 4px 4px;transition:background .15s,border-color .15s; }
+       button.top-user:hover { background:#f5f9ff;border-color:#dce7f5; }
+       .user-menu-popover { position:absolute;right:0;top:calc(100% + 10px);width:230px;background:#fff;border:1px solid #dce7f5;border-radius:15px;box-shadow:0 16px 38px rgba(15,35,70,.14);padding:8px;z-index:80; }
+       .user-menu-head { padding:8px 10px 10px;border-bottom:1px solid #edf2f8;margin-bottom:6px; }
+       .user-menu-head strong { display:block;color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .user-menu-head span { display:block;color:#7587a2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
+       .user-menu-item { width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:#263653;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;text-align:left;transition:background .15s; }
+       .user-menu-item:hover { background:#f1f6ff; }
+       .user-menu-item.danger { color:#dc4d55; }
+       .user-menu-item.danger:hover { background:#fff2f3; }
+
+     `}</style>
           <div
             style={{
               width: "min(270px, 100%)",
