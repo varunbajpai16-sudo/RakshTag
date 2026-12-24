@@ -790,7 +790,7 @@ export default function Dashboard() {
     }
 
     const ownerPhone = String(member.phone || user?.phone || "").trim();
-    if (!/^\\+?[0-9]{10,15}$/.test(ownerPhone)) {
+    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
       throw new Error("Add a valid family/parent phone number (10–15 digits) to this family member before generating the QR.");
     }
 
@@ -824,7 +824,7 @@ export default function Dashboard() {
     setApiBusy(true);
     try {
       const phone = memberForm.phone.trim();
-      if (!/^\\+?[0-9]{10,15}$/.test(phone)) {
+      if (!/^\+?[0-9]{10,15}$/.test(phone)) {
         notify("Enter a valid family/guardian phone number (10–15 digits, optionally starting with +).");
         setApiBusy(false);
         return;
@@ -4232,8 +4232,8 @@ export default function Dashboard() {
                   autoComplete="tel"
                   value={memberForm.phone}
                   onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
-                  placeholder="e.g. +91 9876543210"
-                  pattern="\\+?[0-9]{10,15}"
+                  placeholder="e.g. +919876543210"
+                  pattern="[+]?[0-9]{10,15}"
                   title="Enter 10–15 digits, optionally starting with +"
                   required
                 />
