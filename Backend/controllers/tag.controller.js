@@ -7,6 +7,20 @@ import Scan from "../model/scan.model.js";
 // Allowed item categories
 const ALLOWED_TYPES = ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"];
 
+// Validate and normalize the parent / owner contact number.
+const validateOwnerPhone = (phone) => {
+  const sanitizedPhone = typeof phone === "string" ? phone.trim() : "";
+
+  if (!/^\+?[0-9]{10,15}$/.test(sanitizedPhone)) {
+    const error = new Error("Please provide a valid owner phone number");
+    error.statusCode = 400;
+    error.status = 400;
+    throw error;
+  }
+
+  return sanitizedPhone;
+};
+
 // Validate and sanitize category-specific details
 const validateItemDetails = (itemType, details = {}) => {
   if (!details || typeof details !== "object" || Array.isArray(details)) {
@@ -90,9 +104,14 @@ const generateQR = async (publicToken) => {
 // ========================================
 
 export const createTag = asyncHandler(async (req, res) => {
-  const { itemType, itemName, itemDetails = {} } = req.body;
+  const {
+    itemType,
+    itemName,
+    ownerPhone,
+    itemDetails = {},
+  } = req.body;
 
-  if (!itemType || !itemName?.trim()) {
+  if (!itemType || typeof itemName !== "string" || !itemName.trim()) {
     res.status(400);
     throw new Error("Item type and item name are required");
   }
@@ -102,6 +121,7 @@ export const createTag = asyncHandler(async (req, res) => {
     throw new Error("Invalid item type");
   }
 
+  const sanitizedPhone = validateOwnerPhone(ownerPhone);
   const sanitizedDetails = validateItemDetails(itemType, itemDetails);
 
   // Generate cryptographically secure token
@@ -115,6 +135,7 @@ export const createTag = asyncHandler(async (req, res) => {
     userId: req.user._id,
     itemType,
     itemName: itemName.trim(),
+    ownerPhone: sanitizedPhone,
     itemDetails: sanitizedDetails,
     publicToken,
   });
@@ -178,7 +199,7 @@ export const getTagById = asyncHandler(async (req, res) => {
 // ========================================
 
 export const updateTag = asyncHandler(async (req, res) => {
-  const { itemName, itemType, itemDetails, status } = req.body;
+  const { itemName, itemType, itemDetails, ownerPhone, status } = req.body;
 
   const tag = await Tag.findOne({
     _id: req.params.id,
@@ -202,6 +223,11 @@ export const updateTag = asyncHandler(async (req, res) => {
     }
 
     tag.itemName = itemName.trim();
+  }
+
+  // Update parent / owner contact number
+  if (ownerPhone !== undefined) {
+    tag.ownerPhone = validateOwnerPhone(ownerPhone);
   }
 
   // Update item category

@@ -261,7 +261,7 @@ export default function Dashboard() {
   const [filter, setFilter] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
   const [showRegisterExisting, setShowRegisterExisting] = useState(false);
-  const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "" });
+  const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
   const [cameraActive, setCameraActive] = useState(false);
   const scannerVideoRef = useRef(null);
   const scannerStreamRef = useRef(null);
@@ -290,6 +290,7 @@ export default function Dashboard() {
     name: "",
     category: "Personal Belongings",
     type: "Bag",
+    ownerPhone: "",
     publicToken: "",
   });
   const [showMemberForm, setShowMemberForm] = useState(false);
@@ -568,11 +569,17 @@ export default function Dashboard() {
       notify("Enter an item or profile name.");
       return;
     }
+    const ownerPhone = form.ownerPhone.trim();
+    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
+      notify("Enter a valid owner or parent phone number (10–15 digits).");
+      return;
+    }
     setApiBusy(true);
     try {
       const response = await axiosInstance.post("/tags/create", {
         itemName: form.name.trim(),
         itemType: mapItemType(form.category, form.type),
+        ownerPhone,
         itemDetails: {},
       });
       const data = getResponseData(response);
@@ -583,7 +590,7 @@ export default function Dashboard() {
         const result = getResponseData(refreshed);
         dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
       }
-      setForm({ name: "", category: "Personal Belongings", type: "Bag", publicToken: "" });
+      setForm({ name: "", category: "Personal Belongings", type: "Bag", ownerPhone: "", publicToken: "" });
       setShowCreate(false);
       setActivePage("My QR Codes");
       notify("QR tag registered successfully.");
@@ -654,6 +661,11 @@ export default function Dashboard() {
     event.preventDefault();
     const publicToken = extractPublicToken(existingQrForm.code);
     if (!publicToken || !existingQrForm.name.trim()) return;
+    const ownerPhone = existingQrForm.ownerPhone.trim();
+    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
+      notify("Enter a valid owner or parent phone number (10–15 digits).");
+      return;
+    }
     if (items.some((item) => String(item.code).toLowerCase() === publicToken.toLowerCase())) {
       notify("This QR code is already registered to your account.");
       return;
@@ -664,6 +676,7 @@ export default function Dashboard() {
         itemName: existingQrForm.name.trim(),
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
+        ownerPhone,
         itemDetails: existingQrForm.contactNumber.trim()
           ? { contactNumber: existingQrForm.contactNumber.trim() }
           : {},
@@ -676,7 +689,7 @@ export default function Dashboard() {
         const result = getResponseData(refreshed);
         dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
       }
-      setExistingQrForm({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "" });
+      setExistingQrForm({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
       stopQrCamera();
       setShowRegisterExisting(false);
       setActivePage("My QR Codes");
@@ -735,6 +748,7 @@ export default function Dashboard() {
     const tagResponse = await axiosInstance.post("/tags/create", {
       itemName: `${member.name} - Family QR`,
       itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
+      ownerPhone: member.phone || user?.phone || "",
       itemDetails: {
         familyMemberId: member._id,
         familyMemberName: member.name,
@@ -3841,6 +3855,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Person or item name</label><input className="form-control" value={existingQrForm.name} onChange={(e) => setExistingQrForm({ ...existingQrForm, name: e.target.value })} placeholder="e.g. Aarav's Safety Band" required /></div>
               <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Child Safety</option><option>Personal Belongings</option><option>Electronics</option><option>Travel & Luggage</option><option>Other</option></select></div>
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
+              <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><input className="form-control" type="tel" inputMode="tel" autoComplete="tel" value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: e.target.value })} placeholder="e.g. +91 9876543210" pattern="\+?[0-9]{10,15}" title="Enter 10–15 digits, optionally starting with +" required /><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
               <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
@@ -3888,6 +3903,25 @@ export default function Dashboard() {
                   }
                   required
                 />
+              </div>
+
+              <div className="form-group">
+                <label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
+                <input
+                  className="form-control"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="e.g. +91 9876543210"
+                  value={form.ownerPhone}
+                  onChange={(e) => setForm({ ...form, ownerPhone: e.target.value })}
+                  pattern="\+?[0-9]{10,15}"
+                  title="Enter 10–15 digits, optionally starting with +"
+                  required
+                />
+                <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
+                  This number is required for emergency contact and will not be shown publicly on the QR scan page.
+                </small>
               </div>
 
               <div className="form-group">
