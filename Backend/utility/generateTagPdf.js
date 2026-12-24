@@ -1,4 +1,3 @@
-
 import QRCode from "qrcode";
 import puppeteer from "puppeteer";
 import fs from "fs";
@@ -9,16 +8,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const escapeHtml = (value = "") =>
-  String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[char]);
+  String(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char],
+  );
 
 export const generateTagPdf = async ({ scanUrl, itemName }) => {
-
   // 1. Generate unique QR code
   const qrCode = await QRCode.toDataURL(scanUrl, {
     errorCorrectionLevel: "H",
@@ -49,7 +51,7 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     : logoData;
 
   // 3. Create printable HTML
-const html = `
+  const html = `
 <!DOCTYPE html>
 <html>
 <head>
@@ -378,14 +380,10 @@ html, body {
   // 4. Launch Puppeteer
   const browser = await puppeteer.launch({
     headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-    ],
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
 
   try {
-
     const page = await browser.newPage();
 
     await page.setViewport({
@@ -395,7 +393,8 @@ html, body {
     });
 
     await page.setContent(html, {
-      waitUntil: "networkidle0",
+      waitUntil: "domcontentloaded",
+      timeout: 60000,
     });
 
     // Wait for all images
@@ -408,7 +407,7 @@ html, body {
             img.onload = resolve;
             img.onerror = resolve;
           });
-        })
+        }),
       );
     });
 
@@ -427,7 +426,6 @@ html, body {
     });
 
     return pdf;
-
   } finally {
     await browser.close();
   }
