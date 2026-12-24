@@ -2102,200 +2102,6 @@ export default function Dashboard() {
           animation: modalEnter .3s cubic-bezier(.2,.8,.2,1) both;
         }
 
-        /* Generate QR form — compact, step-based layout */
-        .create-qr-backdrop {
-          padding: 16px;
-          overflow-y: auto;
-        }
-        .create-qr-modal {
-          max-width: 575px;
-          padding: 0;
-          overflow: hidden;
-          border: 1px solid #e6edf7;
-          border-radius: 21px;
-        }
-        .create-qr-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          padding: 19px 25px;
-          background: linear-gradient(110deg, #e4f2ff, #f2f8ff);
-          border-bottom: 1px solid #e2ebf6;
-        }
-        .create-qr-header h2 {
-          margin: 0 0 4px;
-          color: #172b4d;
-          font-size: 19px;
-          font-weight: 800;
-          letter-spacing: -.45px;
-        }
-        .create-qr-header p {
-          margin: 0;
-          color: #74839a;
-          font-size: 12.5px;
-          font-weight: 600;
-        }
-        .create-qr-shield {
-          width: 45px;
-          height: 45px;
-          flex: 0 0 45px;
-          display: grid;
-          place-items: center;
-          color: #2563eb;
-          background: #fff;
-          border: 1px solid #d9e7fb;
-          border-radius: 15px;
-        }
-        .create-qr-form {
-          padding: 25px 30px 28px;
-        }
-        .create-qr-section-title {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 21px;
-        }
-        .create-qr-step {
-          width: 35px;
-          height: 35px;
-          display: grid;
-          place-items: center;
-          flex: 0 0 35px;
-          color: #2563eb;
-          background: #e5efff;
-          border: 1px solid #d2e2ff;
-          border-radius: 50%;
-          font-size: 15px;
-          font-weight: 800;
-        }
-        .create-qr-section-title h3 {
-          margin: 0;
-          color: #1d3152;
-          font-size: 18px;
-          font-weight: 800;
-        }
-        .create-qr-category-tabs {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 4px;
-          padding: 5px;
-          margin-bottom: 19px;
-          border-radius: 13px;
-          background: #f0f4f8;
-        }
-        .create-qr-tab {
-          min-width: 0;
-          min-height: 42px;
-          padding: 8px 5px;
-          border: 1px solid transparent;
-          border-radius: 10px;
-          background: transparent;
-          color: #66758b;
-          font: inherit;
-          font-size: 12.5px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: .2s ease;
-        }
-        .create-qr-tab.active {
-          color: #2459c7;
-          background: #dfebff;
-          border-color: #c8dcff;
-          box-shadow: 0 2px 5px rgba(37,99,235,.07);
-        }
-        .create-qr-type-options {
-          display: grid;
-          grid-template-columns: repeat(5, minmax(0, 1fr));
-          gap: 8px;
-          margin-bottom: 20px;
-        }
-        .create-qr-type {
-          min-width: 0;
-          min-height: 39px;
-          padding: 7px 5px;
-          border: 1px solid #e1e7ef;
-          border-radius: 11px;
-          background: #fff;
-          color: #66758b;
-          font: inherit;
-          font-size: 11.5px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: .2s ease;
-        }
-        .create-qr-type.active {
-          color: #2459c7;
-          border-color: #9fc3ff;
-          background: #eff6ff;
-        }
-        .create-qr-field {
-          display: grid;
-          grid-template-columns: 145px minmax(0, 1fr);
-          align-items: center;
-          gap: 14px;
-          margin-bottom: 15px;
-        }
-        .create-qr-field > label {
-          color: #475569;
-          font-size: 13px;
-          font-weight: 700;
-        }
-        .create-qr-field > label span {
-          color: #e11d48;
-        }
-        .create-qr-field .form-control {
-          height: 51px;
-          padding: 0 16px;
-          border-color: #e1e5eb;
-          border-radius: 14px;
-          font-size: 14px;
-        }
-        .create-qr-field .form-control::placeholder {
-          color: #9aa6b8;
-        }
-        .create-qr-privacy {
-          grid-column: 2;
-          display: flex;
-          align-items: flex-start;
-          gap: 6px;
-          margin: -5px 0 4px;
-          color: #8290a7;
-          font-size: 10.5px;
-          line-height: 1.45;
-        }
-        .create-qr-privacy svg {
-          flex: 0 0 14px;
-          color: #2563eb;
-        }
-        .create-qr-submit {
-          width: 100%;
-          min-height: 54px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-top: 8px;
-          border: 0;
-          border-radius: 14px;
-          background: #2862e8;
-          color: #fff;
-          font: inherit;
-          font-size: 15px;
-          font-weight: 800;
-          cursor: pointer;
-          box-shadow: 0 5px 12px rgba(40,98,232,.15);
-          transition: .2s ease;
-        }
-        .create-qr-submit:hover:not(:disabled) {
-          background: #1f55d2;
-          transform: translateY(-1px);
-          box-shadow: 0 8px 18px rgba(40,98,232,.22);
-        }
-        .create-qr-submit:disabled {
-          opacity: .7;
-          cursor: wait;
-        }
-
         @keyframes modalEnter {
           from { opacity: 0; transform: translateY(20px) scale(.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
@@ -4060,88 +3866,115 @@ export default function Dashboard() {
 
       {/* Create QR Modal */}
       {showCreate && (
-        <div className="modal-backdrop create-qr-backdrop" onClick={() => setShowCreate(false)}>
-          <div className="create-modal create-qr-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="create-qr-header">
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowCreate(false)}
+        >
+          <div
+            className="create-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-top">
               <div>
-                <h2>RakshTag — Generate QR</h2>
-                <p>Step 1 of 2 · Add Details</p>
+                <div className="modal-icon">
+                  <QrCode size={22} />
+                </div>
+                <h2>Create New QR Code</h2>
+                <p>Register an item to add it to your safety dashboard.</p>
               </div>
-              <div className="create-qr-shield"><ShieldCheck size={22} /></div>
+
+              <button
+                className="close-modal"
+                onClick={() => setShowCreate(false)}
+              >
+                <X size={17} />
+              </button>
             </div>
 
-            <form className="create-qr-form" onSubmit={handleCreate}>
-              <div className="create-qr-section-title">
-                <span className="create-qr-step">1</span>
-                <h3>Create Safety QR</h3>
-              </div>
-
-              <div className="create-qr-category-tabs" aria-label="Choose QR category">
-                {[
-                  { label: "Family", value: "Child Safety" },
-                  { label: "Belongings", value: "Personal Belongings" },
-                  { label: "Electronics", value: "Electronics" },
-                  { label: "Luggage", value: "Travel & Luggage" },
-                ].map((category) => (
-                  <button
-                    key={category.value}
-                    type="button"
-                    className={`create-qr-tab ${form.category === category.value ? "active" : ""}`}
-                    onClick={() => setForm({ ...form, category: category.value })}
-                    aria-pressed={form.category === category.value}
-                  >
-                    {category.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="create-qr-type-options" aria-label="Choose item type">
-                {["Wristband", "Bag", "Keys", "Electronics", "Other"].map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    className={`create-qr-type ${form.type === type ? "active" : ""}`}
-                    onClick={() => setForm({ ...form, type })}
-                    aria-pressed={form.type === type}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-
-              <div className="create-qr-field">
-                <label htmlFor="create-qr-name">Name <span>*</span></label>
+            <form onSubmit={handleCreate}>
+              <div className="form-group">
+                <label>Item or profile name</label>
                 <input
-                  id="create-qr-name"
                   className="form-control"
-                  placeholder="e.g. Aarav Sharma"
+                  placeholder="e.g. School Backpack"
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, name: e.target.value })
+                  }
                   required
                 />
               </div>
 
-              <div className="create-qr-field">
-                <label htmlFor="create-qr-phone">Phone <span>*</span></label>
+              <div className="form-group">
+                <label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
                 <input
-                  id="create-qr-phone"
                   className="form-control"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder="+91 9876543210"
+                  placeholder="e.g. +91 9876543210"
                   value={form.ownerPhone}
                   onChange={(e) => setForm({ ...form, ownerPhone: e.target.value })}
-                  pattern="\\+?[0-9]{10,15}"
+                  pattern="\+?[0-9]{10,15}"
                   title="Enter 10–15 digits, optionally starting with +"
                   required
                 />
-                <p className="create-qr-privacy"><ShieldCheck size={14} /> Your number is kept private and is not displayed publicly on the QR scan page.</p>
+                <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
+                  This number is required for emergency contact and will not be shown publicly on the QR scan page.
+                </small>
               </div>
 
-              <button type="submit" className="create-qr-submit" disabled={apiBusy}>
-                {apiBusy ? "Generating..." : "Generate QR"}
-              </button>
+              <div className="form-group">
+                <label>Category</label>
+                <select
+                  className="form-control"
+                  value={form.category}
+                  onChange={(e) =>
+                    setForm({ ...form, category: e.target.value })
+                  }
+                >
+                  <option>Personal Belongings</option>
+                  <option>Child Safety</option>
+                  <option>Electronics</option>
+                  <option>Travel & Luggage</option>
+                  <option>Other</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Item type</label>
+                <select
+                  className="form-control"
+                  value={form.type}
+                  onChange={(e) =>
+                    setForm({ ...form, type: e.target.value })
+                  }
+                >
+                  <option>Bag</option>
+                  <option>Wristband</option>
+                  <option>Keys</option>
+                  <option>Electronics</option>
+                  <option>Other</option>
+                </select>
+              </div>
+
+              <div className="modal-note">
+                <ShieldCheck size={15} />
+                A unique QR identity will be generated automatically when you create this tag.
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setShowCreate(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="primary-btn">
+                  <Plus size={15} /> {apiBusy ? "Saving..." : "Register QR"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -4364,21 +4197,7 @@ export default function Dashboard() {
               0%, 100% { opacity: .55; }
               50% { opacity: 1; }
             }
-            @media (max-width: 560px) {
-          .create-qr-form { padding: 21px 18px 22px; }
-          .create-qr-header { padding: 16px 18px; }
-          .create-qr-header h2 { font-size: 16px; }
-          .create-qr-section-title h3 { font-size: 16px; }
-          .create-qr-field { grid-template-columns: 1fr; gap: 7px; margin-bottom: 14px; }
-          .create-qr-field .form-control { height: 48px; }
-          .create-qr-privacy { grid-column: 1; margin-top: -1px; }
-          .create-qr-category-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .create-qr-type-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-          .create-qr-tab { font-size: 12px; }
-          .create-qr-type { font-size: 11px; }
-          .create-qr-submit { min-height: 52px; }
-        }
-      `}</style>
+          `}</style>
           <div
             style={{
               width: "min(270px, 100%)",
