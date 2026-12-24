@@ -3931,7 +3931,12 @@ export default function Dashboard() {
                           <button
                             type="button"
                             className="family-action-btn edit"
-                            onClick={() => setQrPreviewItem({ name: member.name, code: member.qrTag.publicToken, tagId: member.qrTag.tagId || "" })}
+                            onClick={() => loadQrPdf(member.qrTag._id, {
+                              name: member.name,
+                              code: member.qrTag.publicToken,
+                              tagId: member.qrTag.tagId || "",
+                              id: member.qrTag._id,
+                            })}
                           >
                             <QrCode size={14} /> View QR
                           </button>
