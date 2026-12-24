@@ -23,7 +23,7 @@ const tagSchema = new mongoose.Schema(
     // Basic item information
     itemType: {
       type: String,
-      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"],
+      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER","ANIMAL"],
       required: true,
     },
 

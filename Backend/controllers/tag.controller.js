@@ -6,7 +6,14 @@ import Tag from "../model/tag.model.js";
 import Scan from "../model/scan.model.js";
 import { randomInt } from "node:crypto";
 // Allowed item categories
-const ALLOWED_TYPES = ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"];
+const ALLOWED_TYPES = [
+  "CHILD",
+  "BAG",
+  "ELECTRONICS",
+  "KEYS",
+  "ANIMAL",
+  "OTHER",
+];
 
 // Validate and normalize the parent / owner contact number.
 const validateOwnerPhone = (phone) => {
@@ -21,8 +28,6 @@ const validateOwnerPhone = (phone) => {
 
   return sanitizedPhone;
 };
-
-
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -55,9 +60,17 @@ const validateItemDetails = (itemType, details = {}) => {
     BAG: ["brand", "color", "description"],
     ELECTRONICS: ["brand", "model", "color", "serialNumber", "description"],
     KEYS: ["description", "keyType"],
+    ANIMAL: [
+      "animalName",
+      "animalType",
+      "breed",
+      "color",
+      "description",
+      "ownerName",
+      "ownerPhone",
+    ],
     OTHER: ["description"],
   };
-
   const sanitizedDetails = {};
 
   for (const [key, value] of Object.entries(details)) {

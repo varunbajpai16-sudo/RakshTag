@@ -196,18 +196,18 @@ export default function Dashboard() {
     .join("") || "U";
   const [activePage, setActivePage] = useState("Overview");
   const itemTypeToUi = (value) => ({
-    CHILD: "Wristband", BAG: "Bag", ELECTRONICS: "Electronics",
-    KEYS: "Keys", OTHER: "Other",
+    CHILD: "Child / Family", BAG: "Bag / Luggage", ELECTRONICS: "Electronics",
+    KEYS: "Keys", ANIMAL: "Animal", OTHER: "Other",
   }[value] || "Other");
   const itemTypeToCategory = (value) => ({
-    CHILD: "Family Safety", BAG: "Luggage & Bags",
+    CHILD: "Family Safety", BAG: "Luggage & Bags", ANIMAL: "Animal Safety",
     ELECTRONICS: "Electronics", KEYS: "Personal Belongings", OTHER: "Other",
   }[value] || "Other");
   const getTagSafetyGroup = (tag) => {
     const explicit = tag?.itemDetails?.safetyGroup;
     if (explicit === "Family" || explicit === "Animal" || explicit === "Luggage") return explicit;
     if (tag?.itemType === "CHILD" || Boolean(tag?.itemDetails?.familyMemberId)) return "Family";
-    if (tag?.itemDetails?.category === "Animal Safety" || tag?.itemDetails?.category === "Pet Safety") return "Animal";
+    if (tag?.itemType === "ANIMAL" || tag?.itemDetails?.category === "Animal Safety" || tag?.itemDetails?.category === "Pet Safety") return "Animal";
     if (tag?.itemType === "BAG" || tag?.itemDetails?.category === "Travel & Luggage" || tag?.itemDetails?.category === "Luggage & Bags") return "Luggage";
     return "Other";
   };
@@ -328,10 +328,8 @@ export default function Dashboard() {
 
   const [form, setForm] = useState({
     name: "",
-    category: "Personal Belongings",
-    type: "Bag",
+    itemType: "BAG",
     ownerPhone: "",
-    publicToken: "",
   });
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -531,6 +529,7 @@ export default function Dashboard() {
     if (category === "Child Safety" || category === "Family Safety") return "CHILD";
     if (type === "Bag" || category === "Travel & Luggage" || category === "Luggage & Bags") return "BAG";
     if (type === "Keys") return "KEYS";
+    if (type === "Animal" || category === "Animal Safety" || category === "Pet Safety") return "ANIMAL";
     if (type === "Electronics" || category === "Electronics") return "ELECTRONICS";
     return "OTHER";
   };
@@ -623,7 +622,7 @@ export default function Dashboard() {
     try {
       const response = await axiosInstance.post("/tags/create", {
         itemName: form.name.trim(),
-        itemType: mapItemType(form.category, form.type),
+        itemType: form.itemType,
         ownerPhone,
         // The backend validates itemDetails against itemType-specific fields.
         // This form does not collect those fields, so send an empty object.
@@ -645,7 +644,7 @@ export default function Dashboard() {
         }
       }
       setShowCreate(false);
-      setForm({ name: "", ownerPhone: "", category: "Family Safety", type: "Wristband" });
+      setForm({ name: "", itemType: "BAG", ownerPhone: "" });
       setActivePage("My QR Codes");
       notify("QR tag registered successfully.");
     } catch (error) {
@@ -808,15 +807,19 @@ export default function Dashboard() {
       itemName: `${member.name} - Family QR`,
       itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
       ownerPhone,
-      itemDetails: {
-        familyMemberId: member._id,
-        familyMemberName: member.name,
-        relationship: member.relationship,
-        childName: member.relationship === "CHILD" ? member.name : undefined,
-        age: member.age ?? null,
-        guardianPhone: member.phone || "",
-        description: `Family safety QR for ${member.name}`,
-      },
+      itemDetails: member.relationship === "CHILD"
+        ? {
+            familyMemberId: member._id,
+            familyMemberName: member.name,
+            relationship: member.relationship,
+            childName: member.name,
+            ...(member.age !== undefined && member.age !== null && member.age !== ""
+              ? { age: Number(member.age) }
+              : {}),
+            guardianPhone: member.phone || "",
+            description: `Family safety QR for ${member.name}`,
+          }
+        : {},
     });
     const tagData = getResponseData(tagResponse);
     const createdTag = tagData.tag || tagData;
@@ -4388,39 +4391,19 @@ export default function Dashboard() {
               </div>
 
               <div className="form-group">
-                <label>Category</label>
-                <select
-                  className="form-control"
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm({ ...form, category: e.target.value })
-                  }
-                >
-                  <option>Family Safety</option>
-                  <option>Child Safety</option>
-                  <option>Animal Safety</option>
-                  <option>Luggage &amp; Bags</option>
-                  <option>Personal Belongings</option>
-                  <option>Electronics</option>
-                  <option>Travel &amp; Luggage</option>
-                  <option>Other</option>
-                </select>
-              </div>
-
-              <div className="form-group">
                 <label>Item type</label>
                 <select
                   className="form-control"
-                  value={form.type}
-                  onChange={(e) =>
-                    setForm({ ...form, type: e.target.value })
-                  }
+                  value={form.itemType}
+                  onChange={(e) => setForm({ ...form, itemType: e.target.value })}
+                  required
                 >
-                  <option>Bag</option>
-                  <option>Wristband</option>
-                  <option>Keys</option>
-                  <option>Electronics</option>
-                  <option>Other</option>
+                  <option value="CHILD">Child / Family</option>
+                  <option value="BAG">Bag / Luggage</option>
+                  <option value="ELECTRONICS">Electronics</option>
+                  <option value="KEYS">Keys</option>
+                  <option value="ANIMAL">Animal</option>
+                  <option value="OTHER">Other</option>
                 </select>
               </div>
 
