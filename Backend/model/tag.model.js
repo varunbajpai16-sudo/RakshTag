@@ -23,7 +23,7 @@ const tagSchema = new mongoose.Schema(
     // Basic item information
     itemType: {
       type: String,
-      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER","ANIMAL"],
+      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER", "ANIMAL"],
       required: true,
     },
 
@@ -68,6 +68,22 @@ const tagSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+    // Generated QR PDF
+    qrPdf: {
+      type: Buffer,
+      default: null,
+      select: false,
+    },
+
+    qrPdfContentType: {
+      type: String,
+      default: "application/pdf",
+    },
+
+    qrPdfGeneratedAt: {
+      type: Date,
+      default: null,
     },
 
     lastScannedAt: {

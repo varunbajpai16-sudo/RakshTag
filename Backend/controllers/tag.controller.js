@@ -1,11 +1,12 @@
+
 import asyncHandler from "express-async-handler";
 import crypto from "crypto";
-import QRCode from "qrcode";
 import { getIO } from "../config/socket.js";
 import Tag from "../model/tag.model.js";
 import Scan from "../model/scan.model.js";
 import { randomInt } from "node:crypto";
 import { generateTagPdf } from "../utility/generateTagPdf.js";
+
 // Allowed item categories
 const ALLOWED_TYPES = [
   "CHILD",
@@ -16,7 +17,7 @@ const ALLOWED_TYPES = [
   "OTHER",
 ];
 
-// Validate and normalize the parent / owner contact number.
+// Validate owner phone number
 const validateOwnerPhone = (phone) => {
   const sanitizedPhone = typeof phone === "string" ? phone.trim() : "";
 
@@ -41,7 +42,8 @@ export const generateTagId = () => {
 
   return `RAK-${id.slice(0, 4)}-${id.slice(4)}`;
 };
-// Validate and sanitize category-specific details
+
+// Validate category-specific details
 const validateItemDetails = (itemType, details = {}) => {
   if (!details || typeof details !== "object" || Array.isArray(details)) {
     throw new Error("Item details must be a valid object");
@@ -72,6 +74,7 @@ const validateItemDetails = (itemType, details = {}) => {
     ],
     OTHER: ["description"],
   };
+
   const sanitizedDetails = {};
 
   for (const [key, value] of Object.entries(details)) {
@@ -91,7 +94,8 @@ const validateItemDetails = (itemType, details = {}) => {
       throw new Error(`${key} cannot exceed 500 characters`);
     }
 
-    sanitizedDetails[key] = typeof value === "string" ? value.trim() : value;
+    sanitizedDetails[key] =
+      typeof value === "string" ? value.trim() : value;
   }
 
   if (
@@ -105,26 +109,6 @@ const validateItemDetails = (itemType, details = {}) => {
   }
 
   return sanitizedDetails;
-};
-
-// Generate QR code
-const generateQR = async (publicToken) => {
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
-
-  if (!frontendUrl) {
-    throw new Error("FRONTEND_URL is not configured");
-  }
-
-  const scanUrl = `${frontendUrl}/scan/${publicToken}`;
-
-  const qrCode = await QRCode.toDataURL(scanUrl, {
-    errorCorrectionLevel: "H",
-    type: "image/png",
-    width: 400,
-    margin: 2,
-  });
-
-  return { qrCode, scanUrl };
 };
 
 // ========================================
@@ -147,13 +131,27 @@ export const createTag = asyncHandler(async (req, res) => {
   const sanitizedPhone = validateOwnerPhone(ownerPhone);
   const sanitizedDetails = validateItemDetails(itemType, itemDetails);
 
-  // Generate cryptographically secure token
+  // Generate secure public token
   const publicToken = crypto.randomBytes(32).toString("hex");
 
-  // Generate QR before saving
-  const { qrCode, scanUrl } = await generateQR(publicToken);
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
+
+  if (!frontendUrl) {
+    res.status(500);
+    throw new Error("FRONTEND_URL is not configured");
+  }
+
+  const scanUrl = `${frontendUrl}/scan/${publicToken}`;
   const tagid = generateTagId();
-  // Create database record
+
+  // Generate printable PDF directly.
+  // No separate PNG QR code is generated.
+  const pdf = await generateTagPdf({
+    scanUrl,
+    itemName: itemName.trim(),
+  });
+
+  // Save PDF Buffer in MongoDB
   const tag = await Tag.create({
     userId: req.user._id,
     itemType,
@@ -162,15 +160,24 @@ export const createTag = asyncHandler(async (req, res) => {
     itemDetails: sanitizedDetails,
     publicToken,
     tagId: tagid,
+
+    qrPdf: pdf,
+    qrPdfContentType: "application/pdf",
+    qrPdfGeneratedAt: new Date(),
   });
+
+  // Do not include PDF Buffer twice in the response
+  const tagResponse = tag.toObject();
+  delete tagResponse.qrPdf;
 
   res.status(201).json({
     success: true,
     message: "RakshTag created successfully",
     data: {
-      tag,
-      qrCode,
+      tag: tagResponse,
       scanUrl,
+      pdf: pdf.toString("base64"),
+      pdfContentType: "application/pdf",
     },
   });
 });
@@ -199,21 +206,32 @@ export const getTagById = asyncHandler(async (req, res) => {
   const tag = await Tag.findOne({
     _id: req.params.id,
     userId: req.user._id,
-  });
+  }).select("+qrPdf");
 
   if (!tag) {
     res.status(404);
     throw new Error("Tag not found");
   }
 
-  const { qrCode, scanUrl } = await generateQR(tag.publicToken);
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
+
+  const scanUrl = frontendUrl
+    ? `${frontendUrl}/scan/${tag.publicToken}`
+    : null;
+
+  const tagResponse = tag.toObject();
+  delete tagResponse.qrPdf;
 
   res.status(200).json({
     success: true,
     data: {
-      tag,
-      qrCode,
+      tag: tagResponse,
       scanUrl,
+      pdf: tag.qrPdf
+        ? tag.qrPdf.toString("base64")
+        : null,
+      pdfContentType: tag.qrPdfContentType || "application/pdf",
+      pdfGeneratedAt: tag.qrPdfGeneratedAt,
     },
   });
 });
@@ -249,7 +267,7 @@ export const updateTag = asyncHandler(async (req, res) => {
     tag.itemName = itemName.trim();
   }
 
-  // Update parent / owner contact number
+  // Update owner phone
   if (ownerPhone !== undefined) {
     tag.ownerPhone = validateOwnerPhone(ownerPhone);
   }
@@ -269,7 +287,10 @@ export const updateTag = asyncHandler(async (req, res) => {
     const detailsToValidate =
       itemDetails !== undefined ? itemDetails : tag.itemDetails;
 
-    tag.itemDetails = validateItemDetails(tag.itemType, detailsToValidate);
+    tag.itemDetails = validateItemDetails(
+      tag.itemType,
+      detailsToValidate
+    );
   }
 
   // Update tag status
@@ -321,10 +342,13 @@ export const deleteTag = asyncHandler(async (req, res) => {
 // ========================================
 
 export const scanTag = asyncHandler(async (req, res) => {
-  const publicToken = req.params.publicToken?.trim().replace(/\.+$/, "");
+  const publicToken = req.params.publicToken
+    ?.trim()
+    .replace(/\.+$/, "");
+
   const { location } = req.body || {};
 
-  // 1. Find registered tag
+  // Find registered tag
   const tag = await Tag.findOne({ publicToken });
 
   if (!tag) {
@@ -332,7 +356,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     throw new Error("Invalid or unregistered RakshTag");
   }
 
-  // 2. Check tag status
+  // Check tag status
   if (tag.status === "INACTIVE") {
     return res.status(200).json({
       success: true,
@@ -341,7 +365,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     });
   }
 
-  // 3. Validate scanner location
+  // Validate scanner location
   let safeLocation = null;
 
   if (location !== undefined && location !== null) {
@@ -359,7 +383,8 @@ export const scanTag = asyncHandler(async (req, res) => {
       latitude <= 90 &&
       longitude >= -180 &&
       longitude <= 180 &&
-      (accuracy === undefined || (Number.isFinite(accuracy) && accuracy >= 0));
+      (accuracy === undefined ||
+        (Number.isFinite(accuracy) && accuracy >= 0));
 
     if (!valid) {
       res.status(400);
@@ -373,7 +398,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     };
   }
 
-  // 4. Create a separate scan history record
+  // Create scan history
   const scan = await Scan.create({
     tag: tag._id,
     location: safeLocation,
@@ -383,14 +408,14 @@ export const scanTag = asyncHandler(async (req, res) => {
     },
   });
 
-  // 5. Update tag scan statistics
+  // Update scan statistics
   const updatedTag = await Tag.findByIdAndUpdate(
     tag._id,
     {
       $inc: { totalScans: 1 },
       $set: { lastScannedAt: scan.scannedAt },
     },
-    { new: true },
+    { new: true }
   );
 
   if (!updatedTag) {
@@ -398,12 +423,10 @@ export const scanTag = asyncHandler(async (req, res) => {
     throw new Error("Tag not found");
   }
 
-  // 6. Notify tag owner (only once)
+  // Notify tag owner
   try {
     const ownerId = updatedTag.userId.toString();
     const ownerRoom = `user:${ownerId}`;
-
-    const connectedSockets = getIO().sockets.adapter.rooms.get(ownerRoom);
 
     getIO().to(ownerRoom).emit("qr-scanned", {
       title: "RAKSHTAG Alert",
@@ -417,12 +440,11 @@ export const scanTag = asyncHandler(async (req, res) => {
     console.error("Socket notification failed:", error);
   }
 
-  // 7. Return safe public information
+  // Return safe public information
   return res.status(200).json({
     success: true,
     active: true,
     message: "RakshTag scanned successfully",
-
     data: {
       itemType: updatedTag.itemType,
       itemName: updatedTag.itemName,
@@ -435,6 +457,10 @@ export const scanTag = asyncHandler(async (req, res) => {
     },
   });
 });
+
+// ========================================
+// 7. GET ALL USER SCANS
+// ========================================
 
 export const getTagScans = asyncHandler(async (req, res) => {
   const userTags = await Tag.find({
@@ -454,47 +480,4 @@ export const getTagScans = asyncHandler(async (req, res) => {
     message: "All scans retrieved successfully",
     data: scans,
   });
-});
-
-// ========================================
-// 8. DOWNLOAD PRINTABLE RAKSHTAG PDF
-// ========================================
-
-export const downloadTagPdf = asyncHandler(async (req, res) => {
-  const tag = await Tag.findOne({
-    _id: req.params.id,
-    userId: req.user._id,
-  });
-
-  if (!tag) {
-    return res.status(404).json({
-      success: false,
-      message: "Tag not found",
-    });
-  }
-
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
-
-  if (!frontendUrl) {
-    return res.status(500).json({
-      success: false,
-      message: "FRONTEND_URL is not configured",
-    });
-  }
-
-  const scanUrl = `${frontendUrl}/scan/${tag.publicToken}`;
-
-  const pdf = await generateTagPdf({
-    scanUrl,
-    itemName: tag.itemName,
-  });
-
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename="RakshTag-${tag.tagId}.pdf"`
-  );
-  res.setHeader("Content-Length", pdf.length);
-
-  return res.status(200).send(pdf);
 });

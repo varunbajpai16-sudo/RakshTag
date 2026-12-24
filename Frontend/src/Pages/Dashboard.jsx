@@ -607,8 +607,9 @@ export default function Dashboard() {
     return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
   };
 
-  // Fetch the server-generated QR PDF and use it as the preview source.
-  const loadQrPdf = async (tagId, item) => {
+  // Fetch the PDF already generated during tag creation and stored in MongoDB.
+  // The getTagById endpoint returns the saved PDF as Base64 in data.pdf.
+  const loadQrPdf = async (tagId, item, savedPdf = null) => {
     if (!tagId) {
       notify("The QR was created, but the server did not return its tag ID.");
       return;
@@ -616,17 +617,36 @@ export default function Dashboard() {
 
     setQrPdfLoading(true);
     setQrPreviewItem({ ...item, pdfUrl: null });
+
     try {
-      const response = await axiosInstance.get(`/tags/${tagId}/download-pdf`, {
-        responseType: "blob",
+      let pdfBase64 = savedPdf;
+
+      if (!pdfBase64) {
+        const response = await axiosInstance.get(`/tags/${tagId}`);
+        const responseData = getResponseData(response);
+        pdfBase64 = responseData.pdf || responseData.data?.pdf || null;
+      }
+
+      if (!pdfBase64) {
+        throw new Error("Saved QR PDF was not found for this tag.");
+      }
+
+      // Convert the Base64 PDF returned by the API into a browser Blob URL.
+      const byteCharacters = window.atob(pdfBase64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i += 1) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const pdfBlob = new Blob([new Uint8Array(byteNumbers)], {
+        type: "application/pdf",
       });
-      const pdfBlob = new Blob([response.data], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(pdfBlob);
+
       setQrPreviewItem((current) =>
         current ? { ...current, pdfUrl } : current
       );
     } catch (error) {
-      notify(`Could not generate the QR PDF: ${getErrorMessage(error)}`);
+      notify(`Could not load the saved QR PDF: ${getErrorMessage(error)}`);
     } finally {
       setQrPdfLoading(false);
     }
@@ -663,7 +683,7 @@ export default function Dashboard() {
           code: createdTag.publicToken,
           tagId: createdTag.tagId || "",
           id: createdTag._id,
-        });
+        }, data.pdf || null);
       } else {
         const refreshed = await axiosInstance.get("/tags/my-tags");
         const result = getResponseData(refreshed);
@@ -873,7 +893,7 @@ export default function Dashboard() {
       code: createdTag.publicToken,
       tagId: createdTag.tagId || "",
       id: createdTag._id,
-    });
+    }, tagData.pdf || null);
     return createdTag;
   };
 
