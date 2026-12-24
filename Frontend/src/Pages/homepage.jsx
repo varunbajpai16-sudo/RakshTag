@@ -408,6 +408,27 @@ export default function HomePage() {
               ✦
             </div>
           </div>
+
+          <div className="hero-note note-top" aria-hidden="true">
+            <span>&ldquo;Find lost loved ones anywhere, instantly&rdquo;</span>
+            <svg className="hero-note-underline" viewBox="0 0 120 12" fill="none">
+              <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          <div className="hero-note note-mid" aria-hidden="true">
+            <span>&ldquo;Safety for Your Loved Ones, Anywhere, Anytime&rdquo;</span>
+            <svg className="hero-note-underline" viewBox="0 0 120 12" fill="none">
+              <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          <div className="hero-note note-bottom" aria-hidden="true">
+            <span>&ldquo;If lost, anyone can scan QR to send instant GPS to family&rdquo;</span>
+            <svg className="hero-note-underline" viewBox="0 0 120 12" fill="none">
+              <path d="M4 9C36 2 84 2 116 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </div>
         </section>
 
         <section className="trust-strip" id="how-it-works">
