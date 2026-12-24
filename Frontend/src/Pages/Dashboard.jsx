@@ -228,7 +228,8 @@ export default function Dashboard() {
       safetyGroup,
       category: categoryLabel,
       type: itemTypeToUi(tag.itemType),
-      code: tag.publicToken,
+      code: tag.publicToken, // Keep publicToken for the actual QR URL.
+      tagId: tag.tagId || "",
       status: tag.status === "ACTIVE" ? "Active" : tag.status === "INACTIVE" ? "Inactive" : "Lost",
       scans: tag.totalScans || 0,
       date: tag.createdAt ? new Date(tag.createdAt).toLocaleDateString() : "—",
@@ -276,6 +277,7 @@ export default function Dashboard() {
       relation: relationshipLabel(member.relationship),
       qrTag: linkedTag || null,
       code: linkedTag?.publicToken ? `QR active · ${shortQrId(linkedTag.publicToken)}` : "QR not generated",
+      tagId: linkedTag?.tagId || "",
       status: member.isActive ? "Protected" : "Inactive",
       color: "purple",
     };
@@ -631,7 +633,7 @@ export default function Dashboard() {
       const createdTag = data.tag || data;
       if (createdTag?._id && createdTag?.publicToken) {
         dispatch({ type: "tags/addTag", payload: createdTag });
-        setQrPreviewItem({ name: createdTag.itemName || form.name.trim(), code: createdTag.publicToken });
+        setQrPreviewItem({ name: createdTag.itemName || form.name.trim(), code: createdTag.publicToken, tagId: createdTag.tagId || "" });
       } else {
         const refreshed = await axiosInstance.get("/tags/my-tags");
         const result = getResponseData(refreshed);
@@ -639,7 +641,7 @@ export default function Dashboard() {
         dispatch({ type: "tags/setTags", payload: refreshedTags });
         const matchingTag = refreshedTags.find((tag) => tag.itemName === form.name.trim());
         if (matchingTag?.publicToken) {
-          setQrPreviewItem({ name: matchingTag.itemName || form.name.trim(), code: matchingTag.publicToken });
+          setQrPreviewItem({ name: matchingTag.itemName || form.name.trim(), code: matchingTag.publicToken, tagId: matchingTag.tagId || "" });
         }
       }
       setShowCreate(false);
@@ -793,7 +795,7 @@ export default function Dashboard() {
       String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
     );
     if (existingTag?.publicToken) {
-      setQrPreviewItem({ name: member.name, code: existingTag.publicToken });
+      setQrPreviewItem({ name: member.name, code: existingTag.publicToken, tagId: existingTag.tagId || "" });
       return existingTag;
     }
 
@@ -822,7 +824,7 @@ export default function Dashboard() {
       throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
     }
     dispatch({ type: "tags/addTag", payload: createdTag });
-    setQrPreviewItem({ name: member.name, code: createdTag.publicToken });
+    setQrPreviewItem({ name: member.name, code: createdTag.publicToken, tagId: createdTag.tagId || "" });
     return createdTag;
   };
 
@@ -909,7 +911,8 @@ export default function Dashboard() {
     const tableItems = baseCategoryItems.filter((item) => {
       const matchesSearch =
         item.name.toLowerCase().includes(search.toLowerCase()) ||
-        item.code.toLowerCase().includes(search.toLowerCase());
+        item.code.toLowerCase().includes(search.toLowerCase()) ||
+        String(item.tagId || "").toLowerCase().includes(search.toLowerCase());
       const matchesFilter = filter === "All" || item.status === filter;
       const matchesCategory =
         activeCategory === "All" || item.safetyGroup === activeCategory;
@@ -979,7 +982,7 @@ export default function Dashboard() {
           <thead>
             <tr>
               <th>ITEM / PROFILE</th>
-              <th>QR CODE ID</th>
+              <th>OFFLINE TAG ID</th>
               <th>SCANS</th>
               <th>STATUS</th>
             </tr>
@@ -1017,7 +1020,9 @@ export default function Dashboard() {
                   </td>
 
                   <td>
-                    <span className="code-text" title={item.code}>{shortQrId(item.code)}</span>
+                    <span className="code-text" title={item.tagId || "Offline Tag ID not assigned"}>
+                      {item.tagId || "Pending"}
+                    </span>
                   </td>
 
                   <td>
@@ -2409,11 +2414,22 @@ export default function Dashboard() {
           color: #263653;
         }
 
-        .qr-preview-card span {
+        .qr-preview-card .offline-tag-id {
           display: block;
-          margin-top: 5px;
+          margin-top: 10px;
+          color: #152443;
+          font-size: 15px;
+          font-weight: 800;
+          letter-spacing: .06em;
+          overflow-wrap: anywhere;
+        }
+
+        .qr-preview-card small {
+          display: block;
+          margin-top: 6px;
           color: #8995a9;
-          font-size: 12px;
+          font-size: 11px;
+          line-height: 1.5;
         }
 
         .qr-preview-actions {
@@ -3847,7 +3863,7 @@ export default function Dashboard() {
                           <button
                             type="button"
                             className="family-action-btn edit"
-                            onClick={() => setQrPreviewItem({ name: member.name, code: member.qrTag.publicToken })}
+                            onClick={() => setQrPreviewItem({ name: member.name, code: member.qrTag.publicToken, tagId: member.qrTag.tagId || "" })}
                           >
                             <QrCode size={14} /> View QR
                           </button>
@@ -4456,8 +4472,10 @@ export default function Dashboard() {
             <div className="item-modal-code">
               <QrCode size={25} />
               <div>
-                <strong title={selectedItem.code}>{shortQrId(selectedItem.code)}</strong>
-                <span>{selectedItem.category}</span>
+                <strong title={selectedItem.tagId || "Offline Tag ID not assigned"}>
+                  {selectedItem.tagId || "Offline Tag ID pending"}
+                </strong>
+                <span>Offline emergency ID · {selectedItem.category}</span>
               </div>
             </div>
 
@@ -4556,7 +4574,10 @@ export default function Dashboard() {
                 alt={`QR code for ${qrPreviewItem.name}`}
               />
               <strong>{qrPreviewItem.name}</strong>
-              <span title={qrPreviewItem.code}>{shortQrId(qrPreviewItem.code)}</span>
+              <span className="offline-tag-id">
+                OFFLINE EMERGENCY ID: {qrPreviewItem.tagId || "PENDING — update tag to receive ID"}
+              </span>
+              <small>Keep this ID visible so someone can call your emergency helpline without internet.</small>
             </div>
 
             <div className="qr-preview-actions">

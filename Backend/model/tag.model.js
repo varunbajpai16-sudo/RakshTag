@@ -2,6 +2,16 @@ import mongoose from "mongoose";
 
 const tagSchema = new mongoose.Schema(
   {
+    // Short offline emergency ID
+    tagId: {
+      type: String,
+      required: true,
+      unique: true,
+      immutable: true,
+      index: true,
+      uppercase: true,
+      trim: true,
+    },
     // Tag owner
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -67,7 +77,7 @@ const tagSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Index for user's tags

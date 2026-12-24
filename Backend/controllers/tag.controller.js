@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { getIO } from "../config/socket.js";
 import Tag from "../model/tag.model.js";
 import Scan from "../model/scan.model.js";
+import { randomInt } from "node:crypto";
 // Allowed item categories
 const ALLOWED_TYPES = ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"];
 
@@ -21,6 +22,19 @@ const validateOwnerPhone = (phone) => {
   return sanitizedPhone;
 };
 
+
+
+const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+export const generateTagId = () => {
+  let id = "";
+
+  for (let i = 0; i < 8; i++) {
+    id += ALPHABET[randomInt(ALPHABET.length)];
+  }
+
+  return `RAK-${id.slice(0, 4)}-${id.slice(4)}`;
+};
 // Validate and sanitize category-specific details
 const validateItemDetails = (itemType, details = {}) => {
   if (!details || typeof details !== "object" || Array.isArray(details)) {
@@ -28,16 +42,16 @@ const validateItemDetails = (itemType, details = {}) => {
   }
 
   const allowedFields = {
-   CHILD: [
-  "childName",
-  "age",
-  "guardianName",
-  "guardianPhone",
-  "description",
-  "familyMemberId",
-  "familyMemberName",
-  "relationship",
-],
+    CHILD: [
+      "childName",
+      "age",
+      "guardianName",
+      "guardianPhone",
+      "description",
+      "familyMemberId",
+      "familyMemberName",
+      "relationship",
+    ],
     BAG: ["brand", "color", "description"],
     ELECTRONICS: ["brand", "model", "color", "serialNumber", "description"],
     KEYS: ["description", "keyType"],
@@ -104,12 +118,7 @@ const generateQR = async (publicToken) => {
 // ========================================
 
 export const createTag = asyncHandler(async (req, res) => {
-  const {
-    itemType,
-    itemName,
-    ownerPhone,
-    itemDetails = {},
-  } = req.body;
+  const { itemType, itemName, ownerPhone, itemDetails = {} } = req.body;
 
   if (!itemType || typeof itemName !== "string" || !itemName.trim()) {
     res.status(400);
@@ -129,7 +138,7 @@ export const createTag = asyncHandler(async (req, res) => {
 
   // Generate QR before saving
   const { qrCode, scanUrl } = await generateQR(publicToken);
-
+  const tagid = generateTagId();
   // Create database record
   const tag = await Tag.create({
     userId: req.user._id,
@@ -138,6 +147,7 @@ export const createTag = asyncHandler(async (req, res) => {
     ownerPhone: sanitizedPhone,
     itemDetails: sanitizedDetails,
     publicToken,
+    tagId: tagid,
   });
 
   res.status(201).json({
@@ -412,7 +422,6 @@ export const scanTag = asyncHandler(async (req, res) => {
   });
 });
 
-
 export const getTagScans = asyncHandler(async (req, res) => {
   const userTags = await Tag.find({
     userId: req.user._id,
@@ -420,15 +429,11 @@ export const getTagScans = asyncHandler(async (req, res) => {
 
   const tagIds = userTags.map((tag) => tag._id);
 
-
-
   const scans = await Scan.find({
     tag: { $in: tagIds },
   })
     .populate("tag")
     .sort({ createdAt: -1 });
-
-
 
   return res.status(200).json({
     success: true,
@@ -436,4 +441,3 @@ export const getTagScans = asyncHandler(async (req, res) => {
     data: scans,
   });
 });
-
