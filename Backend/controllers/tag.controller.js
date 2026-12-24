@@ -5,6 +5,7 @@ import { getIO } from "../config/socket.js";
 import Tag from "../model/tag.model.js";
 import Scan from "../model/scan.model.js";
 import { randomInt } from "node:crypto";
+import { generateTagPdf } from "../utility/generateTagPdf.js";
 // Allowed item categories
 const ALLOWED_TYPES = [
   "CHILD",
@@ -453,4 +454,52 @@ export const getTagScans = asyncHandler(async (req, res) => {
     message: "All scans retrieved successfully",
     data: scans,
   });
+});
+
+// ========================================
+// 8. DOWNLOAD PRINTABLE RAKSHTAG PDF
+// ========================================
+
+export const downloadTagPdf = asyncHandler(async (req, res) => {
+  // Find tag belonging to logged-in user
+  console.log("Requested Tag ID:", req.params.id);
+  console.log("Logged-in User ID:", req.user._id);
+  const tag = await Tag.findOne({
+    _id: req.params.id,
+    userId: req.user._id,
+  });
+
+  console.log("Tag Found:", !!tag);
+
+  if (tag) {
+    console.log("Tag Owner ID:", tag.userId.toString());
+  }
+
+  // Reuse the existing public token
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
+
+  if (!frontendUrl) {
+    res.status(500);
+    throw new Error("FRONTEND_URL is not configured");
+  }
+
+  const scanUrl = `${frontendUrl}/scan/${tag.publicToken}`;
+
+  // Generate printable PDF
+  const pdf = await generateTagPdf({
+    scanUrl,
+    itemName: tag.itemName,
+  });
+
+  // Send PDF as download
+  res.setHeader("Content-Type", "application/pdf");
+
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="RakshTag-${tag.tagId}.pdf"`,
+  );
+
+  res.setHeader("Content-Length", pdf.length);
+
+  return res.status(200).send(pdf);
 });

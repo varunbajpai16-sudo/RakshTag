@@ -8,7 +8,8 @@ import {
   updateTag,
   deleteTag,
   scanTag,
-  getTagScans
+  getTagScans,
+  downloadTagPdf
 } from "../controllers/tag.controller.js";
 
 import { verifyJWT } from "../middleware/jwt.middleware.js";
@@ -27,8 +28,10 @@ router.get("/my-tags", verifyJWT, getMyTags);
 router.get("/get-scans", verifyJWT, getTagScans);
 
 // Dynamic routes
+router.get("/:id/download-pdf", verifyJWT, downloadTagPdf);
 router.get("/:id", verifyJWT, getTagById);
 router.put("/:id", verifyJWT, updateTag);
 router.delete("/:id", verifyJWT, deleteTag);
+
 
 export default router;

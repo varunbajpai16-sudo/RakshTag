@@ -317,6 +317,7 @@ export default function Dashboard() {
   const seenScanEvents = useRef(new Map());
   const [selectedItem, setSelectedItem] = useState(null);
   const [qrPreviewItem, setQrPreviewItem] = useState(null);
+  const [qrPdfLoading, setQrPdfLoading] = useState(false);
   const [toast, setToast] = useState("");
   const [bandCart, setBandCart] = useState([]);
   const [showBandOrder, setShowBandOrder] = useState(false);
@@ -606,6 +607,31 @@ export default function Dashboard() {
     return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
   };
 
+  // Fetch the server-generated QR PDF and use it as the preview source.
+  const loadQrPdf = async (tagId, item) => {
+    if (!tagId) {
+      notify("The QR was created, but the server did not return its tag ID.");
+      return;
+    }
+
+    setQrPdfLoading(true);
+    setQrPreviewItem({ ...item, pdfUrl: null });
+    try {
+      const response = await axiosInstance.get(`/tags/${tagId}/download-pdf`, {
+        responseType: "blob",
+      });
+      const pdfBlob = new Blob([response.data], { type: "application/pdf" });
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      setQrPreviewItem((current) =>
+        current ? { ...current, pdfUrl } : current
+      );
+    } catch (error) {
+      notify(`Could not generate the QR PDF: ${getErrorMessage(error)}`);
+    } finally {
+      setQrPdfLoading(false);
+    }
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
@@ -632,7 +658,12 @@ export default function Dashboard() {
       const createdTag = data.tag || data;
       if (createdTag?._id && createdTag?.publicToken) {
         dispatch({ type: "tags/addTag", payload: createdTag });
-        setQrPreviewItem({ name: createdTag.itemName || form.name.trim(), code: createdTag.publicToken, tagId: createdTag.tagId || "" });
+        await loadQrPdf(createdTag._id, {
+          name: createdTag.itemName || form.name.trim(),
+          code: createdTag.publicToken,
+          tagId: createdTag.tagId || "",
+          id: createdTag._id,
+        });
       } else {
         const refreshed = await axiosInstance.get("/tags/my-tags");
         const result = getResponseData(refreshed);
@@ -640,7 +671,12 @@ export default function Dashboard() {
         dispatch({ type: "tags/setTags", payload: refreshedTags });
         const matchingTag = refreshedTags.find((tag) => tag.itemName === form.name.trim());
         if (matchingTag?.publicToken) {
-          setQrPreviewItem({ name: matchingTag.itemName || form.name.trim(), code: matchingTag.publicToken, tagId: matchingTag.tagId || "" });
+          await loadQrPdf(matchingTag._id, {
+            name: matchingTag.itemName || form.name.trim(),
+            code: matchingTag.publicToken,
+            tagId: matchingTag.tagId || "",
+            id: matchingTag._id,
+          });
         }
       }
       setShowCreate(false);
@@ -794,7 +830,12 @@ export default function Dashboard() {
       String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
     );
     if (existingTag?.publicToken) {
-      setQrPreviewItem({ name: member.name, code: existingTag.publicToken, tagId: existingTag.tagId || "" });
+      await loadQrPdf(existingTag._id, {
+        name: member.name,
+        code: existingTag.publicToken,
+        tagId: existingTag.tagId || "",
+        id: existingTag._id,
+      });
       return existingTag;
     }
 
@@ -827,7 +868,12 @@ export default function Dashboard() {
       throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
     }
     dispatch({ type: "tags/addTag", payload: createdTag });
-    setQrPreviewItem({ name: member.name, code: createdTag.publicToken, tagId: createdTag.tagId || "" });
+    await loadQrPdf(createdTag._id, {
+      name: member.name,
+      code: createdTag.publicToken,
+      tagId: createdTag.tagId || "",
+      id: createdTag._id,
+    });
     return createdTag;
   };
 
@@ -2409,6 +2455,25 @@ export default function Dashboard() {
           margin: 0 auto 14px;
           background: #fff;
           border-radius: 10px;
+        }
+
+        .qr-preview-pdf {
+          display: block;
+          width: 100%;
+          height: 340px;
+          border: 0;
+          border-radius: 10px;
+          background: #fff;
+          margin: 0 auto 14px;
+        }
+
+        .qr-pdf-loading {
+          min-height: 240px;
+          display: grid;
+          place-items: center;
+          color: #079be8;
+          font-size: 13px;
+          font-weight: 700;
         }
 
         .qr-preview-card strong {
@@ -4478,7 +4543,7 @@ export default function Dashboard() {
             <button
               className="modal-option"
               onClick={() => {
-                setQrPreviewItem(selectedItem);
+                loadQrPdf(selectedItem.id, selectedItem);
                 setSelectedItem(null);
               }}
             >
@@ -4488,7 +4553,7 @@ export default function Dashboard() {
             <button
               className="modal-option"
               onClick={() => {
-                setQrPreviewItem(selectedItem);
+                loadQrPdf(selectedItem.id, selectedItem);
                 setSelectedItem(null);
               }}
             >
@@ -4551,11 +4616,17 @@ export default function Dashboard() {
             </div>
 
             <div className="qr-preview-card">
-              <img
-                className="qr-preview-image"
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&format=png&data=${encodeURIComponent(`${window.location.origin}/scan/${qrPreviewItem.code}`)}`}
-                alt={`QR code for ${qrPreviewItem.name}`}
-              />
+              {qrPdfLoading && !qrPreviewItem.pdfUrl ? (
+                <div className="qr-pdf-loading">Generating your QR code…</div>
+              ) : qrPreviewItem.pdfUrl ? (
+                <iframe
+                  className="qr-preview-pdf"
+                  src={qrPreviewItem.pdfUrl}
+                  title={`Generated QR PDF for ${qrPreviewItem.name}`}
+                />
+              ) : (
+                <div className="qr-pdf-loading">QR PDF is not available.</div>
+              )}
               <strong>{qrPreviewItem.name}</strong>
               <span className="offline-tag-id">
                 OFFLINE EMERGENCY ID: {qrPreviewItem.tagId || "PENDING — update tag to receive ID"}
@@ -4564,16 +4635,16 @@ export default function Dashboard() {
             </div>
 
             <div className="qr-preview-actions">
-              <a
-                className="primary-btn"
-                href={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&format=png&data=${encodeURIComponent(`${window.location.origin}/scan/${qrPreviewItem.code}`)}`}
-                download={`${qrPreviewItem.code}.png`}
-                target="_blank"
-                rel="noreferrer"
-                style={{ textDecoration: "none" }}
-              >
-                <Download size={15} /> Download QR
-              </a>
+              {qrPreviewItem.pdfUrl && (
+                <a
+                  className="primary-btn"
+                  href={qrPreviewItem.pdfUrl}
+                  download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
+                  style={{ textDecoration: "none" }}
+                >
+                  <Download size={15} /> Download QR PDF
+                </a>
+              )}
               <button
                 className="secondary-btn"
                 onClick={() => setQrPreviewItem(null)}
