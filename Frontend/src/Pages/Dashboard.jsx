@@ -45,12 +45,16 @@ import {
   Shield,
   Heart,
   ScanLine,
+  PawPrint,
+  Luggage,
 } from "lucide-react";
 
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "My QR Codes", icon: QrCode },
   { label: "Family Safety", icon: Users },
+  { label: "Animal Safety", icon: PawPrint },
+  { label: "Luggage Safety", icon: Luggage },
   { label: "Scan Activity", icon: Activity },
   { label: "Location Map", icon: MapPin },
   { label: "Order a Band", icon: ShoppingBag },
@@ -196,23 +200,54 @@ export default function Dashboard() {
     KEYS: "Keys", OTHER: "Other",
   }[value] || "Other");
   const itemTypeToCategory = (value) => ({
-    CHILD: "Child Safety", BAG: "Personal Belongings",
+    CHILD: "Family Safety", BAG: "Luggage & Bags",
     ELECTRONICS: "Electronics", KEYS: "Personal Belongings", OTHER: "Other",
   }[value] || "Other");
-  const items = backendTags.map((tag) => ({
-    ...tag,
-    id: tag._id,
-    name: tag.itemName,
-    category: itemTypeToCategory(tag.itemType),
-    type: itemTypeToUi(tag.itemType),
-    code: tag.publicToken,
-    status: tag.status === "ACTIVE" ? "Active" : tag.status === "INACTIVE" ? "Inactive" : "Lost",
-    scans: tag.totalScans || 0,
-    date: tag.createdAt ? new Date(tag.createdAt).toLocaleDateString() : "—",
-    contactNumber: tag.itemDetails?.contactNumber || "",
-    icon: tag.itemType === "CHILD" ? Watch : tag.itemType === "BAG" ? Backpack : tag.itemType === "KEYS" ? KeyRound : tag.itemType === "ELECTRONICS" ? Smartphone : Package,
-    color: "blue",
-  }));
+  const getTagSafetyGroup = (tag) => {
+    const explicit = tag?.itemDetails?.safetyGroup;
+    if (explicit === "Family" || explicit === "Animal" || explicit === "Luggage") return explicit;
+    if (tag?.itemType === "CHILD" || Boolean(tag?.itemDetails?.familyMemberId)) return "Family";
+    if (tag?.itemDetails?.category === "Animal Safety" || tag?.itemDetails?.category === "Pet Safety") return "Animal";
+    if (tag?.itemType === "BAG" || tag?.itemDetails?.category === "Travel & Luggage" || tag?.itemDetails?.category === "Luggage & Bags") return "Luggage";
+    return "Other";
+  };
+  const items = backendTags.map((tag) => {
+    const safetyGroup = getTagSafetyGroup(tag);
+    const categoryLabel =
+      safetyGroup === "Animal"
+        ? "Animal Safety"
+        : safetyGroup === "Luggage"
+        ? "Luggage & Bags"
+        : safetyGroup === "Family"
+        ? "Family Safety"
+        : itemTypeToCategory(tag.itemType);
+    return {
+      ...tag,
+      id: tag._id,
+      name: tag.itemName,
+      safetyGroup,
+      category: categoryLabel,
+      type: itemTypeToUi(tag.itemType),
+      code: tag.publicToken,
+      status: tag.status === "ACTIVE" ? "Active" : tag.status === "INACTIVE" ? "Inactive" : "Lost",
+      scans: tag.totalScans || 0,
+      date: tag.createdAt ? new Date(tag.createdAt).toLocaleDateString() : "—",
+      contactNumber: tag.itemDetails?.contactNumber || "",
+      icon:
+        safetyGroup === "Animal"
+          ? PawPrint
+          : tag.itemType === "CHILD"
+          ? Watch
+          : tag.itemType === "BAG"
+          ? Backpack
+          : tag.itemType === "KEYS"
+          ? KeyRound
+          : tag.itemType === "ELECTRONICS"
+          ? Smartphone
+          : Package,
+      color: "blue",
+    };
+  });
   const shortQrId = (value) => {
     const token = String(value || "");
     return token.length > 10 ? `${token.slice(0, 8)}…` : token || "—";
@@ -259,6 +294,8 @@ export default function Dashboard() {
   }).sort((a, b) => new Date(b.scannedAt || 0).getTime() - new Date(a.scannedAt || 0).getTime());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [overviewTagFilter, setOverviewTagFilter] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
   const [showRegisterExisting, setShowRegisterExisting] = useState(false);
   const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
@@ -346,8 +383,19 @@ export default function Dashboard() {
     const matchesFilter =
       filter === "All" || item.status === filter;
 
-    return matchesSearch && matchesFilter;
+    const matchesCategory =
+      categoryFilter === "All" || item.safetyGroup === categoryFilter;
+
+    return matchesSearch && matchesFilter && matchesCategory;
   });
+
+  const overviewFilteredItems = items.filter((item) =>
+    overviewTagFilter === "All" ? true : item.safetyGroup === overviewTagFilter
+  );
+
+  const familyTagCount = items.filter((item) => item.safetyGroup === "Family").length;
+  const animalTagCount = items.filter((item) => item.safetyGroup === "Animal").length;
+  const luggageTagCount = items.filter((item) => item.safetyGroup === "Luggage").length;
 
   const activeCount = items.filter(
     (item) => item.status === "Active"
@@ -491,11 +539,18 @@ export default function Dashboard() {
   }, [dispatch]);
 
   const mapItemType = (category, type) => {
-    if (category === "Child Safety") return "CHILD";
-    if (type === "Bag" || category === "Travel & Luggage") return "BAG";
+    if (category === "Child Safety" || category === "Family Safety") return "CHILD";
+    if (type === "Bag" || category === "Travel & Luggage" || category === "Luggage & Bags") return "BAG";
     if (type === "Keys") return "KEYS";
     if (type === "Electronics" || category === "Electronics") return "ELECTRONICS";
     return "OTHER";
+  };
+
+  const mapCategoryToSafetyGroup = (category) => {
+    if (category === "Child Safety" || category === "Family Safety") return "Family";
+    if (category === "Animal Safety" || category === "Pet Safety") return "Animal";
+    if (category === "Travel & Luggage" || category === "Luggage & Bags" || category === "Personal Belongings") return "Luggage";
+    return "Other";
   };
 
   useEffect(() => {
@@ -576,11 +631,15 @@ export default function Dashboard() {
     }
     setApiBusy(true);
     try {
+      const safetyGroup = mapCategoryToSafetyGroup(form.category);
       const response = await axiosInstance.post("/tags/create", {
         itemName: form.name.trim(),
         itemType: mapItemType(form.category, form.type),
         ownerPhone,
-        itemDetails: {},
+        itemDetails: {
+          safetyGroup,
+          category: form.category,
+        },
       });
       const data = getResponseData(response);
       const createdTag = data.tag || data;
@@ -672,14 +731,19 @@ export default function Dashboard() {
     }
     setApiBusy(true);
     try {
+      const safetyGroup = mapCategoryToSafetyGroup(existingQrForm.category);
       const response = await axiosInstance.post("/tags/create", {
         itemName: existingQrForm.name.trim(),
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
         ownerPhone,
-        itemDetails: existingQrForm.contactNumber.trim()
-          ? { contactNumber: existingQrForm.contactNumber.trim() }
-          : {},
+        itemDetails: {
+          safetyGroup,
+          category: existingQrForm.category,
+          ...(existingQrForm.contactNumber.trim()
+            ? { contactNumber: existingQrForm.contactNumber.trim() }
+            : {}),
+        },
       });
       const data = getResponseData(response);
       const createdTag = data.tag || data;
@@ -829,6 +893,8 @@ export default function Dashboard() {
     Overview: "Dashboard Overview",
     "My QR Codes": "My QR Codes",
     "Family Safety": "Family Safety",
+    "Animal Safety": "Animal Safety",
+    "Luggage Safety": "Luggage Safety",
     "Scan Activity": "Scan Activity",
     "Location Map": "Child Scan Location Map",
     "Order a Band": "Shop Safety Bands",
@@ -849,6 +915,21 @@ export default function Dashboard() {
         >
           View all <ChevronRight size={15} />
         </button>
+      </div>
+
+      <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
+        {["All", "Family", "Animal", "Luggage"].map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === tab}
+            className={`tag-filter-tab ${categoryFilter === tab ? "active" : ""}`}
+            onClick={() => setCategoryFilter(tab)}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
       <div className="table-toolbar">
@@ -3065,6 +3146,51 @@ export default function Dashboard() {
        }
        @media(max-width:380px) { .premium-welcome{min-height:245px;padding:18px 14px}.premium-welcome h2{font-size:22px}.premium-hero-art{width:44%;opacity:.65}.premium-welcome-actions{max-width:205px}.premium-primary-btn,.premium-outline-btn{font-size:8px;padding:0 9px}.premium-tag-row .overview-tag-meta strong{font-size:9px} }
 
+       /* ===== Category quick cards, filter tabs & wave sparklines ===== */
+       .hero-orbit-badge { position:absolute;z-index:2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 6px 16px rgba(15,40,80,.12); }
+       .hero-orbit-badge.badge-family { right:34%;top:14%;color:#1678df; }
+       .hero-orbit-badge.badge-animal { right:36%;bottom:24%;color:#d97706; }
+       .hero-orbit-badge.badge-luggage { right:17%;bottom:14%;color:#7c3aed; }
+       .overview-category-strip { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 15px; }
+       .overview-cat-card { display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:15px;border:1px solid #dbe7f5;background:#fff;text-align:left;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;font-family:'Manrope',sans-serif; }
+       .overview-cat-card:hover { transform:translateY(-2px);box-shadow:0 8px 20px rgba(23,52,91,.07); }
+       .overview-cat-card.cat-blue { background:linear-gradient(120deg,#f5faff 0%,#e9f3ff 100%);border-color:#d3e6fb; }
+       .overview-cat-card.cat-amber { background:linear-gradient(120deg,#fffaf2 0%,#fff0db 100%);border-color:#f9e0bd; }
+       .overview-cat-card.cat-purple { background:linear-gradient(120deg,#f9f7ff 0%,#efe9ff 100%);border-color:#e2d6fc; }
+       .overview-cat-card.cat-coral { background:linear-gradient(120deg,#fff7f6 0%,#ffe8e6 100%);border-color:#fbd5d2; }
+       .overview-cat-card.active { box-shadow:0 0 0 2px #1678df,0 8px 20px rgba(22,120,223,.12);border-color:#1678df; }
+       .overview-cat-icon { width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none; }
+       .cat-blue .overview-cat-icon { background:#dff2ff;color:#078bd1; }
+       .cat-amber .overview-cat-icon { background:#ffedd5;color:#d97706; }
+       .cat-purple .overview-cat-icon { background:#e9e0ff;color:#8058d7; }
+       .cat-coral .overview-cat-icon { background:#ffe4e6;color:#e11d48; }
+       .overview-cat-card > div { min-width:0;display:flex;flex-direction:column;gap:2px; }
+       .overview-cat-card strong { color:#162d52;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .overview-cat-card span { color:#647896;font-size:11px;font-weight:600; }
+       .premium-stat-card small { color:#7589a6;font-size:11px;font-weight:600;margin-top:1px; }
+       .premium-stat-wave { position:absolute;right:14px;bottom:16px;width:82px;height:32px;opacity:.9;pointer-events:none; }
+       .wave-blue { color:#2389da; }
+       .wave-green { color:#10a372; }
+       .wave-purple { color:#8858e6; }
+       .tag-filter-tabs { display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #edf2f8;background:#fff;overflow-x:auto; }
+       .tag-filter-tab { position:relative;padding:10px 2px;border:0;background:transparent;color:#6c7f9c;font:700 12.5px 'Manrope',sans-serif;cursor:pointer;white-space:nowrap;transition:color .15s; }
+       .tag-filter-tab:hover { color:#1678df; }
+       .tag-filter-tab.active { color:#1678df;font-weight:800; }
+       .tag-filter-tab.active::after { content:"";position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:3px;background:#1678df; }
+       .item-icon.amber { background:#fff2dd;color:#d97706; }
+       .item-icon.purple { background:#f1eaff;color:#7c3aed; }
+       @media(max-width:1050px) { .overview-category-strip { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+       @media(max-width:650px) {
+         .overview-category-strip { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+         .overview-cat-card { padding:10px 11px;gap:9px; }
+         .overview-cat-icon { width:32px;height:32px;border-radius:9px; }
+         .overview-cat-card strong { font-size:11.5px; }
+         .overview-cat-card span { font-size:10px; }
+         .hero-orbit-badge { display:none; }
+         .tag-filter-tabs { padding:0 13px;gap:14px; }
+         .premium-stat-wave { width:64px;right:10px; }
+       }
+
      `}</style>
 
       {/* Sidebar */}
@@ -3091,6 +3217,9 @@ export default function Dashboard() {
                   activePage === nav.label ? "active" : ""
                 }`}
                 onClick={() => {
+                  if (nav.label === "My QR Codes") setCategoryFilter("All");
+                  if (nav.label === "Animal Safety") setCategoryFilter("Animal");
+                  if (nav.label === "Luggage Safety") setCategoryFilter("Luggage");
                   setActivePage(nav.label);
                   setShowSidebar(false);
                 }}
@@ -3181,15 +3310,11 @@ export default function Dashboard() {
             </a>
             <div className="topbar-page-heading">
               <h1>{pageTitle[activePage]}</h1>
-              <p>Manage your safety from one place.</p>
+              <p>Manage your family, animals, and luggage from one place.</p>
             </div>
           </div>
 
           <div className="topbar-actions">
-            <div className="top-search">
-              <Search size={15} />
-              <input placeholder="Search anything..." />
-            </div>
 
             <div className="notification-wrap">
               <button
@@ -3266,7 +3391,7 @@ export default function Dashboard() {
                 <div className="premium-welcome-copy">
                   <span className="premium-eyebrow">YOUR SAFETY SPACE <i /></span>
                   <h2>Welcome, <em>{displayName}!</em></h2>
-                  <p>Manage your family bands and belongings from one place.</p>
+                  <p>Manage your family, animals, and luggage tags from one place.</p>
                   <div className="premium-welcome-actions">
                     <button className="premium-primary-btn" onClick={() => setShowCreate(true)}>
                       <ShieldCheck size={16} /> Register New Tag <ArrowUpRight size={15} />
@@ -3276,30 +3401,95 @@ export default function Dashboard() {
                     </button>
                   </div>
                 </div>
-                <div className="premium-hero-art" aria-label="Child safety illustration">
+                <div className="premium-hero-art" aria-label="Safety illustration">
                   <div className="premium-hero-orbit orbit-a" />
                   <div className="premium-hero-orbit orbit-b" />
                   <div className="premium-hero-shield"><ShieldCheck size={70} strokeWidth={1.5} /></div>
                   <img src="/hero-child.png" alt="Child wearing a backpack" />
-                  <span className="premium-hero-note">Because every<br />child's safety matters...</span>
+                  <span className="premium-hero-note">Because everything<br />that matters deserves<br />protection.</span>
                 </div>
+              </section>
+
+              <section className="overview-category-strip" aria-label="Safety categories">
+                <button
+                  type="button"
+                  className={`overview-cat-card cat-blue ${overviewTagFilter === "Family" ? "active" : ""}`}
+                  onClick={() => setOverviewTagFilter((prev) => (prev === "Family" ? "All" : "Family"))}
+                >
+                  <span className="overview-cat-icon"><Users size={18} /></span>
+                  <div>
+                    <strong>Family Safety</strong>
+                    <span>{familyTagCount.toString().padStart(2, "0")} {familyTagCount === 1 ? "Tag" : "Tags"} Registered</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className={`overview-cat-card cat-amber ${overviewTagFilter === "Animal" ? "active" : ""}`}
+                  onClick={() => setOverviewTagFilter((prev) => (prev === "Animal" ? "All" : "Animal"))}
+                >
+                  <span className="overview-cat-icon"><PawPrint size={18} /></span>
+                  <div>
+                    <strong>Animal Safety</strong>
+                    <span>{animalTagCount.toString().padStart(2, "0")} Registered</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className={`overview-cat-card cat-purple ${overviewTagFilter === "Luggage" ? "active" : ""}`}
+                  onClick={() => setOverviewTagFilter((prev) => (prev === "Luggage" ? "All" : "Luggage"))}
+                >
+                  <span className="overview-cat-icon"><Luggage size={18} /></span>
+                  <div>
+                    <strong>Luggage &amp; Bags</strong>
+                    <span>{luggageTagCount.toString().padStart(2, "0")} Registered</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="overview-cat-card cat-coral"
+                  onClick={() => setActivePage("Family Safety")}
+                >
+                  <span className="overview-cat-icon"><Shield size={18} /></span>
+                  <div>
+                    <strong>Kumbh Safety</strong>
+                    <span>Special Event</span>
+                  </div>
+                </button>
               </section>
 
               <section className="premium-stat-grid">
                 <div className="premium-stat-card stat-blue">
                   <span className="premium-stat-icon"><QrCode size={24}/></span>
-                  <div><strong>{items.length.toString().padStart(2, "0")}</strong><span>Registered Tags</span></div>
-                  <div className="premium-stat-spark spark-blue"><i/><i/><i/><i/><i/></div>
+                  <div>
+                    <strong>{items.length.toString().padStart(2, "0")}</strong>
+                    <span>Registered Tags</span>
+                    <small>{activeCount} Active · {Math.max(0, items.length - activeCount)} Paused</small>
+                  </div>
+                  <svg className="premium-stat-wave wave-blue" viewBox="0 0 96 34" fill="none" aria-hidden="true">
+                    <path d="M2 28C16 28 22 18 35 19C48 20 55 8 68 12C79 15 84 6 94 4" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+                  </svg>
                 </div>
                 <div className="premium-stat-card stat-green">
                   <span className="premium-stat-icon"><ScanLine size={24}/></span>
-                  <div><strong>{totalScans.toString().padStart(2, "0")}</strong><span>Total Scans</span></div>
-                  <div className="premium-stat-spark spark-green"><i/><i/><i/><i/><i/></div>
+                  <div>
+                    <strong>{totalScans.toString().padStart(2, "0")}</strong>
+                    <span>Total Scans</span>
+                    <small>{scanActivities[0] ? `Last scan ${formatScanTime(scanActivities[0].scannedAt)}` : "Waiting for scans"}</small>
+                  </div>
+                  <svg className="premium-stat-wave wave-green" viewBox="0 0 96 34" fill="none" aria-hidden="true">
+                    <path d="M2 27C15 24 23 14 37 16C50 18 56 24 70 13C80 6 87 8 94 4" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+                  </svg>
                 </div>
                 <div className="premium-stat-card stat-purple">
                   <span className="premium-stat-icon"><Users size={24}/></span>
-                  <div><strong>{familyMembers.length.toString().padStart(2, "0")}</strong><span>Family Profiles</span></div>
-                  <div className="premium-stat-spark spark-purple"><i/><i/><i/><i/><i/></div>
+                  <div>
+                    <strong>{familyMembers.length.toString().padStart(2, "0")}</strong>
+                    <span>Family Profiles</span>
+                    <small>{familyMembers.filter((member) => member.status === "Protected").length} Protected profiles</small>
+                  </div>
+                  <svg className="premium-stat-wave wave-purple" viewBox="0 0 96 34" fill="none" aria-hidden="true">
+                    <path d="M2 24C16 28 27 22 39 14C52 6 63 23 76 17C85 13 89 8 94 6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+                  </svg>
                 </div>
               </section>
 
@@ -3307,10 +3497,24 @@ export default function Dashboard() {
                 <div className="dash-panel overview-tags-panel premium-panel">
                   <div className="panel-heading">
                     <div className="premium-panel-title"><span className="premium-panel-icon blue"><QrCode size={19}/></span><div><h3>Your QR Tags</h3><p>Items and people connected to your account.</p></div></div>
-                    <button className="view-all-btn" onClick={() => setActivePage("My QR Codes")}>See all <ArrowUpRight size={15}/></button>
+                    <button className="view-all-btn" onClick={() => { setCategoryFilter("All"); setActivePage("My QR Codes"); }}>See all <ArrowUpRight size={15}/></button>
+                  </div>
+                  <div className="tag-filter-tabs" role="tablist" aria-label="Filter your QR tags">
+                    {["All", "Family", "Animal", "Luggage"].map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={overviewTagFilter === tab}
+                        className={`tag-filter-tab ${overviewTagFilter === tab ? "active" : ""}`}
+                        onClick={() => setOverviewTagFilter(tab)}
+                      >
+                        {tab}
+                      </button>
+                    ))}
                   </div>
                   <div className="overview-tag-list premium-tag-list">
-                    {items.slice(0, 4).map((item) => {
+                    {overviewFilteredItems.slice(0, 4).map((item) => {
                       const ItemIcon = item.icon;
                       return (
                         <div
@@ -3334,14 +3538,20 @@ export default function Dashboard() {
                         </div>
                       );
                     })}
-                    {items.length === 0 && <div className="overview-empty">No tags yet. Add your first QR tag to get started.</div>}
+                    {overviewFilteredItems.length === 0 && (
+                      <div className="overview-empty">
+                        {overviewTagFilter === "All"
+                          ? "No tags yet. Add your first QR tag to get started."
+                          : `No ${overviewTagFilter.toLowerCase()} tags yet. Register one below.`}
+                      </div>
+                    )}
                   </div>
                   <button className="overview-add-row premium-add-row" onClick={() => setShowCreate(true)}><Plus size={16}/> Add Another QR Tag</button>
                 </div>
 
                 <div className="dash-panel overview-activity-panel premium-panel">
                   <div className="panel-heading">
-                    <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={19}/></span><div><h3>Recent Scans</h3><p>Know who scans a tag and when.</p></div></div>
+                    <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={19}/></span><div><h3>Recent Scans &amp; Activity</h3><p>Know who scans a tag and when.</p></div></div>
                     <button className="view-all-btn" onClick={() => setActivePage("Scan Activity")}>See all <ArrowUpRight size={15}/></button>
                   </div>
                   <div className="activity-list premium-timeline">
@@ -3354,7 +3564,7 @@ export default function Dashboard() {
                           <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
                           {getScanMapUrl(scan.location) && <button type="button" onClick={() => setActivePage("Location Map")} className="timeline-location-link">View shared location</button>}
                         </div>
-                        <span className={`timeline-state ${scan.location ? "safe" : "scanned"}`}>{scan.location ? "Safe" : "Scanned"}</span>
+                        <span className={`timeline-state ${scan.location ? "safe" : "scanned"}`}>{scan.location ? "Safe / Shared" : "Scanned"}</span>
                       </div>
                     )) : (
                       <div className="overview-empty scan-empty-state">
@@ -3389,6 +3599,42 @@ export default function Dashboard() {
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
                   <button className="secondary-btn" onClick={() => setShowRegisterExisting(true)}><ScanLine size={16}/> Register existing QR</button>
                   <button className="primary-btn" onClick={() => setShowCreate(true)}><Plus size={17} /> Create New QR</button>
+                </div>
+              </section>
+
+              {renderItemTable()}
+            </>
+          )}
+
+          {activePage === "Animal Safety" && (
+            <>
+              <section className="welcome-row">
+                <div>
+                  <h2>Animal Safety Tags</h2>
+                  <p>Keep pets and animals protected with scannable QR collar tags.</p>
+                </div>
+                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, category: "Animal Safety", type: "Other" })); setShowCreate(true); }}>
+                    <Plus size={17} /> Add Animal Tag
+                  </button>
+                </div>
+              </section>
+
+              {renderItemTable()}
+            </>
+          )}
+
+          {activePage === "Luggage Safety" && (
+            <>
+              <section className="welcome-row">
+                <div>
+                  <h2>Luggage &amp; Bag Tags</h2>
+                  <p>Track and recover bags, backpacks, and travel luggage.</p>
+                </div>
+                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, category: "Luggage & Bags", type: "Bag" })); setShowCreate(true); }}>
+                    <Plus size={17} /> Add Luggage Tag
+                  </button>
                 </div>
               </section>
 
@@ -3853,7 +4099,7 @@ export default function Dashboard() {
             <form onSubmit={handleRegisterExistingQr}>
               <div className="form-group"><label>Scanned QR ID or URL</label><input className="form-control" value={existingQrForm.code} onChange={(e) => setExistingQrForm({ ...existingQrForm, code: e.target.value })} placeholder="e.g. QRS-2026-025 or https://.../scan/ID" required /></div>
               <div className="form-group"><label>Person or item name</label><input className="form-control" value={existingQrForm.name} onChange={(e) => setExistingQrForm({ ...existingQrForm, name: e.target.value })} placeholder="e.g. Aarav's Safety Band" required /></div>
-              <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Child Safety</option><option>Personal Belongings</option><option>Electronics</option><option>Travel & Luggage</option><option>Other</option></select></div>
+              <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Family Safety</option><option>Child Safety</option><option>Animal Safety</option><option>Luggage &amp; Bags</option><option>Personal Belongings</option><option>Electronics</option><option>Travel &amp; Luggage</option><option>Other</option></select></div>
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
               <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><input className="form-control" type="tel" inputMode="tel" autoComplete="tel" value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: e.target.value })} placeholder="e.g. +91 9876543210" pattern="\+?[0-9]{10,15}" title="Enter 10–15 digits, optionally starting with +" required /><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
@@ -3933,10 +4179,13 @@ export default function Dashboard() {
                     setForm({ ...form, category: e.target.value })
                   }
                 >
-                  <option>Personal Belongings</option>
+                  <option>Family Safety</option>
                   <option>Child Safety</option>
+                  <option>Animal Safety</option>
+                  <option>Luggage &amp; Bags</option>
+                  <option>Personal Belongings</option>
                   <option>Electronics</option>
-                  <option>Travel & Luggage</option>
+                  <option>Travel &amp; Luggage</option>
                   <option>Other</option>
                 </select>
               </div>
