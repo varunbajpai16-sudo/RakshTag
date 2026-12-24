@@ -45,12 +45,19 @@ import {
   Shield,
   Heart,
   ScanLine,
+  Car,
+  PawPrint,
+  Luggage,
+  Tent,
 } from "lucide-react";
 
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "My QR Codes", icon: QrCode },
   { label: "Family Safety", icon: Users },
+  { label: "Vehicle Safety", icon: Car },
+  { label: "Animal Safety", icon: PawPrint },
+  { label: "Luggage Safety", icon: Luggage },
   { label: "Scan Activity", icon: Activity },
   { label: "Location Map", icon: MapPin },
   { label: "Order a Band", icon: ShoppingBag },
@@ -259,6 +266,7 @@ export default function Dashboard() {
   }).sort((a, b) => new Date(b.scannedAt || 0).getTime() - new Date(a.scannedAt || 0).getTime());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [overviewTagTab, setOverviewTagTab] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
   const [showRegisterExisting, setShowRegisterExisting] = useState(false);
   const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
@@ -829,6 +837,9 @@ export default function Dashboard() {
     Overview: "Dashboard Overview",
     "My QR Codes": "My QR Codes",
     "Family Safety": "Family Safety",
+    "Vehicle Safety": "Vehicle Safety",
+    "Animal Safety": "Animal Safety",
+    "Luggage Safety": "Luggage Safety",
     "Scan Activity": "Scan Activity",
     "Location Map": "Child Scan Location Map",
     "Order a Band": "Shop Safety Bands",
@@ -2632,7 +2643,8 @@ export default function Dashboard() {
        .dash-topbar { background:rgba(255,255,255,.9); border-bottom:1px solid #dfe6f4; box-shadow:0 5px 22px rgba(22,38,75,.04); }
        .topbar-left h1 { color:#142142; }
        .topbar-left p { color:#7888a5; }
-       .top-search { background:#f1f5ff; border-color:#dce5f7; }
+       .top-search { background:#f1f5ff; border-color:#dce5f7; width:290px; }
+       .top-search-kbd { flex:none; padding:3px 7px; border-radius:6px; background:#fff; border:1px solid #d9e3f4; color:#697b9b; font:700 11px 'Manrope',sans-serif; }
        .icon-btn { border-color:#dfe6f4; color:#536586; box-shadow:0 3px 10px rgba(22,38,75,.04); }
        .icon-btn:hover { color:#079be8; background:#f0f9ff; }
        .top-user-avatar { background:linear-gradient(135deg,#079be8,#32b7f5); color:#fff; }
@@ -3015,15 +3027,60 @@ export default function Dashboard() {
        .premium-hero-orbit.orbit-b { width:190px;height:115px;right:24%;top:27%;transform:rotate(28deg); }
        .premium-hero-note { position:absolute;z-index:3;right:42%;top:34%;color:#123d70;font-size:clamp(10px,1vw,14px);font-weight:800;font-style:italic;line-height:1.35;transform:rotate(-7deg); }
        .premium-stat-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px; }
-       .premium-stat-card { position:relative;display:flex;align-items:center;gap:14px;min-height:83px;overflow:hidden;padding:14px 17px;border:1px solid #dbe8f7;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(30,65,110,.045); }
-       .premium-stat-card.stat-blue { background:linear-gradient(110deg,#fff 0%,#eaf7ff 100%);border-color:#cde7fb; }
-       .premium-stat-card.stat-green { background:linear-gradient(110deg,#fff 0%,#eafaf5 100%);border-color:#d2eee4; }
-       .premium-stat-card.stat-purple { background:linear-gradient(110deg,#fff 0%,#f3efff 100%);border-color:#e4dcfb; }
+       .premium-stat-card { position:relative;display:flex;align-items:center;gap:14px;min-height:92px;overflow:hidden;padding:16px 18px;border:1px solid #dbe8f7;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(30,65,110,.045); }
+       .premium-stat-card.stat-blue { background:linear-gradient(110deg,#fff 0%,#f5faff 100%);border-color:#d7e9fb; }
+       .premium-stat-card.stat-green { background:linear-gradient(110deg,#fff 0%,#f3fcf8 100%);border-color:#d4efe4; }
+       .premium-stat-card.stat-purple { background:linear-gradient(110deg,#fff 0%,#f8f5ff 100%);border-color:#e5defb; }
        .premium-stat-icon { display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#dff2ff;color:#078bd1; }
        .stat-green .premium-stat-icon { background:#d9f7ec;color:#079b72; }.stat-purple .premium-stat-icon { background:#e9e0ff;color:#8058d7; }
        .premium-stat-card>div:nth-child(2) { position:relative;z-index:2;display:flex;flex-direction:column;gap:3px; }
-       .premium-stat-card strong { color:#132d55;font-size:27px;line-height:1;font-weight:850;letter-spacing:-.8px; }
-       .premium-stat-card>div:nth-child(2)>span { color:#607795;font-size:12.5px;font-weight:600; }
+       .premium-stat-card strong { color:#132d55;font-size:28px;line-height:1;font-weight:850;letter-spacing:-.8px; }
+       .premium-stat-card>div:nth-child(2)>span { color:#1f3358;font-size:13.5px;font-weight:700; }
+       .premium-stat-card>div:nth-child(2)>small { color:#6e809b;font-size:12px;font-weight:500; }
+       .stat-wave { position:absolute;right:14px;bottom:14px;width:98px;height:34px;pointer-events:none; }
+       .wave-blue { color:#2d7ef0; }.wave-green { color:#16a974; }.wave-purple { color:#8860dc; }
+
+       /* 5-Card Safety Category Grid */
+       .category-quick-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:0 0 16px; }
+       .category-quick-card { display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:15px;border:1px solid #e1ebf7;background:#fff;text-align:left;cursor:pointer;transition:transform .2s,box-shadow .2s; }
+       .category-quick-card:hover { transform:translateY(-3px);box-shadow:0 10px 24px rgba(23,52,91,.08); }
+       .category-quick-card>div { display:flex;flex-direction:column;gap:2px;min-width:0; }
+       .category-quick-card strong { color:#132d55;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .category-quick-card span:not(.category-quick-icon) { color:#647896;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+       .category-quick-icon { width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none; }
+       .cat-blue { background:linear-gradient(135deg,#f3f8ff,#e6f2ff);border-color:#d2e5fc; }
+       .cat-blue .category-quick-icon { background:#d8ebff;color:#1b6fe3; }
+       .cat-green { background:linear-gradient(135deg,#f2fbf6,#e6f9ee);border-color:#cdeedd; }
+       .cat-green .category-quick-icon { background:#d4f4e2;color:#14945e; }
+       .cat-amber { background:linear-gradient(135deg,#fff9f0,#fff1dd);border-color:#fae3c3; }
+       .cat-amber .category-quick-icon { background:#ffe8c7;color:#d6811d; }
+       .cat-purple { background:linear-gradient(135deg,#f7f4ff,#efe8ff);border-color:#e2d6fc; }
+       .cat-purple .category-quick-icon { background:#e4d6ff;color:#784cd4; }
+       .cat-rose { background:linear-gradient(135deg,#fff4f4,#ffe8e8);border-color:#fad4d4; }
+       .cat-rose .category-quick-icon { background:#ffd7d7;color:#d64949; }
+
+       /* Hero floating category badges */
+       .hero-float-badge { position:absolute;z-index:3;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff;box-shadow:0 6px 16px rgba(20,55,105,.12);border:1px solid rgba(255,255,255,.9); }
+       .badge-family { top:22%;right:44%;color:#1b6fe3; }
+       .badge-vehicle { top:24%;right:21%;color:#14945e; }
+       .badge-animal { bottom:24%;right:43%;color:#d6811d; }
+       .badge-luggage { bottom:16%;right:25%;color:#784cd4; }
+
+       /* Your QR Tags filter tabs */
+       .tag-filter-tabs { display:flex;align-items:center;gap:18px;padding:0 18px 10px;border-bottom:1px solid #edf2f8;overflow-x:auto; }
+       .tag-filter-tab { position:relative;border:0;background:none;padding:4px 2px 8px;color:#6d7f9b;font:700 13.5px 'Manrope',sans-serif;cursor:pointer;white-space:nowrap;transition:color .2s; }
+       .tag-filter-tab:hover { color:#166fe5; }
+       .tag-filter-tab.active { color:#166fe5; }
+       .tag-filter-tab.active::after { content:"";position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:4px;background:#166fe5; }
+
+       /* Recent scans right column + mini map preview */
+       .activity-right-col { display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none; }
+       .mini-map-thumb { width:78px;height:40px;border:1px solid #d5e4f5;border-radius:9px;background:linear-gradient(125deg,#e9f2e6 0%,#f5f8f2 45%,#dbe9f8 100%);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden; }
+       .mini-map-thumb::before { content:"";position:absolute;inset:0;background:linear-gradient(25deg,transparent 45%,rgba(255,255,255,.85) 47%,rgba(255,255,255,.85) 53%,transparent 55%); }
+       .mini-map-pin { position:relative;z-index:1;width:22px;height:22px;border-radius:50%;background:#132d55;color:#fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(19,45,85,.25); }
+
+       @media(max-width:1150px) { .category-quick-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+       @media(max-width:700px) { .category-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; } .hero-float-badge { display:none; } }
        .premium-stat-spark { position:absolute;right:9px;bottom:12px;width:92px;height:30px;display:flex;align-items:flex-end;gap:5px;opacity:.72; }
        .premium-stat-spark i { display:block;flex:1;border-radius:9px 9px 2px 2px;background:#55b9f3; }
        .premium-stat-spark i:nth-child(1){height:30%}.premium-stat-spark i:nth-child(2){height:55%}.premium-stat-spark i:nth-child(3){height:42%}.premium-stat-spark i:nth-child(4){height:78%}.premium-stat-spark i:nth-child(5){height:95%}
@@ -3181,14 +3238,19 @@ export default function Dashboard() {
             </a>
             <div className="topbar-page-heading">
               <h1>{pageTitle[activePage]}</h1>
-              <p>Manage your safety from one place.</p>
+              <p>Manage your family, vehicles, animals, and belongings from one place.</p>
             </div>
           </div>
 
           <div className="topbar-actions">
             <div className="top-search">
               <Search size={15} />
-              <input placeholder="Search anything..." />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search tags, members, vehicles, animals, or ..."
+              />
+              <kbd className="top-search-kbd">Ctrl+K</kbd>
             </div>
 
             <div className="notification-wrap">
@@ -3260,57 +3322,148 @@ export default function Dashboard() {
         </header>
 
         <div className="dash-content">
-          {activePage === "Overview" && (
+          {activePage === "Overview" && (() => {
+            const activeCount = items.filter((i) => i.status === "Active").length;
+            const pausedCount = Math.max(0, items.length - activeCount);
+            const familyCount = items.filter((i) => i.itemType === "CHILD" || i.category === "Child Safety").length;
+            const vehicleCount = items.filter((i) => i.itemType === "KEYS" || /vehicle|car|bike|key/i.test(`${i.name} ${i.category}`)).length;
+            const animalCount = items.filter((i) => /animal|pet|dog|cat/i.test(`${i.name} ${i.category}`)).length;
+            const luggageCount = items.filter((i) => i.itemType === "BAG" || /luggage|bag|suitcase/i.test(`${i.name} ${i.category}`)).length;
+            const overviewFilteredTags = items.filter((item) => {
+              if (overviewTagTab === "All") return true;
+              if (overviewTagTab === "Family") return item.itemType === "CHILD" || item.category === "Child Safety";
+              if (overviewTagTab === "Vehicle") return item.itemType === "KEYS" || /vehicle|car|bike|key/i.test(`${item.name} ${item.category}`);
+              if (overviewTagTab === "Animal") return /animal|pet|dog|cat/i.test(`${item.name} ${item.category}`);
+              if (overviewTagTab === "Luggage") return item.itemType === "BAG" || /luggage|bag|suitcase/i.test(`${item.name} ${item.category}`);
+              return true;
+            });
+            const lastScanLabel = scanActivities[0] ? `Last scan ${formatScanTime(scanActivities[0].scannedAt)}` : "No scans yet";
+
+            return (
             <>
               <section className="premium-welcome">
                 <div className="premium-welcome-copy">
                   <span className="premium-eyebrow">YOUR SAFETY SPACE <i /></span>
                   <h2>Welcome, <em>{displayName}!</em></h2>
-                  <p>Manage your family bands and belongings from one place.</p>
+                  <p>Manage your family, vehicles, animals, and luggage tags from one place.</p>
                   <div className="premium-welcome-actions">
                     <button className="premium-primary-btn" onClick={() => setShowCreate(true)}>
-                      <ShieldCheck size={16} /> Register New Tag <ArrowUpRight size={15} />
+                      <Plus size={16} /> Register New Tag <ArrowUpRight size={15} />
                     </button>
                     <button className="premium-outline-btn" onClick={() => notify("How it works video will be available soon.")}>
                       <span className="play-mark">▶</span> Watch How It Works
                     </button>
                   </div>
                 </div>
-                <div className="premium-hero-art" aria-label="Child safety illustration">
+                <div className="premium-hero-art" aria-label="Safety illustration">
                   <div className="premium-hero-orbit orbit-a" />
                   <div className="premium-hero-orbit orbit-b" />
                   <div className="premium-hero-shield"><ShieldCheck size={70} strokeWidth={1.5} /></div>
+                  <span className="hero-float-badge badge-family" aria-hidden="true"><Users size={15} /></span>
+                  <span className="hero-float-badge badge-vehicle" aria-hidden="true"><Car size={15} /></span>
+                  <span className="hero-float-badge badge-animal" aria-hidden="true"><PawPrint size={15} /></span>
+                  <span className="hero-float-badge badge-luggage" aria-hidden="true"><Luggage size={15} /></span>
                   <img src="/hero-child.png" alt="Child wearing a backpack" />
-                  <span className="premium-hero-note">Because every<br />child's safety matters...</span>
+                  <span className="premium-hero-note">Because everything<br />that matters deserves<br />protection.</span>
                 </div>
+              </section>
+
+              <section className="category-quick-grid" aria-label="Safety categories">
+                <button type="button" className="category-quick-card cat-blue" onClick={() => setActivePage("Family Safety")}>
+                  <span className="category-quick-icon"><Users size={20} /></span>
+                  <div>
+                    <strong>Family Safety</strong>
+                    <span>{familyCount.toString().padStart(2, "0")} {familyCount === 1 ? "Tag Active" : "Tags Active"}</span>
+                  </div>
+                </button>
+                <button type="button" className="category-quick-card cat-green" onClick={() => setActivePage("Vehicle Safety")}>
+                  <span className="category-quick-icon"><Car size={20} /></span>
+                  <div>
+                    <strong>Vehicle Safety</strong>
+                    <span>{vehicleCount.toString().padStart(2, "0")} Registered</span>
+                  </div>
+                </button>
+                <button type="button" className="category-quick-card cat-amber" onClick={() => setActivePage("Animal Safety")}>
+                  <span className="category-quick-icon"><PawPrint size={20} /></span>
+                  <div>
+                    <strong>Animal Safety</strong>
+                    <span>{animalCount.toString().padStart(2, "0")} Registered</span>
+                  </div>
+                </button>
+                <button type="button" className="category-quick-card cat-purple" onClick={() => setActivePage("Luggage Safety")}>
+                  <span className="category-quick-icon"><Luggage size={20} /></span>
+                  <div>
+                    <strong>Luggage &amp; Bags</strong>
+                    <span>{luggageCount.toString().padStart(2, "0")} Registered</span>
+                  </div>
+                </button>
+                <button type="button" className="category-quick-card cat-rose" onClick={() => setShowCreate(true)}>
+                  <span className="category-quick-icon"><Tent size={20} /></span>
+                  <div>
+                    <strong>Kumbh Safety</strong>
+                    <span>Special Event</span>
+                  </div>
+                </button>
               </section>
 
               <section className="premium-stat-grid">
                 <div className="premium-stat-card stat-blue">
-                  <span className="premium-stat-icon"><QrCode size={24}/></span>
-                  <div><strong>{items.length.toString().padStart(2, "0")}</strong><span>Registered Tags</span></div>
-                  <div className="premium-stat-spark spark-blue"><i/><i/><i/><i/><i/></div>
+                  <span className="premium-stat-icon"><QrCode size={22}/></span>
+                  <div>
+                    <strong>{items.length.toString().padStart(2, "0")}</strong>
+                    <span>Registered Tags</span>
+                    <small>{activeCount} Active • {pausedCount} Paused</small>
+                  </div>
+                  <svg className="stat-wave wave-blue" viewBox="0 0 110 38" fill="none" aria-hidden="true">
+                    <path d="M4 28 C20 26, 26 10, 42 18 C58 26, 68 8, 84 16 C96 22, 102 28, 108 26" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
                 </div>
                 <div className="premium-stat-card stat-green">
-                  <span className="premium-stat-icon"><ScanLine size={24}/></span>
-                  <div><strong>{totalScans.toString().padStart(2, "0")}</strong><span>Total Scans</span></div>
-                  <div className="premium-stat-spark spark-green"><i/><i/><i/><i/><i/></div>
+                  <span className="premium-stat-icon"><ScanLine size={22}/></span>
+                  <div>
+                    <strong>{totalScans.toString().padStart(2, "0")}</strong>
+                    <span>Total Scans</span>
+                    <small>{lastScanLabel}</small>
+                  </div>
+                  <svg className="stat-wave wave-green" viewBox="0 0 110 38" fill="none" aria-hidden="true">
+                    <path d="M4 30 C22 28, 30 14, 48 20 C66 26, 74 9, 90 16 C99 20, 104 24, 108 22" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
                 </div>
                 <div className="premium-stat-card stat-purple">
-                  <span className="premium-stat-icon"><Users size={24}/></span>
-                  <div><strong>{familyMembers.length.toString().padStart(2, "0")}</strong><span>Family Profiles</span></div>
-                  <div className="premium-stat-spark spark-purple"><i/><i/><i/><i/><i/></div>
+                  <span className="premium-stat-icon"><Users size={22}/></span>
+                  <div>
+                    <strong>{unreadScans.toString().padStart(2, "0")}</strong>
+                    <span>Unresolved Alerts</span>
+                    <small>or Family Profiles ({familyMembers.length})</small>
+                  </div>
+                  <svg className="stat-wave wave-purple" viewBox="0 0 110 38" fill="none" aria-hidden="true">
+                    <path d="M4 26 C22 24, 34 30, 50 22 C66 14, 78 6, 94 18 C100 22, 104 26, 108 25" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
                 </div>
               </section>
 
               <section className="overview-main-grid premium-overview-grid">
                 <div className="dash-panel overview-tags-panel premium-panel">
                   <div className="panel-heading">
-                    <div className="premium-panel-title"><span className="premium-panel-icon blue"><QrCode size={19}/></span><div><h3>Your QR Tags</h3><p>Items and people connected to your account.</p></div></div>
+                    <div className="premium-panel-title"><span className="premium-panel-icon blue"><QrCode size={18}/></span><div><h3>Your QR Tags</h3></div></div>
                     <button className="view-all-btn" onClick={() => setActivePage("My QR Codes")}>See all <ArrowUpRight size={15}/></button>
                   </div>
+                  <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR tags by category">
+                    {["All", "Family", "Vehicle", "Animal", "Luggage"].map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={overviewTagTab === tab}
+                        className={`tag-filter-tab ${overviewTagTab === tab ? "active" : ""}`}
+                        onClick={() => setOverviewTagTab(tab)}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
                   <div className="overview-tag-list premium-tag-list">
-                    {items.slice(0, 4).map((item) => {
+                    {overviewFilteredTags.slice(0, 4).map((item) => {
                       const ItemIcon = item.icon;
                       return (
                         <div
@@ -3327,21 +3480,21 @@ export default function Dashboard() {
                           tabIndex={0}
                           aria-label={`Manage ${item.name}`}
                         >
-                          <div className={`item-icon ${item.color}`}><ItemIcon size={21}/></div>
+                          <div className={`item-icon ${item.color}`}><ItemIcon size={20}/></div>
                           <div className="overview-tag-meta"><strong>{item.name}</strong><span>{item.category}</span></div>
                           <span className={`status-pill ${item.status === "Active" ? "active" : "inactive"}`}><span className="status-dot"/>{item.status}</span>
-                          <button className="more-btn" aria-label={`More options for ${item.name}`} onClick={(event) => { event.stopPropagation(); setSelectedItem(item); }}><MoreHorizontal size={18}/></button>
+                          <button className="more-btn" aria-label={`Inspect ${item.name}`} onClick={(event) => { event.stopPropagation(); setSelectedItem(item); }}><Eye size={17}/></button>
                         </div>
                       );
                     })}
-                    {items.length === 0 && <div className="overview-empty">No tags yet. Add your first QR tag to get started.</div>}
+                    {overviewFilteredTags.length === 0 && <div className="overview-empty">No tags in this category yet. Click Add Another QR Tag to register one.</div>}
                   </div>
                   <button className="overview-add-row premium-add-row" onClick={() => setShowCreate(true)}><Plus size={16}/> Add Another QR Tag</button>
                 </div>
 
                 <div className="dash-panel overview-activity-panel premium-panel">
                   <div className="panel-heading">
-                    <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={19}/></span><div><h3>Recent Scans</h3><p>Know who scans a tag and when.</p></div></div>
+                    <div className="premium-panel-title"><span className="premium-panel-icon green"><Clock size={18}/></span><div><h3>Recent Scans &amp; Activity</h3></div></div>
                     <button className="view-all-btn" onClick={() => setActivePage("Scan Activity")}>See all <ArrowUpRight size={15}/></button>
                   </div>
                   <div className="activity-list premium-timeline">
@@ -3350,11 +3503,18 @@ export default function Dashboard() {
                         <div className={`activity-icon ${scan.location ? "success" : ""}`}>{scan.location ? <MapPin size={17}/> : <ScanLine size={17}/>}</div>
                         <div className="activity-info">
                           <strong>{scan.itemName}</strong>
-                          <p>{scan.location ? "Location received" : "QR scanned · Location not shared"}</p>
+                          <p>{scan.location ? "Location Received" : "QR Scanned · Location not shared"}</p>
                           <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
-                          {getScanMapUrl(scan.location) && <button type="button" onClick={() => setActivePage("Location Map")} className="timeline-location-link">View shared location</button>}
+                          {getScanMapUrl(scan.location) && <button type="button" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); }} className="timeline-location-link">View shared location</button>}
                         </div>
-                        <span className={`timeline-state ${scan.location ? "safe" : "scanned"}`}>{scan.location ? "Safe" : "Scanned"}</span>
+                        <div className="activity-right-col">
+                          <span className={`timeline-state ${scan.location ? "safe" : "scanned"}`}>{scan.location ? "Safe / Shared" : "Scanned"}</span>
+                          {scan.location && (
+                            <button type="button" className="mini-map-thumb" aria-label="Open shared location on map" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); }}>
+                              <span className="mini-map-pin"><MapPin size={13} /></span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )) : (
                       <div className="overview-empty scan-empty-state">
@@ -3376,6 +3536,29 @@ export default function Dashboard() {
                 <button className="premium-outline-btn insight-family-btn" onClick={() => setActivePage("Family Safety")}>View Family <ChevronRight size={15}/></button>
               </section>
               <p className="overview-demo-note"><span className={`connection-dot ${socketConnected ? "connected" : ""}`}/>{socketConnected ? "Live scan notifications are connected." : "Waiting for the real-time server connection. Keep this dashboard open to receive instant scan alerts."}</p>
+            </>
+            );
+          })()}
+
+          {(activePage === "Vehicle Safety" || activePage === "Animal Safety" || activePage === "Luggage Safety") && (
+            <>
+              <section className="welcome-row">
+                <div>
+                  <h2>{activePage}</h2>
+                  <p>
+                    {activePage === "Vehicle Safety"
+                      ? "Protect your car, bike, and vehicle keys with scannable QR tags."
+                      : activePage === "Animal Safety"
+                      ? "Keep your animals safe with instant QR collar and tag identification."
+                      : "Track and recover lost luggage, backpacks, and travel bags."}
+                  </p>
+                </div>
+                <button className="primary-btn" onClick={() => setShowCreate(true)}>
+                  <Plus size={17} /> Register {activePage.replace(" Safety", "")} Tag
+                </button>
+              </section>
+
+              {renderItemTable()}
             </>
           )}
 
