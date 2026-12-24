@@ -2347,133 +2347,6 @@ export default function Dashboard() {
           to { opacity: 1; transform: translate(-50%,0); }
         }
 
-
-        .band-coming-soon {
-          position: relative;
-          min-height: 650px;
-          overflow: hidden;
-          display: grid;
-          place-items: center;
-          padding: 54px 28px;
-          border: 1px solid #e5edf7;
-          border-radius: 24px;
-          background:
-            radial-gradient(ellipse at 50% 0%, rgba(7,155,232,.10), transparent 48%),
-            linear-gradient(145deg, #ffffff 0%, #f5faff 58%, #eef7ff 100%);
-          isolation: isolate;
-        }
-        .band-coming-glow {
-          position: absolute;
-          z-index: -1;
-          width: 310px;
-          height: 310px;
-          border-radius: 50%;
-          filter: blur(75px);
-          opacity: .42;
-          pointer-events: none;
-        }
-        .band-coming-glow-one { top: 5%; left: -130px; background: #a5ddff; }
-        .band-coming-glow-two { right: -130px; bottom: 0; background: #c8d9ff; }
-        .band-coming-content { width: min(100%, 760px); text-align: center; }
-        .band-coming-icon {
-          width: 62px; height: 62px; margin: 0 auto 22px; position: relative;
-          display: grid; place-items: center; border-radius: 19px;
-          color: #078fd5; background: linear-gradient(145deg,#e2f5ff,#fff);
-          border: 1px solid #ccecff; box-shadow: 0 12px 28px rgba(7,155,232,.12);
-        }
-        .band-coming-icon > span {
-          position: absolute; top: -6px; right: -7px; width: 24px; height: 24px;
-          display: grid; place-items: center; border-radius: 50%; color: #fff;
-          background: #079be8; border: 3px solid #fff;
-        }
-        .band-coming-kicker {
-          display: inline-flex; align-items: center; gap: 9px; color: #078fd5;
-          font-size: 10px; font-weight: 800; letter-spacing: 1.8px;
-        }
-        .band-coming-live-dot {
-          display: inline-block; width: 7px; height: 7px; flex: 0 0 7px;
-          border-radius: 50%; background: #19b77b; box-shadow: 0 0 0 4px rgba(25,183,123,.12);
-        }
-        .band-coming-content h2 {
-          margin: 17px 0 12px; color: #101a39; font-size: clamp(34px,5vw,52px);
-          line-height: 1.12; letter-spacing: -2.2px; font-weight: 800;
-        }
-        .band-coming-content h2 em { color: #079be8; font-style: normal; }
-        .band-coming-description {
-          max-width: 560px; margin: 0 auto; color: #71819a;
-          font-size: 14px; line-height: 1.8;
-        }
-        .band-coming-preview {
-          position: relative; height: 205px; max-width: 470px; margin: 20px auto 14px;
-          display: flex; align-items: center; justify-content: center;
-        }
-        .band-preview-orbit {
-          position: absolute; width: 190px; height: 190px; border: 1px solid rgba(7,155,232,.15);
-          border-radius: 50%; animation: bandOrbit 18s linear infinite;
-        }
-        .band-preview-orbit-one { transform: scaleX(1.45) rotate(-24deg); }
-        .band-preview-orbit-two { transform: scaleX(.78) rotate(48deg); border-style: dashed; }
-        @keyframes bandOrbit { to { rotate: 360deg; } }
-        .band-preview-strap {
-          width: 112px; height: 164px; display: grid; place-items: center;
-          border-radius: 30px; transform: rotate(-13deg);
-          background: linear-gradient(100deg,#087dbb,#12a9ee 48%,#087dbb);
-          box-shadow: 0 20px 35px rgba(7,103,164,.24), inset 0 2px 4px rgba(255,255,255,.35);
-        }
-        .band-preview-face {
-          width: 88px; height: 88px; display: flex; flex-direction: column;
-          align-items: center; justify-content: center; gap: 3px; border-radius: 19px;
-          color: #078fd5; background: linear-gradient(145deg,#fff,#eaf7ff);
-          border: 1px solid rgba(255,255,255,.9); box-shadow: 0 5px 15px rgba(0,39,80,.18);
-        }
-        .band-preview-face span { font-size: 7px; font-weight: 900; letter-spacing: 1px; }
-        .band-preview-caption {
-          position: absolute; bottom: 0; color: #8a9ab0; font-size: 10px;
-          font-weight: 700; letter-spacing: .3px;
-        }
-        .band-coming-features {
-          display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px;
-          margin: 26px 0 24px; text-align: left;
-        }
-        .band-coming-features > div {
-          min-width: 0; display: flex; align-items: center; gap: 10px;
-          padding: 13px 12px; border: 1px solid #e6eef7; border-radius: 13px;
-          background: rgba(255,255,255,.78);
-        }
-        .band-feature-icon {
-          width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
-          border-radius: 10px; color: #079be8; background: #eaf6ff;
-        }
-        .band-coming-features strong { display: block; color: #243653; font-size: 11px; }
-        .band-coming-features small { display: block; margin-top: 3px; color: #91a0b4; font-size: 9px; line-height: 1.4; }
-        .band-coming-footer {
-          display: flex; align-items: center; justify-content: space-between; gap: 14px;
-          padding-top: 18px; border-top: 1px solid #e4edf6;
-        }
-        .band-coming-footer > span {
-          display: inline-flex; align-items: center; gap: 9px; color: #8292a8;
-          font-size: 11px; font-weight: 700;
-        }
-        .band-coming-footer button {
-          display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-          border: 0; border-radius: 10px; padding: 12px 16px; color: #fff;
-          background: linear-gradient(110deg,#079be8,#32b7f5); font: inherit;
-          font-size: 12px; font-weight: 800; cursor: pointer;
-          box-shadow: 0 7px 16px rgba(7,155,232,.2); transition: transform .2s, box-shadow .2s;
-        }
-        .band-coming-footer button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(7,155,232,.26); }
-        @media (max-width: 640px) {
-          .band-coming-soon { min-height: 0; padding: 38px 17px 24px; border-radius: 18px; }
-          .band-coming-content h2 { letter-spacing: -1.5px; }
-          .band-coming-description { font-size: 12.5px; }
-          .band-coming-preview { height: 190px; }
-          .band-coming-features { grid-template-columns: 1fr; gap: 8px; margin: 18px 0; }
-          .band-coming-features > div { padding: 10px 12px; }
-          .band-coming-features small { font-size: 10px; }
-          .band-coming-footer { align-items: stretch; flex-direction: column; }
-          .band-coming-footer button { width: 100%; }
-        }
-
         @media (max-width: 1150px) {
           .dash-sidebar {
             width: 225px;
@@ -3829,63 +3702,39 @@ export default function Dashboard() {
           )}
 
           {activePage === "Order a Band" && (
-            <section className="band-coming-soon">
-              <div className="band-coming-glow band-coming-glow-one" />
-              <div className="band-coming-glow band-coming-glow-two" />
-
-              <div className="band-coming-content">
-                <div className="band-coming-icon">
-                  <ShoppingBag size={27} />
-                  <span><Sparkles size={13} /></span>
+            <>
+              <section className="shop-hero">
+                <div className="shop-hero-copy">
+                  <span className="shop-eyebrow"><Sparkles size={14} /> SAFETY THAT STAYS WITH THEM</span>
+                  <h2>Give your family<br />a little more <em>peace of mind.</em></h2>
+                  <p>Choose a comfortable, QR-enabled RakshTag band. Every band can be linked to a family safety profile.</p>
+                  <div className="shop-hero-points"><span><ShieldCheck size={15}/> Durable & comfortable</span><span><QrCode size={15}/> Unique QR identity</span></div>
                 </div>
+                <div className="shop-hero-art"><div className="shop-orbit orbit-one"/><div className="shop-orbit orbit-two"/><div className="band-visual"><div className="band-strap"/><div className="band-face"><QrCode size={54}/><small>RAKSHTAG</small></div></div><span className="floating-tag">STAY CONNECTED</span></div>
+              </section>
 
-                <span className="band-coming-kicker">
-                  <span className="band-coming-live-dot" />
-                  THE RAKSHTAG BAND COLLECTION
-                </span>
-
-                <h2>Safety you can <em>wear.</em><br />Coming soon.</h2>
-                <p className="band-coming-description">
-                  We’re preparing our first collection of QR-enabled safety bands
-                  — thoughtfully designed for children, families and everyday essentials.
-                </p>
-
-                <div className="band-coming-preview">
-                  <div className="band-preview-orbit band-preview-orbit-one" />
-                  <div className="band-preview-orbit band-preview-orbit-two" />
-                  <div className="band-preview-strap">
-                    <div className="band-preview-face">
-                      <ShieldCheck size={24} />
-                      <span>RAKSHTAG</span>
-                      <QrCode size={37} />
-                    </div>
-                  </div>
-                  <span className="band-preview-caption">A little tag. A lot more peace of mind.</span>
-                </div>
-
-                <div className="band-coming-features">
-                  <div>
-                    <span className="band-feature-icon"><QrCode size={17} /></span>
-                    <span><strong>QR-enabled</strong><small>Connect to your safety profile</small></span>
-                  </div>
-                  <div>
-                    <span className="band-feature-icon"><Heart size={17} /></span>
-                    <span><strong>Made for families</strong><small>Designed for everyday comfort</small></span>
-                  </div>
-                  <div>
-                    <span className="band-feature-icon"><ShieldCheck size={17} /></span>
-                    <span><strong>Safety first</strong><small>Privacy-conscious by design</small></span>
-                  </div>
-                </div>
-
-                <div className="band-coming-footer">
-                  <span><span className="band-coming-live-dot" /> Launch preparations underway</span>
-                  <button type="button" onClick={() => notify("Thanks for your interest! Band ordering will open soon.")}>
-                    Notify me at launch <ArrowUpRight size={16} />
-                  </button>
-                </div>
+              <div className="shop-section-heading">
+                <div><span className="shop-kicker">THE RAKSHTAG COLLECTION</span><h2>Find the right band</h2><p>Available styles, ready to order.</p></div>
+                <button className="shop-cart-button" onClick={() => setShowBandOrder(true)}><ShoppingBag size={17}/> Cart <b>{bandCart.reduce((n, x) => n + x.qty, 0)}</b></button>
               </div>
-            </section>
+
+              <div className="band-product-grid">
+                {[
+                  { id: "kids", name: "Kids Safety Band", desc: "Lightweight everyday protection for little explorers.", price: 499, color: "#ffbd59", tone: "sunset", stock: "In stock", tag: "MOST POPULAR", icon: "KIDS" },
+                  { id: "classic", name: "Classic Safety Band", desc: "A clean, minimal fit for teens and adults.", price: 599, color: "#5c8cff", tone: "ocean", stock: "In stock", tag: "EVERYDAY PICK", icon: "CLASSIC" },
+                  { id: "premium", name: "Premium Reflective Band", desc: "A premium finish with added low-light visibility.", price: 799, color: "#a78bfa", tone: "violet", stock: "Limited stock", tag: "PREMIUM", icon: "PREMIUM" },
+                ].map((product) => (
+                  <article className="band-product-card" key={product.id}>
+                    <div className={`product-art ${product.tone}`}><span className="product-tag">{product.tag}</span><div className="product-band" style={{ "--band-color": product.color }}><div className="product-band-face"><QrCode size={36}/><small>ST</small></div></div><span className="product-stock"><i/> {product.stock}</span></div>
+                    <div className="product-details"><div className="product-title-row"><h3>{product.name}</h3><strong>₹{product.price}</strong></div><p>{product.desc}</p><div className="product-meta"><span><ShieldCheck size={14}/> QR linked</span><span><Heart size={14}/> Family ready</span></div><button className="product-add-btn" onClick={() => { setBandCart((prev) => { const found = prev.find((x) => x.id === product.id); return found ? prev.map((x) => x.id === product.id ? { ...x, qty: x.qty + 1 } : x) : [...prev, { ...product, qty: 1 }]; }); notify(`${product.name} added to your cart.`); }}><Plus size={16}/> Add to cart <ArrowUpRight size={15}/></button></div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="shop-trust-strip"><div><ShieldCheck size={20}/><span><b>Designed for safety</b><small>Comfort-first everyday wear</small></span></div><div><QrCode size={20}/><span><b>QR profile linking</b><small>Connect each band in your app</small></span></div><div><Package size={20}/><span><b>Order support</b><small>Delivery details collected at checkout</small></span></div></div>
+
+              {bandCart.length > 0 && <section className="cart-summary-panel"><div><span className="shop-kicker">YOUR SELECTION</span><h3>{bandCart.reduce((n, x) => n + x.qty, 0)} band(s) in your cart</h3><p>{bandCart.map((x) => `${x.name} × ${x.qty}`).join(" · ")}</p></div><div className="cart-summary-total"><strong>₹{bandCart.reduce((n, x) => n + x.price * x.qty, 0)}</strong><button className="primary-btn" onClick={() => setShowBandOrder(true)}>Continue to order <ChevronRight size={16}/></button></div></section>}
+            </>
           )}
 
           {activePage === "Settings" && (
