@@ -44,8 +44,8 @@ const QRScanPage = () => {
       english: "English",
       hindi: "हिन्दी",
       continue: "Continue",
-      found: "{t.found}",
-      thankScan: "{t.thankScan}",
+      found: "Have you found someone who is lost?",
+      thankScan: "Thank you for scanning! Let’s help them get home safely.",
       verifying: "Verifying QR code...",
       registeredProfile: "RakshTag Profile",
       safetyVerification: "Safety tag verification",
@@ -56,32 +56,32 @@ const QRScanPage = () => {
       scanSuccess: "The scan has been registered. The guardian has been alerted if their dashboard is connected.",
       scanPending: "Please wait while we securely verify this safety tag.",
       tryAgain: "Please try scanning this QR code again.",
-      callEmergency: "{t.callEmergency}",
-      emergencyDesc: "{t.emergencyDesc}",
-      tapCall: "{t.tapCall}",
-      shareLocation: "{t.shareLocation}",
-      locationDesc: "{t.locationDesc}",
+      callEmergency: "Call for Emergency Help",
+      emergencyDesc: "Call India’s emergency helpline at 112",
+      tapCall: "Tap to Call",
+      shareLocation: "Share Your Live Location",
+      locationDesc: "Share your precise GPS location with the family along with this scan",
       shared: "Shared",
       tapShare: "Tap to Share",
-      currentLocation: "{t.currentLocation}",
-      requesting: "{t.requesting}",
-      captured: "{t.captured}",
-      denied: "Location permission was denied. Tap {t.shareLocation} and allow access when prompted.",
-      unsupported: "{t.unsupported}",
-      locationError: "{t.locationError}",
+      currentLocation: "Your Current Location",
+      requesting: "Requesting location permission…",
+      captured: "Location captured successfully",
+      denied: "Location permission was denied. Tap Share Your Live Location and allow access when prompted.",
+      unsupported: "Your browser does not support location sharing.",
+      locationError: "We could not retrieve your location. Please try again.",
       latitude: "LATITUDE",
       longitude: "LONGITUDE",
       accuracy: "Estimated accuracy",
       metres: "metres",
-      viewMap: "{t.viewMap}",
-      retryPermission: "{t.retryPermission}",
-      enableLocation: "{t.enableLocation}",
+      viewMap: "View Location on Map",
+      retryPermission: "Request Location Permission Again",
+      enableLocation: "If permission is already blocked, enable location for this website in your browser settings, then try again.",
       tagline: "“Safety for Your Loved Ones,",
       taglineSecond: "Anywhere, Anytime”",
-      quickAction: "{t.quickAction}",
-      needHelp: "{t.needHelp}",
-      privacy: "{t.privacy}",
-      footer: "{t.footer}",
+      quickAction: "A small act of kindness can make a big difference. Thank you for helping.",
+      needHelp: "Need help? Contact RakshTag Support.",
+      privacy: "Your location is shared only with your permission. The scan can still be registered if you decline.",
+      footer: "A small effort to bring people back to their loved ones.",
       scanRegistered: "Scan registered",
       registeredTag: "Registered safety tag",
       safetyProfile: "Safety profile",
@@ -145,8 +145,16 @@ const QRScanPage = () => {
     setScanStatus("loading");
 
     try {
+      // Accept either a server origin or an API base URL ending in /api.
+      // This avoids malformed URLs and accidental /api/api duplication.
+      const normalizedBase = API_BASE_URL.trim().replace(/\/+$/, "");
+      const apiBase = /\/api$/i.test(normalizedBase)
+        ? normalizedBase
+        : `${normalizedBase}/api`;
+      const scanUrl = `${apiBase}/tags/scan/${encodeURIComponent(publicToken)}`;
+
       const response = await axios.post(
-        `${API_BASE_URL}tags/scan/${encodeURIComponent(publicToken)}`,
+        scanUrl,
         { location: capturedLocation },
         { withCredentials: false }
       );
