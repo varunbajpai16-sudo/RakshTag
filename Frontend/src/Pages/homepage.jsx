@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import RakshTagLoader from "./Loading.jsx";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import axios from "axios";
+import { setUser, clearUser } from "../features/auth.slice.js";
 import {
   ArrowRight,
   ShieldCheck,
@@ -99,11 +101,95 @@ function Brand() {
   );
 }
 
+
+function NavbarAvatar({ user }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const avatarUrl =
+    user?.avatar ||
+    user?.picture ||
+    user?.profilePicture;
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [avatarUrl]);
+
+  return (
+    <div className="navbar-avatar-btn">
+      {!imageFailed && avatarUrl ? (
+        <img
+          key={avatarUrl}
+          src={avatarUrl}
+          alt={user?.name || "User avatar"}
+          className="navbar-avatar"
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <div className="navbar-avatar-fallback">
+          {(user?.name || "U").charAt(0).toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_URL?.replace("/\\/+$/", "");
+
 export default function HomePage() {
+  const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.user);
-  const [loader, setLoader] = useState(true);
+  const [loader, setLoader] = useState(
+    () => !localStorage.getItem("loaderShown")
+  );
+  const [sessionChecked, setSessionChecked] = useState(false);
   const navigate = useNavigate();
   const [showDemo, setShowDemo] = useState(false);
+
+  // Restore the authenticated user from the HTTP-only session cookie.
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      try {
+        if (!API_BASE_URL) return;
+
+        const response = await axios.get(`${API_BASE_URL}/auth/me`, {
+          withCredentials: true,
+        });
+
+        if (!cancelled && response.data?.user) {
+          dispatch(setUser(response.data.user));
+        }
+      } catch (error) {
+        if (!cancelled && error.response?.status === 401) {
+          dispatch(clearUser());
+        } else if (!cancelled) {
+          console.error("Unable to restore RakshTag session:", error);
+        }
+      } finally {
+        if (!cancelled) setSessionChecked(true);
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
+  // Run the intro loader in an effect, never during render.
+  useEffect(() => {
+    if (!loader) return undefined;
+
+    const timer = setTimeout(() => {
+      localStorage.setItem("loaderShown", "true");
+      setLoader(false);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [loader]);
 
   useEffect(() => {
     if (!showDemo) return undefined;
@@ -121,14 +207,7 @@ export default function HomePage() {
     };
   }, [showDemo]);
 
-  if (loader && !localStorage.getItem("loaderShown")) {
-    setTimeout(() => {
-      localStorage.setItem("loaderShown", "true");
-      localStorage.getItem("google_token")
-        ? navigate("/dashboard")
-        : navigate("/");
-      setLoader(false);
-    }, 3000);
+  if (loader || !sessionChecked) {
     return <RakshTagLoader />;
   }
 
@@ -182,22 +261,12 @@ export default function HomePage() {
             {isAuthenticated && user ? (
               <button
                 type="button"
-                className="navbar-avatar-btn"
+                className="navbar-avatar-container"
                 onClick={() => navigate("/dashboard")}
                 title={user.name || "My Account"}
                 aria-label="Open dashboard"
               >
-                <img
-                  src={user.avatar || user.picture || "/default-avatar.png"}
-                  alt={user.name ? `${user.name}'s avatar` : "User avatar"}
-                  className="navbar-avatar"
-                  referrerPolicy="no-referrer"
-                  onError={(event) => {
-                    if (event.currentTarget.dataset.fallbackApplied) return;
-                    event.currentTarget.dataset.fallbackApplied = "true";
-                    event.currentTarget.src = "/default-avatar.png";
-                  }}
-                />
+                <NavbarAvatar user={user} />
               </button>
             ) : (
               <a
@@ -563,6 +632,16 @@ export default function HomePage() {
           .raksh-demo-modal { animation: none; }
         }
 
+        .navbar-avatar-container {
+          display: grid;
+          place-items: center;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: transparent;
+          cursor: pointer;
+        }
+
         .navbar-avatar-btn {
           display: grid;
           place-items: center;
@@ -574,11 +653,10 @@ export default function HomePage() {
           background: #fff;
           overflow: hidden;
           flex-shrink: 0;
-          cursor: pointer;
           transition: transform .2s ease, box-shadow .2s ease;
         }
 
-        .navbar-avatar-btn:hover {
+        .navbar-avatar-container:hover .navbar-avatar-btn {
           transform: scale(1.08);
           box-shadow: 0 4px 14px rgba(7, 155, 232, .25);
         }
@@ -589,6 +667,18 @@ export default function HomePage() {
           height: 100%;
           border-radius: 50%;
           object-fit: cover;
+        }
+
+        .navbar-avatar-fallback {
+          width: 100%;
+          height: 100%;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: #e7f5fd;
+          color: #079be8;
+          font-size: 19px;
+          font-weight: 800;
         }
       `}</style>
     </main>
