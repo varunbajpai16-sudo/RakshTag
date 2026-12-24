@@ -13,6 +13,9 @@ import {
   Backpack,
   KeyRound,
   Watch,
+  Car,
+  PawPrint,
+  Luggage,
   CheckCircle2,
   Play,
   ScanLine,
@@ -353,36 +356,47 @@ export default function HomePage() {
             <div className="art-orbit orbit-one" />
             <div className="art-orbit orbit-two" />
 
-            <div className="floating-label label-top">
+            <div className="floating-label label-one">
               <span className="mini-icon">
-                <Backpack size={24} />
+                <Users size={22} />
               </span>
               <b>
-                Bags &amp;
+                Family
                 <br />
-                Luggage
+                Safety
               </b>
             </div>
 
-            <div className="floating-label label-mid">
+            <div className="floating-label label-two">
+              <span className="mini-icon emerald">
+                <Car size={22} />
+              </span>
+              <b>
+                Vehicle
+                <br />
+                Safety
+              </b>
+            </div>
+
+            <div className="floating-label label-three">
+              <span className="mini-icon amber">
+                <PawPrint size={22} />
+              </span>
+              <b>
+                Animal
+                <br />
+                Safety
+              </b>
+            </div>
+
+            <div className="floating-label label-four">
               <span className="mini-icon violet">
-                <KeyRound size={23} />
+                <Luggage size={22} />
               </span>
               <b>
-                Keys &amp;
+                Luggage &amp;
                 <br />
-                Wallets
-              </b>
-            </div>
-
-            <div className="floating-label label-bottom">
-              <span className="mini-icon cyan">
-                <Watch size={25} />
-              </span>
-              <b>
-                Kids
-                <br />
-                Wristband
+                Accessories
               </b>
             </div>
 
