@@ -215,7 +215,7 @@ export default function Dashboard() {
       details.subCategory, details.assetType,
     ].filter(Boolean).join(" ").toLowerCase();
     if (explicit === "Vehicle" || category.includes("vehicle") ||
-        /\\b(vehicle|car|bike|motorcycle|scooter|auto-rickshaw|truck|van|helmet|rc book|registration|insurance|number plate|vehicle key|car key|bike key)\\b/.test(vehicleText)) return "Vehicle";
+        /\b(vehicle|car|bike|motorcycle|scooter|auto-rickshaw|truck|van|helmet|rc book|registration|insurance|number plate|vehicle key|car key|bike key)\b/.test(vehicleText)) return "Vehicle";
     if (explicit === "Family" || explicit === "Animal" || explicit === "Luggage") return explicit;
     if (tag?.itemType === "CHILD" || Boolean(details.familyMemberId)) return "Family";
     if (tag?.itemType === "ANIMAL" || category === "animal safety" || category === "pet safety") return "Animal";
@@ -690,14 +690,14 @@ export default function Dashboard() {
         itemName: form.name.trim(),
         itemType: form.itemType,
         ownerPhone,
+        // Keep itemDetails strictly within the controller's allowed fields.
+        // Vehicle grouping is inferred from this description by the dashboard.
         itemDetails: form.safetyGroup === "Vehicle"
-          ? { safetyGroup: "Vehicle", category: "Vehicle Safety", vehicleType: form.vehicleType }
-          : form.safetyGroup === "Family"
-          ? { safetyGroup: "Family", category: "Family Safety" }
-          : form.safetyGroup === "Animal"
-          ? { safetyGroup: "Animal", category: "Animal Safety" }
-          : form.safetyGroup === "Luggage"
-          ? { safetyGroup: "Luggage", category: "Luggage & Bags" }
+          ? form.itemType === "KEYS"
+            ? { keyType: "Vehicle key", description: `Vehicle Safety | ${form.vehicleType} | Vehicle key` }
+            : form.itemType === "ELECTRONICS"
+            ? { description: `Vehicle Safety | ${form.vehicleType} | Vehicle electronics` }
+            : { description: `Vehicle Safety | ${form.vehicleType} | Vehicle documents or accessories` }
           : {},
       });
       const data = getResponseData(response);
@@ -812,14 +812,14 @@ export default function Dashboard() {
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
         ownerPhone,
+        // The controller accepts only description/keyType for KEYS,
+        // description for OTHER, and its documented electronics fields.
         itemDetails: existingQrForm.category === "Vehicle Safety"
-          ? { safetyGroup: "Vehicle", category: "Vehicle Safety" }
-          : existingQrForm.category === "Animal Safety"
-          ? { safetyGroup: "Animal", category: "Animal Safety" }
-          : existingQrForm.category === "Family Safety" || existingQrForm.category === "Child Safety"
-          ? { safetyGroup: "Family", category: "Family Safety" }
-          : existingQrForm.category === "Luggage & Bags" || existingQrForm.category === "Travel & Luggage"
-          ? { safetyGroup: "Luggage", category: "Luggage & Bags" }
+          ? mapItemType(existingQrForm.category, existingQrForm.type) === "KEYS"
+            ? { keyType: "Vehicle key", description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle key` }
+            : mapItemType(existingQrForm.category, existingQrForm.type) === "ELECTRONICS"
+            ? { description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle electronics` }
+            : { description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle documents or accessories` }
           : {},
       });
       const data = getResponseData(response);
