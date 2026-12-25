@@ -28,7 +28,7 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     width: 1200,
     margin: 4,
     color: {
-      dark: "#000000",
+      dark: "#101827",
       light: "#FFFFFF",
     },
   });
@@ -50,323 +50,290 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     ? `data:image/png;base64,${fs.readFileSync(shieldPath).toString("base64")}`
     : logoData;
 
-  // 3. Create printable HTML
+  // 3. Create the portrait RakshTag QR card
+  const siteLabel = (() => {
+    try {
+      return new URL(scanUrl).hostname.replace(/^www\./, "");
+    } catch {
+      return "rakshtag.in";
+    }
+  })();
+
+  const safeItemName = escapeHtml(itemName || "Your belongings");
+
   const html = `
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8"/>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <style>
-* {
-  box-sizing: border-box;
-}
+  * { box-sizing: border-box; }
 
-@page {
-  size: 100mm 100mm;
-  margin: 0;
-}
+  @page {
+    size: 100mm 124mm;
+    margin: 0;
+  }
 
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100mm;
-  height: 100mm;
-  font-family: Arial, Helvetica, sans-serif;
-  background: white;
-  color: #080808;
-}
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100mm;
+    height: 124mm;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #101827;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 
-.tag {
-  position: relative;
-  width: 100mm;
-  height: 100mm;
-  padding: 7mm;
-}
+  body {
+    background:
+      radial-gradient(ellipse at 13% 8%, rgba(82, 159, 255, .19), transparent 38%),
+      radial-gradient(ellipse at 90% 78%, rgba(92, 151, 255, .12), transparent 38%),
+      linear-gradient(145deg, #eaf3ff 0%, #f7faff 53%, #edf4ff 100%);
+    overflow: hidden;
+  }
 
-/* Dashed cutting line */
+  .page {
+    position: relative;
+    width: 100mm;
+    height: 124mm;
+    padding: 7mm 7mm 5mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+  }
 
-.cut-line {
-  position: absolute;
-  inset: 2mm;
-  border: 0.4mm dashed #aaa;
-  border-radius: 8mm;
-}
+  .halo {
+    position: absolute;
+    width: 91mm;
+    height: 91mm;
+    border: .22mm solid rgba(45, 103, 190, .10);
+    border-radius: 50%;
+    top: 19mm;
+    left: 4.5mm;
+    pointer-events: none;
+  }
 
-/* Main border */
+  .halo::before, .halo::after {
+    content: "";
+    position: absolute;
+    border: .22mm solid rgba(45, 103, 190, .08);
+    border-radius: 50%;
+    inset: 7mm;
+  }
 
-.outer-border {
-  position: relative;
-  width: 86mm;
-  height: 86mm;
-  border: 0.9mm solid #397da1;
-  border-radius: 6mm;
-  background: white;
-  padding: 2mm;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: visible;
-}
+  .halo::after { inset: 14mm; }
 
-/* Top and bottom branding */
+  .brand {
+    position: relative;
+    z-index: 1;
+    height: 14mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2mm;
+  }
 
-.edge-text {
-  position: absolute;
-  z-index: 5;
-  background: white;
-  font-size: 7pt;
-  white-space: nowrap;
-  letter-spacing: 0.1px;
-  color: #111;
-}
+  .brand-logo {
+    width: 9mm;
+    height: 11mm;
+    object-fit: contain;
+  }
 
-.edge-top {
-  top: -4.5mm;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 2mm;
-}
+  .brand-name {
+    font-size: 27pt;
+    font-weight: 800;
+    letter-spacing: -1.1px;
+    line-height: 1;
+    color: #101827;
+    white-space: nowrap;
+  }
 
-.edge-bottom {
-  bottom: -4.5mm;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 2mm;
-}
+  .brand-name span { color: #2864d9; }
+  .brand-name sup {
+    font-size: 6pt;
+    vertical-align: top;
+    margin-left: .5mm;
+  }
 
-/* Correct vertical side branding */
+  .trust-pill {
+    position: relative;
+    z-index: 1;
+    margin-top: 2mm;
+    height: 7mm;
+    padding: 0 5mm;
+    border: .35mm solid #c8dcef;
+    border-radius: 20mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2mm;
+    color: #2862bf;
+    font-size: 9pt;
+    font-weight: 800;
+    letter-spacing: .15px;
+    background: rgba(255,255,255,.62);
+    white-space: nowrap;
+  }
 
-.edge-side {
-  position: absolute;
-  top: 50%;
-  writing-mode: vertical-rl;
-  font-size: 7pt;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-  background: white;
-  color: #111;
-  z-index: 5;
-  transform: translateY(-50%);
-}
+  .dot {
+    width: 2.2mm;
+    height: 2.2mm;
+    border-radius: 50%;
+    background: #18b889;
+  }
 
-.edge-left {
-  left: -5.2mm;
-  transform: translateY(-50%) rotate(180deg);
-}
+  .qr-card {
+    position: relative;
+    z-index: 1;
+    width: 80mm;
+    height: 80mm;
+    margin-top: 4mm;
+    padding: 7mm;
+    border: .25mm solid #dce8f5;
+    border-radius: 8mm;
+    background: #fff;
+    box-shadow: 0 3mm 9mm rgba(30, 65, 112, .10);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-.edge-right {
-  right: -5.2mm;
-}
+  .qr {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
 
-/* Header */
+  .qr-logo-wrap {
+    position: absolute;
+    width: 14mm;
+    height: 14mm;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border: .35mm solid #dce7f4;
+    border-radius: 3mm;
+    box-shadow: 0 1mm 3mm rgba(18, 39, 75, .12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2mm;
+  }
 
-.brand {
-  width: 100%;
-  height: 19mm;
-  flex: 0 0 19mm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2mm;
-}
+  .qr-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 
-.brand-logo {
-  width: 21mm;
-  height: 19mm;
-  object-fit: contain;
-}
+  .message {
+    position: relative;
+    z-index: 1;
+    margin-top: 4.5mm;
+    text-align: center;
+    width: 100%;
+  }
 
-.brand-info {
-  text-align: left;
-}
+  .headline {
+    margin: 0;
+    font-size: 22pt;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    color: #101827;
+  }
 
-.brand-name {
-  font-size: 22pt;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.7px;
-  white-space: nowrap;
-}
+  .subtitle {
+    margin: 1.8mm 0 0;
+    color: #4d5868;
+    font-size: 10pt;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
 
-.brand-name span {
-  color: #078fd8;
-}
+  .item-name {
+    margin-top: 1.4mm;
+    color: #2862bf;
+    font-size: 8pt;
+    font-weight: 700;
+  }
 
-.brand-name sup {
-  font-size: 7pt;
-}
+  .categories {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.7mm;
+    margin-top: 3.2mm;
+    width: 100%;
+  }
 
-.tagline {
-  font-size: 8pt;
-  font-weight: bold;
-  font-style: italic;
-  margin-top: 1.5mm;
-  white-space: nowrap;
-}
+  .category {
+    border-radius: 20mm;
+    padding: 1.7mm 3mm;
+    font-size: 7.2pt;
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+  }
 
-/* QR code */
+  .kids { color: #12628d; background: #dff2ff; }
+  .bags { color: #6235a7; background: #eee7ff; }
+  .keys { color: #167448; background: #def8e9; }
 
-.qr-container {
-  width: 47mm;
-  height: 47mm;
-  flex: 0 0 47mm;
-  position: relative;
-  margin-top: 1mm;
-}
-
-.qr {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.qr-logo {
-  position: absolute;
-  width: 12mm;
-  height: 12mm;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  object-fit: contain;
-  background: white;
-  padding: 0.7mm;
-  border-radius: 50%;
-}
-
-/* Instructions */
-
-.instruction {
-  margin-top: 2mm;
-  height: 4.5mm;
-  flex: 0 0 4.5mm;
-  font-size: 8.5pt;
-  font-weight: 800;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.bottom-row {
-  width: 100%;
-  height: 6mm;
-  flex: 0 0 6mm;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 2.5mm;
-  margin-top: 0.5mm;
-}
-
-.bottom-text {
-  font-size: 9pt;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.icons {
-  display: flex;
-  align-items: center;
-  gap: 2mm;
-  color: #397da1;
-  font-size: 14pt;
-  line-height: 1;
-}
-
-.icon-person {
-  font-size: 13pt;
-}
-
-.icon-dog {
-  font-size: 13pt;
-}
-
+  .site {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    padding-top: 3mm;
+    color: #2862bf;
+    font-size: 10pt;
+    font-weight: 800;
+    letter-spacing: .1px;
+  }
 </style>
 </head>
-
 <body>
+  <main class="page">
+    <div class="halo"></div>
 
-<div class="tag">
+    <header class="brand">
+      <img class="brand-logo" src="${shieldData}" alt="RakshTag shield"/>
+      <div class="brand-name">Raksh<span>Tag</span><sup>™</sup></div>
+    </header>
 
-  <div class="cut-line"></div>
-
-  <div class="outer-border">
-
-    <!-- Edge text -->
-
-    <div class="edge-text edge-top">
-      RakshTag™ · Wearable QR Tag · Safe Connection
+    <div class="trust-pill">
+      <span class="dot"></span>
+      <span>SAFETY, ONE SCAN AWAY</span>
     </div>
 
-    <div class="edge-text edge-bottom">
-      RakshTag™ · Wearable QR Tag · Safe Connection
-    </div>
-
-    <div class="edge-side edge-left">
-      RakshTag™ · Wearable QR Tag · Safe Connection
-    </div>
-
-    <div class="edge-side edge-right">
-      RakshTag™ · Wearable QR Tag · Safe Connection
-    </div>
-
-    <!-- Brand -->
-
-    <div class="brand">
-
-      <img class="brand-logo" src="${logoData}"/>
-
-      <div class="brand-info">
-
-        <div class="brand-name">
-          Raksh<span>Tag</span><sup>™</sup>
-        </div>
-
-        <div class="tagline">
-          One Scan. One Safe Connection.
-        </div>
-
+    <section class="qr-card" aria-label="RakshTag QR code">
+      <img class="qr" src="${qrCode}" alt="Scan this RakshTag QR code"/>
+      <div class="qr-logo-wrap">
+        <img class="qr-logo" src="${shieldData}" alt="RakshTag"/>
       </div>
+    </section>
 
-    </div>
+    <section class="message">
+      <h1 class="headline">Scan. Connect. Help.</h1>
+      <p class="subtitle">One scan opens RakshTag to protect what matters most.</p>
+      <div class="item-name">${safeItemName}</div>
+    </section>
 
-    <!-- QR -->
+    <section class="categories">
+      <span class="category kids">Kids Wristband</span>
+      <span class="category bags">Bags &amp; Luggage</span>
+      <span class="category keys">Keys &amp; Wallets</span>
+    </section>
 
-    <div class="qr-container">
-
-      <img class="qr" src="${qrCode}"/>
-
-      <img class="qr-logo" src="${shieldData}"/>
-
-    </div>
-
-    <!-- Instructions -->
-
-    <div class="instruction">
-      SCAN TO CONNECT WITH OWNER / FAMILY
-    </div>
-
-    <!-- Bottom row: safety icons and scan instruction -->
-
-    <div class="bottom-row">
-      <div class="icons" aria-label="Child and family">
-        <span>☺</span>
-        <span class="icon-person">♟</span>
-        <span class="icon-person">♙</span>
-      </div>
-
-      <div class="bottom-text">
-        SCAN ME IF FOUND
-      </div>
-
-      <div class="icons" aria-label="Pets and belongings">
-        <span class="icon-dog">🐕</span>
-        <span>▣</span>
-      </div>
-    </div>
-
-  </div>
-</div>
-
+    <footer class="site">${escapeHtml(siteLabel)}</footer>
+  </main>
 </body>
 </html>
   `;
@@ -382,7 +349,7 @@ html, body {
 
     await page.setViewport({
       width: 1000,
-      height: 1000,
+      height: 1240,
       deviceScaleFactor: 3,
     });
 
@@ -408,7 +375,7 @@ html, body {
     // 5. Generate printable PDF
     const pdf = await page.pdf({
       width: "100mm",
-      height: "100mm",
+      height: "124mm",
       printBackground: true,
       preferCSSPageSize: true,
       margin: {
