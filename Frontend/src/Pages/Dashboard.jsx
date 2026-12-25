@@ -47,6 +47,7 @@ import {
   ScanLine,
   PawPrint,
   Luggage,
+  Car,
 } from "lucide-react";
 
 const navItems = [
@@ -966,6 +967,7 @@ export default function Dashboard() {
     "Family Safety": "Family Safety",
     "Animal Safety": "Animal Safety",
     "Luggage Safety": "Luggage Safety",
+    "Vehicle Safety": "Vehicle Safety",
     "Scan Activity": "Scan Activity",
     "Location Map": "Child Scan Location Map",
     "Order a Band": "Shop Safety Bands",
@@ -3937,6 +3939,23 @@ export default function Dashboard() {
             </>
           )}
 
+          {activePage === "Vehicle Safety" && (
+            <section className="dash-panel" style={{ padding: "clamp(20px, 4vw, 36px)", maxWidth: 760, margin: "0 auto" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                <div style={{ width: 46, height: 46, display: "grid", placeItems: "center", borderRadius: 14, background: "#eef6ff", color: "#1678df" }}>
+                  <Car size={23} />
+                </div>
+                <div>
+                  <h2 style={{ margin: 0, color: "#172b4d" }}>Vehicle Safety</h2>
+                  <p style={{ margin: "4px 0 0", color: "#71809a", fontSize: 13 }}>Vehicle QR tags are coming soon.</p>
+                </div>
+              </div>
+              <p style={{ color: "#52627a", lineHeight: 1.6, margin: 0 }}>
+                This section is being prepared. Your existing family, animal, and luggage QR tags remain available from their respective sections.
+              </p>
+            </section>
+          )}
+
           {activePage === "Animal Safety" && (
             <>
               <section className="welcome-row">
@@ -4746,20 +4765,20 @@ export default function Dashboard() {
       )}
 
       {showMobileMore && (
-        <div className="mobile-more-menu">
-          <button onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); setShowMobileMore(false); }}>
+        <div className="mobile-more-menu" role="menu" aria-label="More dashboard sections">
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); setShowMobileMore(false); }}>
             <Car size={17} /> Vehicle Safety
           </button>
-          <button onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); setShowMobileMore(false); }}>
             <PawPrint size={17} /> Animal Safety
           </button>
-          <button onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); setShowMobileMore(false); }}>
             <Luggage size={17} /> Luggage Safety
           </button>
-          <button onClick={() => { setActivePage("Order a Band"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setActivePage("Order a Band"); setShowMobileMore(false); }}>
             <ShoppingBag size={17} /> Order a Band
           </button>
-          <button onClick={() => { setActivePage("Settings"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setActivePage("Settings"); setShowMobileMore(false); }}>
             <Settings size={17} /> Settings
           </button>
         </div>
