@@ -5025,6 +5025,65 @@ export default function Dashboard() {
         </div>
       )}
 
+      <style>{`
+        /* Responsive page layout: keep every dashboard section readable on phones */
+        .dash-content, .dash-main, .qr-dashboard { min-width: 0; }
+        .dash-content { box-sizing: border-box; }
+        .dash-content *, .dash-content *::before, .dash-content *::after { box-sizing: border-box; }
+        .dash-panel, .premium-panel, .simple-page-panel, .band-launch-page,
+        .location-map-layout, .location-map-panel, .location-summary-panel,
+        .location-history-panel, .activity-full { min-width: 0; max-width: 100%; }
+        .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .qr-table { min-width: 620px; }
+        .table-toolbar { min-width: 0; flex-wrap: wrap; }
+        .table-search { min-width: 0; max-width: 100%; }
+        .table-search input { min-width: 0; width: 100%; }
+        img, video, iframe, canvas { max-width: 100%; }
+        @media (max-width: 700px) {
+          .dash-content { padding: 16px 12px calc(96px + env(safe-area-inset-bottom)) !important; overflow-x: clip; }
+          .dash-content > * { max-width: 100%; }
+          .premium-stat-grid, .premium-overview-grid, .overview-main-grid,
+          .overview-grid, .location-map-layout, .location-map-grid,
+          .family-grid, .band-product-grid { grid-template-columns: minmax(0, 1fr) !important; }
+          .overview-category-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+          .overview-cat-card { min-width: 0; padding: 12px 10px !important; gap: 8px; }
+          .overview-cat-card > div { min-width: 0; }
+          .overview-cat-card strong, .overview-cat-card span { overflow-wrap: anywhere; }
+          .premium-stat-card, .dash-panel, .premium-insights-panel,
+          .simple-page-panel, .location-map-panel, .location-summary-panel,
+          .location-history-panel, .activity-full { width: 100%; min-width: 0; }
+          .panel-heading { gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+          .panel-heading > div { min-width: 0; max-width: 100%; }
+          .panel-heading h3, .panel-heading p { overflow-wrap: anywhere; }
+          .table-toolbar { display: flex; align-items: stretch; gap: 9px; }
+          .table-search { flex: 1 1 100%; width: 100% !important; }
+          .filter-select { flex: 1 1 100%; width: 100%; min-width: 0; }
+          .tag-filter-tabs { display: flex; max-width: 100%; overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+          .tag-filter-tab { flex: 0 0 auto; }
+          .location-map-layout { display: flex; flex-direction: column; }
+          .location-map-panel, .location-summary-panel, .location-history-panel { overflow: hidden; }
+          .map-container, .map-wrapper, .location-map, .leaflet-container { max-width: 100%; }
+          .dash-content button, .dash-content a { max-width: 100%; }
+          .create-modal, .item-modal, .qr-preview-modal { width: calc(100vw - 24px) !important; max-width: 480px !important; max-height: calc(100dvh - 24px) !important; overflow-y: auto; }
+          .form-group, .form-control { min-width: 0; max-width: 100%; }
+          .form-control { width: 100%; }
+          .modal-backdrop { align-items: flex-start !important; overflow-y: auto; }
+          .mobile-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+          .mobile-bottom-nav button { min-width: 0; }
+        }
+        @media (max-width: 420px) {
+          .dash-content { padding-left: 10px !important; padding-right: 10px !important; }
+          .overview-category-strip { gap: 7px; }
+          .overview-cat-card { padding: 10px 8px !important; }
+          .overview-cat-icon { flex: 0 0 30px; width: 30px; height: 30px; }
+          .overview-cat-card strong { font-size: 10px !important; line-height: 1.35; }
+          .overview-cat-card div > span { font-size: 9px !important; line-height: 1.35; }
+          .panel-heading { padding-left: 13px; padding-right: 13px; }
+          .mobile-bottom-nav { padding-left: 3px; padding-right: 3px; }
+          .mobile-bottom-nav button { font-size: 7px; }
+        }
+      `}</style>
+
       {toast && (
         <div className="dash-toast">
           <CheckCircle2 size={16} color="#75dfaa" />
