@@ -3772,7 +3772,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`overview-cat-card cat-blue ${overviewTagFilter === "Family" ? "active" : ""}`}
-                  onClick={() => setOverviewTagFilter((prev) => (prev === "Family" ? "All" : "Family"))}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Family Safety"); }}
                 >
                   <span className="overview-cat-icon"><Users size={18} /></span>
                   <div>
@@ -3783,7 +3783,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`overview-cat-card cat-amber ${overviewTagFilter === "Animal" ? "active" : ""}`}
-                  onClick={() => setOverviewTagFilter((prev) => (prev === "Animal" ? "All" : "Animal"))}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Animal Safety"); }}
                 >
                   <span className="overview-cat-icon"><PawPrint size={18} /></span>
                   <div>
@@ -3794,7 +3794,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`overview-cat-card cat-purple ${overviewTagFilter === "Luggage" ? "active" : ""}`}
-                  onClick={() => setOverviewTagFilter((prev) => (prev === "Luggage" ? "All" : "Luggage"))}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Luggage Safety"); }}
                 >
                   <span className="overview-cat-icon"><Luggage size={18} /></span>
                   <div>
@@ -3805,7 +3805,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   className={`overview-cat-card cat-coral ${overviewTagFilter === "Vehicle" ? "active" : ""}`}
-                  onClick={() => setOverviewTagFilter((prev) => (prev === "Vehicle" ? "All" : "Vehicle"))}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Vehicle Safety"); }}
                 >
                   <span className="overview-cat-icon"><Car size={18} /></span>
                   <div>
