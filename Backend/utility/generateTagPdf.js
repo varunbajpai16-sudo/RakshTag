@@ -143,7 +143,7 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     position: relative;
     width: 100mm;
     height: 124mm;
-    padding: 7mm 7mm 5mm;
+    padding: 5.5mm 7mm 4mm;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -174,7 +174,7 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
   .brand {
     position: relative;
     z-index: 1;
-    height: 14mm;
+    height: 12mm;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -206,8 +206,8 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
   .trust-pill {
     position: relative;
     z-index: 1;
-    margin-top: 2mm;
-    height: 7mm;
+    margin-top: 1.5mm;
+    height: 6.5mm;
     padding: 0 5mm;
     border: .35mm solid #c8dcef;
     border-radius: 20mm;
@@ -233,10 +233,11 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
   .qr-card {
     position: relative;
     z-index: 1;
-    width: 80mm;
-    height: 80mm;
-    margin-top: 4mm;
-    padding: 7mm;
+    width: 66mm;
+    height: 66mm;
+    flex: 0 0 66mm;
+    margin-top: 3mm;
+    padding: 5.5mm;
     border: .25mm solid #dce8f5;
     border-radius: 8mm;
     background: #fff;
@@ -280,14 +281,14 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
   .message {
     position: relative;
     z-index: 1;
-    margin-top: 4.5mm;
+    margin-top: 3mm;
     text-align: center;
     width: 100%;
   }
 
   .headline {
     margin: 0;
-    font-size: 22pt;
+    font-size: 20pt;
     line-height: 1.08;
     font-weight: 800;
     letter-spacing: -.6px;
@@ -297,16 +298,9 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
   .subtitle {
     margin: 1.8mm 0 0;
     color: #4d5868;
-    font-size: 10pt;
-    line-height: 1.25;
+    font-size: 9pt;
+    line-height: 1.2;
     white-space: nowrap;
-  }
-
-  .item-name {
-    margin-top: 1.4mm;
-    color: #2862bf;
-    font-size: 8pt;
-    font-weight: 700;
   }
 
   .categories {
@@ -316,14 +310,14 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     justify-content: center;
     align-items: center;
     gap: 1.7mm;
-    margin-top: 3.2mm;
+    margin-top: 2.5mm;
     width: 100%;
   }
 
   .category {
     border-radius: 20mm;
-    padding: 1.7mm 3mm;
-    font-size: 7.2pt;
+    padding: 1.5mm 2.7mm;
+    font-size: 7pt;
     line-height: 1;
     font-weight: 700;
     white-space: nowrap;
@@ -337,9 +331,9 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     position: relative;
     z-index: 1;
     margin-top: auto;
-    padding-top: 3mm;
+    padding-top: 2mm;
     color: #2862bf;
-    font-size: 10pt;
+    font-size: 9pt;
     font-weight: 800;
     letter-spacing: .1px;
   }
@@ -369,7 +363,6 @@ export const generateTagPdf = async ({ scanUrl, itemName }) => {
     <section class="message">
       <h1 class="headline">Scan. Connect. Help.</h1>
       <p class="subtitle">One scan opens RakshTag to protect what matters most.</p>
-      <div class="item-name">${safeItemName}</div>
     </section>
 
     <section class="categories">
