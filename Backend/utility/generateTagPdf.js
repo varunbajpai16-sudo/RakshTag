@@ -205,25 +205,14 @@ html, body {
   white-space: nowrap;
 }
 
-/* Item name */
-
-.item-name {
-  height: 4mm;
-  flex: 0 0 4mm;
-  font-size: 9pt;
-  font-weight: bold;
-  text-align: center;
-  margin-top: 0.5mm;
-}
-
 /* QR code */
 
 .qr-container {
-  width: 41mm;
-  height: 41mm;
-  flex: 0 0 41mm;
+  width: 47mm;
+  height: 47mm;
+  flex: 0 0 47mm;
   position: relative;
-  margin-top: 0.5mm;
+  margin-top: 1mm;
 }
 
 .qr {
@@ -234,8 +223,8 @@ html, body {
 
 .qr-logo {
   position: absolute;
-  width: 9mm;
-  height: 9mm;
+  width: 12mm;
+  height: 12mm;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -249,40 +238,46 @@ html, body {
 
 .instruction {
   margin-top: 2mm;
-  height: 4mm;
-  flex: 0 0 4mm;
+  height: 4.5mm;
+  flex: 0 0 4.5mm;
   font-size: 8.5pt;
   font-weight: 800;
   text-align: center;
   white-space: nowrap;
 }
 
-.bottom-text {
-  height: 4mm;
-  flex: 0 0 4mm;
-  margin-top: 0.5mm;
-  font-size: 9pt;
-  font-weight: 800;
-  text-align: center;
-}
-
-/* Bottom icons */
-
-.icons {
+.bottom-row {
   width: 100%;
-  height: 5mm;
-  flex: 0 0 5mm;
+  height: 6mm;
+  flex: 0 0 6mm;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 5mm;
+  gap: 2.5mm;
   margin-top: 0.5mm;
 }
 
-.icons img {
-  width: 5mm;
-  height: 5mm;
-  object-fit: contain;
+.bottom-text {
+  font-size: 9pt;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  color: #397da1;
+  font-size: 14pt;
+  line-height: 1;
+}
+
+.icon-person {
+  font-size: 13pt;
+}
+
+.icon-dog {
+  font-size: 13pt;
 }
 
 </style>
@@ -334,12 +329,6 @@ html, body {
 
     </div>
 
-    <!-- Item -->
-
-    <div class="item-name">
-      ${escapeHtml(itemName || "RakshTag")}
-    </div>
-
     <!-- QR -->
 
     <div class="qr-container">
@@ -356,18 +345,23 @@ html, body {
       SCAN TO CONNECT WITH OWNER / FAMILY
     </div>
 
-    <div class="bottom-text">
-      SCAN ME IF FOUND
-    </div>
+    <!-- Bottom row: safety icons and scan instruction -->
 
-    <!-- Bottom icons -->
+    <div class="bottom-row">
+      <div class="icons" aria-label="Child and family">
+        <span>☺</span>
+        <span class="icon-person">♟</span>
+        <span class="icon-person">♙</span>
+      </div>
 
-    <div class="icons">
-      <span style="color:#397da1;font-size:15pt">☺</span>
-      <span style="color:#397da1;font-size:15pt">♟</span>
-      <span style="color:#397da1;font-size:15pt">♙</span>
-      <span style="color:#397da1;font-size:15pt">🐕</span>
-      <span style="color:#397da1;font-size:15pt">▣</span>
+      <div class="bottom-text">
+        SCAN ME IF FOUND
+      </div>
+
+      <div class="icons" aria-label="Pets and belongings">
+        <span class="icon-dog">🐕</span>
+        <span>▣</span>
+      </div>
     </div>
 
   </div>
