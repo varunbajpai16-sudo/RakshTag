@@ -1,17 +1,27 @@
 import React, { useEffect, useState } from "react";
 
-export default function RakshTagLoader() {
-  const [progress, setProgress] = useState(8);
+export default function RakshTagLoader({ isComplete = false }) {
+  const [progress, setProgress] = useState(4);
 
   useEffect(() => {
-    let value = 8;
+    // Progress is deliberately time-based, not tied to a guessed API duration.
+    // It advances slowly and waits at 94% until the session API request finishes.
+    const startedAt = Date.now();
     const timer = window.setInterval(() => {
-      value = Math.min(value + Math.max(1, Math.round((94 - value) * 0.12)), 94);
-      setProgress(value);
-    }, 180);
+      if (isComplete) {
+        setProgress(100);
+        window.clearInterval(timer);
+        return;
+      }
+
+      const elapsed = (Date.now() - startedAt) / 1000;
+      // Ease from 4% toward 94% over time; never report completion prematurely.
+      const target = 4 + 90 * (1 - Math.exp(-elapsed / 9));
+      setProgress(Math.min(94, Math.max(4, Math.floor(target))));
+    }, 250);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isComplete]);
 
   return (
     <main className="rt-loader" role="status" aria-live="polite" aria-label="Loading RakshTag">
@@ -213,7 +223,7 @@ export default function RakshTagLoader() {
           border-radius: inherit;
           background: linear-gradient(90deg, #079be8, #55c4f6);
           box-shadow: 0 0 12px rgba(7,155,232,.35);
-          transition: width .22s ease;
+          transition: width .45s cubic-bezier(.2,.75,.25,1);
         }
 
         .rt-loader-progress-meta {

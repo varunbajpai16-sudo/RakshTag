@@ -211,7 +211,7 @@ export default function HomePage() {
   }, [showDemo]);
 
   if (loader || !sessionChecked) {
-    return <RakshTagLoader />;
+    return <RakshTagLoader isComplete={sessionChecked} />;
   }
 
   return (
