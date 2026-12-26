@@ -2545,6 +2545,10 @@ export default function Dashboard() {
           border-radius: 10px;
         }
 
+        .qr-mobile-pdf-fallback {
+          display: none;
+        }
+
         .qr-preview-pdf {
           display: block;
           width: 100%;
@@ -2554,6 +2558,69 @@ export default function Dashboard() {
           border-radius: 13px;
           background: #f8fafc;
           margin: 0 auto 16px;
+        }
+
+        @media (max-width: 640px) {
+          .qr-preview-modal {
+            width: calc(100vw - 20px);
+            max-width: none;
+            max-height: calc(100dvh - 20px);
+            overflow-y: auto;
+            padding: 17px;
+            border-radius: 18px;
+          }
+
+          .qr-preview-modal .modal-top h2 {
+            font-size: 20px;
+          }
+
+          .qr-preview-pdf {
+            display: none;
+          }
+
+          .qr-mobile-pdf-fallback {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 24px 12px;
+            color: #079be8;
+            background: #f4faff;
+            border: 1px dashed #b8dcf5;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            text-align: center;
+          }
+
+          .qr-mobile-pdf-fallback strong {
+            margin: 0;
+            color: #172746;
+            font-size: 15px;
+          }
+
+          .qr-mobile-pdf-fallback span {
+            color: #71809c;
+            font-size: 12px;
+            line-height: 1.55;
+          }
+
+          .qr-mobile-pdf-fallback .primary-btn {
+            width: 100%;
+            min-height: 44px;
+          }
+
+          .qr-preview-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
+          }
+
+          .qr-preview-actions > a,
+          .qr-preview-actions > button {
+            width: 100%;
+            min-height: 44px;
+            justify-content: center;
+          }
         }
 
         .qr-pdf-loading {
@@ -4814,15 +4881,32 @@ export default function Dashboard() {
 
             <div className="qr-preview-card">
               {qrPdfLoading && !qrPreviewItem.pdfUrl ? (
-                <div className="qr-pdf-loading">Generating your QR code…</div>
+                <div className="qr-pdf-loading">Preparing your QR code…</div>
               ) : qrPreviewItem.pdfUrl ? (
-                <iframe
-                  className="qr-preview-pdf"
-                  src={qrPreviewItem.pdfUrl}
-                  title={`Generated QR PDF for ${qrPreviewItem.name}`}
-                />
+                <>
+                  <div className="qr-mobile-pdf-fallback">
+                    <QrCode size={42} />
+                    <strong>Your QR PDF is ready</strong>
+                    <span>On phones, open the PDF separately to view or save the QR code. Embedded PDF previews are not supported by every mobile browser.</span>
+                    <a
+                      className="primary-btn"
+                      href={qrPreviewItem.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: "none", justifyContent: "center" }}
+                    >
+                      <Eye size={15} /> Open QR PDF
+                    </a>
+                  </div>
+                  <iframe
+                    className="qr-preview-pdf"
+                    src={qrPreviewItem.pdfUrl}
+                    title={`Generated QR PDF for ${qrPreviewItem.name}`}
+                    loading="lazy"
+                  />
+                </>
               ) : (
-                <div className="qr-pdf-loading">QR PDF is not available.</div>
+                <div className="qr-pdf-loading">QR PDF is not available. Please try opening this QR again.</div>
               )}
               <strong>{qrPreviewItem.name}</strong>
               <span className="offline-tag-id">
@@ -4830,17 +4914,27 @@ export default function Dashboard() {
               </span>
               <small>Keep this ID visible so someone can call your emergency helpline without internet.</small>
             </div>
-
             <div className="qr-preview-actions">
               {qrPreviewItem.pdfUrl && (
-                <a
-                  className="primary-btn"
-                  href={qrPreviewItem.pdfUrl}
-                  download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
-                  style={{ textDecoration: "none" }}
-                >
-                  <Download size={15} /> Download QR PDF
-                </a>
+                <>
+                  <a
+                    className="primary-btn"
+                    href={qrPreviewItem.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ textDecoration: "none" }}
+                  >
+                    <Eye size={15} /> Open PDF
+                  </a>
+                  <a
+                    className="secondary-btn"
+                    href={qrPreviewItem.pdfUrl}
+                    download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
+                    style={{ textDecoration: "none" }}
+                  >
+                    <Download size={15} /> Download PDF
+                  </a>
+                </>
               )}
               <button
                 className="secondary-btn"
