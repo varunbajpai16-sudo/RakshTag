@@ -146,6 +146,7 @@ export const createTag = asyncHandler(async (req, res) => {
   const generatedPdf = await generateTagPdf({
     scanUrl,
     itemName: itemName.trim(),
+    tagid,
   });
 
   // Convert PDF Uint8Array into Node.js Buffer
