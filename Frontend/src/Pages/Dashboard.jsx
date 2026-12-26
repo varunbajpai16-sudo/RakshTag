@@ -52,7 +52,7 @@ import {
 
 // Keep Indian mobile numbers as 10 digits in form state and add +91 for API requests.
 const getIndianMobileDigits = (value) => {
-  let digits = String(value || "").replace(/\\D/g, "");
+  let digits = String(value || "").replace(/\D/g, "");
   if (digits.startsWith("91") && digits.length > 10) digits = digits.slice(2);
   return digits.slice(0, 10);
 };
@@ -4595,7 +4595,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Age (optional)</label><input className="form-control" type="number" min="0" value={memberForm.age} onChange={(e) => setMemberForm({ ...memberForm, age: e.target.value })} /></div>
               <div className="form-group">
                 <label>Family / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
-                <div style={ display: "flex", alignItems: "stretch", width: "100%" }>
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
                   <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
                   <input
                     className="form-control"
@@ -4644,7 +4644,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Person or item name</label><input className="form-control" value={existingQrForm.name} onChange={(e) => setExistingQrForm({ ...existingQrForm, name: e.target.value })} placeholder="e.g. Aarav's Safety Band" required /></div>
               <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Family Safety</option><option>Child Safety</option><option>Animal Safety</option><option>Luggage &amp; Bags</option><option>Personal Belongings</option><option>Electronics</option><option>Travel &amp; Luggage</option><option>Vehicle Safety</option><option>Other</option></select></div>
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
-              <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><div style={ display: "flex", alignItems: "stretch", width: "100%" }><span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span><input className="form-control" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: getIndianMobileDigits(e.target.value) })} placeholder="9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" required /></div><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
+              <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><div style={{ display: "flex", alignItems: "stretch", width: "100%" }}><span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span><input className="form-control" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: getIndianMobileDigits(e.target.value) })} placeholder="9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" required /></div><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
               <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
@@ -4683,7 +4683,18 @@ export default function Dashboard() {
             <form onSubmit={handleCreate}>
               <div className="form-group">
                 <label>Item or profile name</label>
-                <div style={ display: "flex", alignItems: "stretch", width: "100%" }>
+                <input
+                  className="form-control"
+                  placeholder="e.g. School Backpack"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
                   <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
                   <input
                     className="form-control"
@@ -4700,22 +4711,6 @@ export default function Dashboard() {
                     required
                   />
                 </div>
-              </div>
-
-              <div className="form-group">
-                <label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
-                <input
-                  className="form-control"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="e.g. +91 9876543210"
-                  value={form.ownerPhone}
-                  onChange={(e) => setForm({ ...form, ownerPhone: e.target.value })}
-                  pattern="\+?[0-9]{10,15}"
-                  title="Enter 10–15 digits, optionally starting with +"
-                  required
-                />
                 <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
                   This number is required for emergency contact and will not be shown publicly on the QR scan page.
                 </small>
