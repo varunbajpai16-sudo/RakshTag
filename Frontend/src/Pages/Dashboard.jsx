@@ -196,45 +196,7 @@ export default function Dashboard() {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("") || "U";
-  const [activePage, setActivePageState] = useState("Overview");
-  const activePageRef = useRef("Overview");
-
-  const setActivePage = (nextPage) => {
-    if (!nextPage || nextPage === activePageRef.current) return;
-    activePageRef.current = nextPage;
-    setActivePageState(nextPage);
-    if (typeof window !== "undefined") {
-      const targetUrl = window.location.pathname + window.location.search;
-      window.history.pushState(
-        { ...(window.history.state || {}), dashboardPage: nextPage },
-        "",
-        targetUrl
-      );
-    }
-  };
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const currentUrl = window.location.pathname + window.location.search;
-    if (!window.history.state?.dashboardPage) {
-      window.history.replaceState(
-        { ...(window.history.state || {}), dashboardPage: "Overview" },
-        "",
-        currentUrl
-      );
-    }
-
-    const handlePopState = (event) => {
-      const targetPage = event.state?.dashboardPage;
-      if (targetPage) {
-        activePageRef.current = targetPage;
-        setActivePageState(targetPage);
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  const [activePage, setActivePage] = useState("Overview");
   const itemTypeToUi = (value) => ({
     CHILD: "Child / Family", BAG: "Bag / Luggage", ELECTRONICS: "Electronics",
     KEYS: "Keys", ANIMAL: "Animal", OTHER: "Other",
@@ -2562,6 +2524,48 @@ export default function Dashboard() {
           background: #eaf7ff;
         }
 
+        .qr-preview-actions {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+          flex-wrap: nowrap;
+        }
+
+        .qr-preview-actions .qr-download-btn {
+          flex: 0 0 auto;
+          min-width: 154px;
+          min-height: 46px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 0 18px;
+          border: 1px solid #dce6f1;
+          border-radius: 12px;
+          background: #fff;
+          color: #40516d;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1;
+          text-decoration: none;
+          white-space: nowrap;
+          box-shadow: 0 3px 10px rgba(26, 55, 94, .04);
+          transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .qr-preview-actions .qr-download-btn:hover {
+          border-color: #a9d9f5;
+          background: #f2faff;
+          color: #087fc0;
+          transform: translateY(-1px);
+        }
+
+        .qr-preview-actions .qr-download-btn svg {
+          flex: 0 0 auto;
+        }
+
         .qr-preview-card {
           background: #fff;
           border: 1px solid #e5ebf4;
@@ -2583,10 +2587,6 @@ export default function Dashboard() {
           border-radius: 10px;
         }
 
-        .qr-mobile-pdf-fallback {
-          display: none;
-        }
-
         .qr-preview-pdf {
           display: block;
           width: 100%;
@@ -2596,69 +2596,6 @@ export default function Dashboard() {
           border-radius: 13px;
           background: #f8fafc;
           margin: 0 auto 16px;
-        }
-
-        @media (max-width: 640px) {
-          .qr-preview-modal {
-            width: calc(100vw - 20px);
-            max-width: none;
-            max-height: calc(100dvh - 20px);
-            overflow-y: auto;
-            padding: 17px;
-            border-radius: 18px;
-          }
-
-          .qr-preview-modal .modal-top h2 {
-            font-size: 20px;
-          }
-
-          .qr-preview-pdf {
-            display: none;
-          }
-
-          .qr-mobile-pdf-fallback {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            padding: 24px 12px;
-            color: #079be8;
-            background: #f4faff;
-            border: 1px dashed #b8dcf5;
-            border-radius: 14px;
-            margin-bottom: 14px;
-            text-align: center;
-          }
-
-          .qr-mobile-pdf-fallback strong {
-            margin: 0;
-            color: #172746;
-            font-size: 15px;
-          }
-
-          .qr-mobile-pdf-fallback span {
-            color: #71809c;
-            font-size: 12px;
-            line-height: 1.55;
-          }
-
-          .qr-mobile-pdf-fallback .primary-btn {
-            width: 100%;
-            min-height: 44px;
-          }
-
-          .qr-preview-actions {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 9px;
-          }
-
-          .qr-preview-actions > a,
-          .qr-preview-actions > button {
-            width: 100%;
-            min-height: 44px;
-            justify-content: center;
-          }
         }
 
         .qr-pdf-loading {
@@ -3332,7 +3269,8 @@ export default function Dashboard() {
          .qr-preview-modal .modal-top h2 { font-size:21px; }
          .qr-preview-card { padding:10px; }
          .qr-preview-pdf { height:46vh; min-height:290px; }
-         .qr-preview-actions { justify-content:stretch; }
+         .qr-preview-actions { justify-content:stretch; gap:9px; }
+         .qr-preview-actions .qr-download-btn { flex:1 1 auto; min-width:0; width:100%; }
          .form-control { min-height:44px; font-size:16px; }
          .dash-toast {
            left:50%;
@@ -4919,32 +4857,15 @@ export default function Dashboard() {
 
             <div className="qr-preview-card">
               {qrPdfLoading && !qrPreviewItem.pdfUrl ? (
-                <div className="qr-pdf-loading">Preparing your QR code…</div>
+                <div className="qr-pdf-loading">Generating your QR code…</div>
               ) : qrPreviewItem.pdfUrl ? (
-                <>
-                  <div className="qr-mobile-pdf-fallback">
-                    <QrCode size={42} />
-                    <strong>Your QR PDF is ready</strong>
-                    <span>On phones, open the PDF separately to view or save the QR code. Embedded PDF previews are not supported by every mobile browser.</span>
-                    <a
-                      className="primary-btn"
-                      href={qrPreviewItem.pdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ textDecoration: "none", justifyContent: "center" }}
-                    >
-                      <Eye size={15} /> Open QR PDF
-                    </a>
-                  </div>
-                  <iframe
-                    className="qr-preview-pdf"
-                    src={qrPreviewItem.pdfUrl}
-                    title={`Generated QR PDF for ${qrPreviewItem.name}`}
-                    loading="lazy"
-                  />
-                </>
+                <iframe
+                  className="qr-preview-pdf"
+                  src={qrPreviewItem.pdfUrl}
+                  title={`Generated QR PDF for ${qrPreviewItem.name}`}
+                />
               ) : (
-                <div className="qr-pdf-loading">QR PDF is not available. Please try opening this QR again.</div>
+                <div className="qr-pdf-loading">QR PDF is not available.</div>
               )}
               <strong>{qrPreviewItem.name}</strong>
               <span className="offline-tag-id">
@@ -4952,27 +4873,18 @@ export default function Dashboard() {
               </span>
               <small>Keep this ID visible so someone can call your emergency helpline without internet.</small>
             </div>
+
             <div className="qr-preview-actions">
               {qrPreviewItem.pdfUrl && (
-                <>
-                  <a
-                    className="primary-btn"
-                    href={qrPreviewItem.pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ textDecoration: "none" }}
-                  >
-                    <Eye size={15} /> Open PDF
-                  </a>
-                  <a
-                    className="secondary-btn"
-                    href={qrPreviewItem.pdfUrl}
-                    download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
-                    style={{ textDecoration: "none" }}
-                  >
-                    <Download size={15} /> Download PDF
-                  </a>
-                </>
+                <a
+                  className="secondary-btn qr-download-btn"
+                  href={qrPreviewItem.pdfUrl}
+                  download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
+                  aria-label="Download QR code PDF"
+                >
+                  <Download size={16} strokeWidth={2.2} />
+                  <span>Download PDF</span>
+                </a>
               )}
               <button
                 className="secondary-btn"
