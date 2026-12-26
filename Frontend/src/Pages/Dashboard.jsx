@@ -679,60 +679,108 @@ export default function Dashboard() {
       return;
     }
     const ownerPhone = form.ownerPhone.trim();
-    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
+    if (!/^\\+?[0-9]{10,15}$/.test(ownerPhone)) {
       notify("Enter a valid owner or parent phone number (10–15 digits).");
       return;
     }
 
+    const tagPayload = {
+      itemName: form.name.trim(),
+      itemType: form.itemType,
+      ownerPhone,
+      itemDetails: form.safetyGroup === "Vehicle"
+        ? form.itemType === "KEYS"
+          ? { keyType: "Vehicle key", description: `Vehicle Safety | ${form.vehicleType} | Vehicle key` }
+          : form.itemType === "ELECTRONICS"
+          ? { description: `Vehicle Safety | ${form.vehicleType} | Vehicle electronics` }
+          : { description: `Vehicle Safety | ${form.vehicleType} | Vehicle documents or accessories` }
+        : {},
+    };
+
     setApiBusy(true);
     try {
-      const response = await axiosInstance.post("/tags/create", {
-        itemName: form.name.trim(),
-        itemType: form.itemType,
-        ownerPhone,
-        // Keep itemDetails strictly within the controller's allowed fields.
-        // Vehicle grouping is inferred from this description by the dashboard.
-        itemDetails: form.safetyGroup === "Vehicle"
-          ? form.itemType === "KEYS"
-            ? { keyType: "Vehicle key", description: `Vehicle Safety | ${form.vehicleType} | Vehicle key` }
-            : form.itemType === "ELECTRONICS"
-            ? { description: `Vehicle Safety | ${form.vehicleType} | Vehicle electronics` }
-            : { description: `Vehicle Safety | ${form.vehicleType} | Vehicle documents or accessories` }
-          : {},
-      });
-      const data = getResponseData(response);
-      const createdTag = data.tag || data;
-      if (createdTag?._id && createdTag?.publicToken) {
-        dispatch({ type: "tags/addTag", payload: createdTag });
-        await loadQrPdf(createdTag._id, {
-          name: createdTag.itemName || form.name.trim(),
-          code: createdTag.publicToken,
-          tagId: createdTag.tagId || "",
-          id: createdTag._id,
-        }, data.pdf || null);
-      } else {
-        const refreshed = await axiosInstance.get("/tags/my-tags");
-        const result = getResponseData(refreshed);
-        const refreshedTags = Array.isArray(result) ? result : result.tags || result.data?.tags || [];
-        dispatch({ type: "tags/setTags", payload: refreshedTags });
-        const matchingTag = refreshedTags.find((tag) => tag.itemName === form.name.trim());
-        if (matchingTag?.publicToken) {
-          await loadQrPdf(matchingTag._id, {
-            name: matchingTag.itemName || form.name.trim(),
-            code: matchingTag.publicToken,
-            tagId: matchingTag.tagId || "",
-            id: matchingTag._id,
-          });
-        }
+      // Load Razorpay Checkout only when the user starts a payment.
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-razorpay-checkout="true"]');
+          if (existing) {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", () => reject(new Error("Could not load Razorpay checkout.")), { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.async = true;
+          script.dataset.razorpayCheckout = "true";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Could not load Razorpay checkout. Check your internet connection."));
+          document.body.appendChild(script);
+        });
       }
-      setShowCreate(false);
-      setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "" });
-      setActivePage("My QR Codes");
-      notify("QR tag registered successfully.");
-    } catch (error) {
-      notify(getErrorMessage(error));
-    } finally {
+
+      const orderResponse = await axiosInstance.post("/payment/create-order", tagPayload);
+      const orderData = getResponseData(orderResponse);
+      const order = orderData.order;
+      if (!order?.id || !orderData.key) {
+        throw new Error("Payment order could not be initialized. Check Razorpay configuration.");
+      }
+
       setApiBusy(false);
+      const checkout = new window.Razorpay({
+        key: orderData.key,
+        amount: order.amount,
+        currency: order.currency || "INR",
+        name: "RakshTag",
+        description: `Create QR tag · ${tagPayload.itemName}`,
+        order_id: order.id,
+        prefill: {
+          name: user?.name || "",
+          email: user?.email || "",
+          contact: ownerPhone,
+        },
+        theme: { color: "#0879e8" },
+        modal: {
+          ondismiss: () => notify("Payment window closed. Your QR tag has not been created."),
+        },
+        handler: async (checkoutResponse) => {
+          setApiBusy(true);
+          try {
+            const verifyResponse = await axiosInstance.post("/payment/verify", checkoutResponse);
+            const result = getResponseData(verifyResponse);
+            const createdTag = result.tag || result.data?.tag;
+            const pdfBase64 = result.pdf || result.data?.pdf || null;
+
+            if (!createdTag?._id || !createdTag?.publicToken) {
+              throw new Error("Payment was verified, but the QR tag response was incomplete. Please refresh your dashboard.");
+            }
+
+            dispatch({ type: "tags/addTag", payload: createdTag });
+            await loadQrPdf(createdTag._id, {
+              name: createdTag.itemName || tagPayload.itemName,
+              code: createdTag.publicToken,
+              tagId: createdTag.tagId || "",
+              id: createdTag._id,
+            }, pdfBase64);
+
+            setShowCreate(false);
+            setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "" });
+            setActivePage("My QR Codes");
+            notify("Payment successful! Your RakshTag QR is ready.");
+          } catch (verifyError) {
+            notify(getErrorMessage(verifyError));
+          } finally {
+            setApiBusy(false);
+          }
+        },
+      });
+
+      checkout.on("payment.failed", (failure) => {
+        notify(failure?.error?.description || "Payment failed. Your QR tag has not been created.");
+      });
+      checkout.open();
+    } catch (error) {
+      setApiBusy(false);
+      notify(getErrorMessage(error));
     }
   };
 
@@ -4606,7 +4654,7 @@ export default function Dashboard() {
                   <QrCode size={22} />
                 </div>
                 <h2>Create New QR Code</h2>
-                <p>Register an item to add it to your safety dashboard.</p>
+                <p>Add your details, complete secure payment, and your QR tag will be generated.</p>
               </div>
 
               <button
@@ -4714,7 +4762,7 @@ export default function Dashboard() {
 
               <div className="modal-note">
                 <ShieldCheck size={15} />
-                A unique QR identity will be generated automatically when you create this tag.
+                Your QR identity is generated only after your payment is successfully verified.
               </div>
 
               <div className="modal-actions">
@@ -4726,7 +4774,7 @@ export default function Dashboard() {
                   Cancel
                 </button>
                 <button type="submit" className="primary-btn">
-                  <Plus size={15} /> {apiBusy ? "Saving..." : "Register QR"}
+                  <Plus size={15} /> {apiBusy ? "Preparing payment..." : "Continue to Payment"}
                 </button>
               </div>
             </form>

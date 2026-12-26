@@ -7,6 +7,17 @@ import { randomInt } from "node:crypto";
 import { generateTagPdf } from "../utility/generateTagPdf.js";
 
 // Allowed item categories
+const getFrontendUrl = () => {
+  let url = process.env.FRONTEND_URL || "";
+
+  while (url.endsWith("/")) {
+    url = url.slice(0, -1);
+  }
+
+  return url;
+};
+
+// Allowed item categories
 const ALLOWED_TYPES = [
   "CHILD",
   "BAG",
@@ -114,71 +125,69 @@ const validateItemDetails = (itemType, details = {}) => {
 // ========================================
 
 
-export const createTag = asyncHandler(async (req, res) => {
-  const { itemType, itemName, ownerPhone, itemDetails = {} } = req.body;
-
-  if (!itemType || typeof itemName !== "string" || !itemName.trim()) {
-    res.status(400);
-    throw new Error("Item type and item name are required");
+export const validateTagPayload = (payload = {}) => {
+  const { itemType, itemName, ownerPhone, itemDetails = {} } = payload || {};
+  if (!itemType || typeof itemName !== "string" || !itemName.trim() || itemName.trim().length > 100) {
+    const error = new Error("Item type and a valid item name are required");
+    error.statusCode = 400;
+    throw error;
   }
-
   if (!ALLOWED_TYPES.includes(itemType)) {
-    res.status(400);
-    throw new Error("Invalid item type");
+    const error = new Error("Invalid item type");
+    error.statusCode = 400;
+    throw error;
   }
+  return {
+    itemType,
+    itemName: itemName.trim(),
+    ownerPhone: validateOwnerPhone(ownerPhone),
+    itemDetails: validateItemDetails(itemType, itemDetails),
+  };
+};
 
-  const sanitizedPhone = validateOwnerPhone(ownerPhone);
-  const sanitizedDetails = validateItemDetails(itemType, itemDetails);
-
-  // Generate secure public token and unique tag ID
+export const createTagForUser = async (userId, payload) => {
+  const {
+    itemType,
+    itemName,
+    ownerPhone: sanitizedPhone,
+    itemDetails: sanitizedDetails,
+  } = validateTagPayload(payload);
   const publicToken = crypto.randomBytes(32).toString("hex");
   const tagId = generateTagId();
+  const frontendUrl = getFrontendUrl();
 
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
-
-  if (!frontendUrl) {
-    throw new Error("FRONTEND_URL environment variable is missing");
-  }
+  if (!frontendUrl) throw new Error("FRONTEND_URL environment variable is missing");
 
   const scanUrl = `${frontendUrl}/scan/${publicToken}`;
-
-  // Generate PDF
   const generatedPdf = await generateTagPdf({
     scanUrl,
     itemName: itemName.trim(),
     tagId,
   });
-
-  // Convert PDF Uint8Array into Node.js Buffer
   const pdfBuffer = Buffer.from(generatedPdf);
 
-  // Save tag and PDF in MongoDB
   const tag = await Tag.create({
-    userId: req.user._id,
+    userId,
     itemType,
     itemName: itemName.trim(),
     ownerPhone: sanitizedPhone,
     itemDetails: sanitizedDetails,
     publicToken,
-    tagId: tagId,
+    tagId,
     qrPdf: pdfBuffer,
     qrPdfContentType: "application/pdf",
     qrPdfGeneratedAt: new Date(),
   });
 
-  // Exclude PDF Buffer from tag response
   const tagResponse = tag.toObject();
   delete tagResponse.qrPdf;
+  return { tag: tagResponse, scanUrl, pdfBuffer };
+};
 
-  return res.status(201).json({
-    success: true,
-    message: "RakshTag created successfully",
-    data: {
-      tag: tagResponse,
-      scanUrl,
-      pdf: pdfBuffer.toString("base64"),
-      pdfContentType: "application/pdf",
-    },
+export const createTag = asyncHandler(async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: "QR tags can only be created after successful payment. Use the payment checkout flow.",
   });
 });
 

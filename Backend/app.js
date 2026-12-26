@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-
+import paymentRoutes from "./routes/payment.routes.js";
 // 🛣️ Import Routes
 import authRouter from "./routes/auth.route.js";
 import tagRoutes from "./routes/tag.route.js";
@@ -30,6 +30,7 @@ app.use(express.static("public"));
 app.use("/api/auth", authRouter);
 app.use("/api/tags", tagRoutes);
 app.use("/api/members", familyMemberRoutes);
+app.use("/api/payment", paymentRoutes);
 // 🏠 Health Check
 app.get("/", (req, res) => {
   res.status(200).json({

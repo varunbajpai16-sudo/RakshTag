@@ -23,6 +23,7 @@
     "mongoose": "^9.13.6",
     "puppeteer": "^26.3.0",
     "qrcode": "^1.5.4",
+    "razorpay": "^2.9.9",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
