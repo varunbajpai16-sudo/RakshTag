@@ -5,6 +5,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
 // Import Routes
+import paymentRoutes from "./routes/payment.routes.js";
+// 🛣️ Import Routes
 import authRouter from "./routes/auth.route.js";
 import tagRoutes from "./routes/tag.route.js";
 import familyMemberRoutes from "./routes/members.route.js";
@@ -82,6 +84,8 @@ app.use("/api/tags", tagRoutes);
 app.use("/api/members", familyMemberRoutes);
 
 // 9. Health Check
+app.use("/api/payment", paymentRoutes);
+// 🏠 Health Check
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,

@@ -50,13 +50,20 @@ import {
   Car,
 } from "lucide-react";
 
+// Keep Indian mobile numbers as 10 digits in form state and add +91 for API requests.
+const getIndianMobileDigits = (value) => {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("91") && digits.length > 10) digits = digits.slice(2);
+  return digits.slice(0, 10);
+};
+
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "My QR Codes", icon: QrCode },
   { label: "Family Safety", icon: Users },
-  { label: "Vehicle Safety", icon: Car },
   { label: "Animal Safety", icon: PawPrint },
   { label: "Luggage Safety", icon: Luggage },
+  { label: "Vehicle Safety", icon: Car },
   { label: "Scan Activity", icon: Activity },
   { label: "Location Map", icon: MapPin },
   { label: "Order a Band", icon: ShoppingBag },
@@ -196,73 +203,43 @@ export default function Dashboard() {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("") || "U";
-  const [activePage, setActivePageState] = useState("Overview");
-  const activePageRef = useRef("Overview");
-
-  const setActivePage = (nextPage) => {
-    if (!nextPage || nextPage === activePageRef.current) return;
-    activePageRef.current = nextPage;
-    setActivePageState(nextPage);
-    if (typeof window !== "undefined") {
-      const targetUrl = window.location.pathname + window.location.search;
-      window.history.pushState(
-        { ...(window.history.state || {}), dashboardPage: nextPage },
-        "",
-        targetUrl
-      );
-    }
-  };
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const currentUrl = window.location.pathname + window.location.search;
-    if (!window.history.state?.dashboardPage) {
-      window.history.replaceState(
-        { ...(window.history.state || {}), dashboardPage: "Overview" },
-        "",
-        currentUrl
-      );
-    }
-
-    const handlePopState = (event) => {
-      const targetPage = event.state?.dashboardPage;
-      if (targetPage) {
-        activePageRef.current = targetPage;
-        setActivePageState(targetPage);
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  const [activePage, setActivePage] = useState("Overview");
   const itemTypeToUi = (value) => ({
-    CHILD: "Wristband", BAG: "Bag", ELECTRONICS: "Electronics",
-    KEYS: "Keys", OTHER: "Other",
+    CHILD: "Child / Family", BAG: "Bag / Luggage", ELECTRONICS: "Electronics",
+    KEYS: "Keys", ANIMAL: "Animal", OTHER: "Other",
   }[value] || "Other");
   const itemTypeToCategory = (value) => ({
-    CHILD: "Family Safety", BAG: "Luggage & Bags",
+    CHILD: "Family Safety", BAG: "Luggage & Bags", ANIMAL: "Animal Safety",
     ELECTRONICS: "Electronics", KEYS: "Personal Belongings", OTHER: "Other",
   }[value] || "Other");
   const getTagSafetyGroup = (tag) => {
-    const explicit = tag?.itemDetails?.safetyGroup;
-    if (explicit === "Family" || explicit === "Vehicle" || explicit === "Animal" || explicit === "Luggage") return explicit;
-    if (tag?.itemType === "CHILD" || Boolean(tag?.itemDetails?.familyMemberId)) return "Family";
-    if (tag?.itemDetails?.category === "Vehicle Safety") return "Vehicle";
-    if (tag?.itemDetails?.category === "Animal Safety" || tag?.itemDetails?.category === "Pet Safety") return "Animal";
-    if (tag?.itemType === "BAG" || tag?.itemDetails?.category === "Travel & Luggage" || tag?.itemDetails?.category === "Luggage & Bags") return "Luggage";
+    const details = tag?.itemDetails || {};
+    const explicit = details.safetyGroup;
+    const category = String(details.category || "").toLowerCase();
+    const vehicleText = [
+      tag?.itemName, details.itemName, details.description, details.vehicleType,
+      details.vehicleNumber, details.registrationNumber, details.category,
+      details.subCategory, details.assetType,
+    ].filter(Boolean).join(" ").toLowerCase();
+    if (explicit === "Vehicle" || category.includes("vehicle") ||
+        /\b(vehicle|car|bike|motorcycle|scooter|auto-rickshaw|truck|van|helmet|rc book|registration|insurance|number plate|vehicle key|car key|bike key)\b/.test(vehicleText)) return "Vehicle";
+    if (explicit === "Family" || explicit === "Animal" || explicit === "Luggage") return explicit;
+    if (tag?.itemType === "CHILD" || Boolean(details.familyMemberId)) return "Family";
+    if (tag?.itemType === "ANIMAL" || category === "animal safety" || category === "pet safety") return "Animal";
+    if (tag?.itemType === "BAG" || category === "travel & luggage" || category === "luggage & bags") return "Luggage";
     return "Other";
   };
   const items = backendTags.map((tag) => {
     const safetyGroup = getTagSafetyGroup(tag);
     const categoryLabel =
-      safetyGroup === "Vehicle"
-        ? "Vehicle Safety"
-        : safetyGroup === "Animal"
+      safetyGroup === "Animal"
         ? "Animal Safety"
         : safetyGroup === "Luggage"
         ? "Luggage & Bags"
         : safetyGroup === "Family"
         ? "Family Safety"
+        : safetyGroup === "Vehicle"
+        ? "Vehicle Safety"
         : itemTypeToCategory(tag.itemType);
     return {
       ...tag,
@@ -271,7 +248,8 @@ export default function Dashboard() {
       safetyGroup,
       category: categoryLabel,
       type: itemTypeToUi(tag.itemType),
-      code: tag.publicToken,
+      code: tag.publicToken, // Keep publicToken for the actual QR URL.
+      tagId: tag.tagId || "",
       status: tag.status === "ACTIVE" ? "Active" : tag.status === "INACTIVE" ? "Inactive" : "Lost",
       scans: tag.totalScans || 0,
       date: tag.createdAt ? new Date(tag.createdAt).toLocaleDateString() : "—",
@@ -321,6 +299,7 @@ export default function Dashboard() {
       relation: relationshipLabel(member.relationship),
       qrTag: linkedTag || null,
       code: linkedTag?.publicToken ? `QR active · ${shortQrId(linkedTag.publicToken)}` : "QR not generated",
+      tagId: linkedTag?.tagId || "",
       status: member.isActive ? "Protected" : "Inactive",
       color: "purple",
     };
@@ -360,6 +339,7 @@ export default function Dashboard() {
   const seenScanEvents = useRef(new Map());
   const [selectedItem, setSelectedItem] = useState(null);
   const [qrPreviewItem, setQrPreviewItem] = useState(null);
+  const [qrPdfLoading, setQrPdfLoading] = useState(false);
   const [toast, setToast] = useState("");
   const [bandCart, setBandCart] = useState([]);
   const [showBandOrder, setShowBandOrder] = useState(false);
@@ -371,10 +351,10 @@ export default function Dashboard() {
 
   const [form, setForm] = useState({
     name: "",
-    category: "Personal Belongings",
-    type: "Bag",
+    itemType: "BAG",
+    safetyGroup: "Luggage",
+    vehicleType: "Car",
     ownerPhone: "",
-    publicToken: "",
   });
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -426,9 +406,9 @@ export default function Dashboard() {
   );
 
   const familyTagCount = items.filter((item) => item.safetyGroup === "Family").length;
-  const vehicleTagCount = items.filter((item) => item.safetyGroup === "Vehicle").length;
   const animalTagCount = items.filter((item) => item.safetyGroup === "Animal").length;
   const luggageTagCount = items.filter((item) => item.safetyGroup === "Luggage").length;
+  const vehicleTagCount = items.filter((item) => item.safetyGroup === "Vehicle").length;
 
   const activeCount = items.filter(
     (item) => item.status === "Active"
@@ -572,16 +552,18 @@ export default function Dashboard() {
   }, [dispatch]);
 
   const mapItemType = (category, type) => {
+    if (category === "Vehicle Safety") return type === "Keys" ? "KEYS" : "OTHER";
     if (category === "Child Safety" || category === "Family Safety") return "CHILD";
     if (type === "Bag" || category === "Travel & Luggage" || category === "Luggage & Bags") return "BAG";
     if (type === "Keys") return "KEYS";
+    if (type === "Animal" || category === "Animal Safety" || category === "Pet Safety") return "ANIMAL";
     if (type === "Electronics" || category === "Electronics") return "ELECTRONICS";
     return "OTHER";
   };
 
   const mapCategoryToSafetyGroup = (category) => {
-    if (category === "Child Safety" || category === "Family Safety") return "Family";
     if (category === "Vehicle Safety") return "Vehicle";
+    if (category === "Child Safety" || category === "Family Safety") return "Family";
     if (category === "Animal Safety" || category === "Pet Safety") return "Animal";
     if (category === "Travel & Luggage" || category === "Luggage & Bags" || category === "Personal Belongings") return "Luggage";
     return "Other";
@@ -652,45 +634,161 @@ export default function Dashboard() {
     return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
   };
 
+  // Fetch the PDF already generated during tag creation and stored in MongoDB.
+  // The getTagById endpoint returns the saved PDF as Base64 in data.pdf.
+  const loadQrPdf = async (tagId, item, savedPdf = null) => {
+    if (!tagId) {
+      notify("The QR was created, but the server did not return its tag ID.");
+      return;
+    }
+
+    setQrPdfLoading(true);
+    setQrPreviewItem({ ...item, pdfUrl: null });
+
+    try {
+      let pdfBase64 = savedPdf;
+
+      if (!pdfBase64) {
+        const response = await axiosInstance.get(`/tags/${tagId}`);
+        const responseData = getResponseData(response);
+        pdfBase64 = responseData.pdf || responseData.data?.pdf || null;
+      }
+
+      if (!pdfBase64) {
+        throw new Error("Saved QR PDF was not found for this tag.");
+      }
+
+      // Convert the Base64 PDF returned by the API into a browser Blob URL.
+      const byteCharacters = window.atob(pdfBase64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i += 1) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const pdfBlob = new Blob([new Uint8Array(byteNumbers)], {
+        type: "application/pdf",
+      });
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+
+      setQrPreviewItem((current) =>
+        current ? { ...current, pdfUrl } : current
+      );
+    } catch (error) {
+      notify(`Could not load the saved QR PDF: ${getErrorMessage(error)}`);
+    } finally {
+      setQrPdfLoading(false);
+    }
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
       notify("Enter an item or profile name.");
       return;
     }
-    const ownerPhone = form.ownerPhone.trim();
-    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
-      notify("Enter a valid owner or parent phone number (10–15 digits).");
+    const ownerPhoneDigits = getIndianMobileDigits(form.ownerPhone);
+    if (!/^[6-9][0-9]{9}$/.test(ownerPhoneDigits)) {
+      notify("Enter a valid 10-digit Indian mobile number.");
       return;
     }
+    const ownerPhone = `+91${ownerPhoneDigits}`;
+
+    const tagPayload = {
+      itemName: form.name.trim(),
+      itemType: form.itemType,
+      ownerPhone,
+      itemDetails: form.safetyGroup === "Vehicle"
+        ? form.itemType === "KEYS"
+          ? { keyType: "Vehicle key", description: `Vehicle Safety | ${form.vehicleType} | Vehicle key` }
+          : form.itemType === "ELECTRONICS"
+          ? { description: `Vehicle Safety | ${form.vehicleType} | Vehicle electronics` }
+          : { description: `Vehicle Safety | ${form.vehicleType} | Vehicle documents or accessories` }
+        : {},
+    };
+
     setApiBusy(true);
     try {
-      const safetyGroup = mapCategoryToSafetyGroup(form.category);
-      const response = await axiosInstance.post("/tags/create", {
-        itemName: form.name.trim(),
-        itemType: mapItemType(form.category, form.type),
-        ownerPhone,
-        itemDetails: {
-          safetyGroup,
-          category: form.category,
+      // Load Razorpay Checkout only when the user starts a payment.
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-razorpay-checkout="true"]');
+          if (existing) {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", () => reject(new Error("Could not load Razorpay checkout.")), { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.async = true;
+          script.dataset.razorpayCheckout = "true";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Could not load Razorpay checkout. Check your internet connection."));
+          document.body.appendChild(script);
+        });
+      }
+
+      const orderResponse = await axiosInstance.post("/payment/create-order", tagPayload);
+      const orderData = getResponseData(orderResponse);
+      const order = orderData.order;
+      if (!order?.id || !orderData.key) {
+        throw new Error("Payment order could not be initialized. Check Razorpay configuration.");
+      }
+
+      setApiBusy(false);
+      const checkout = new window.Razorpay({
+        key: orderData.key,
+        amount: order.amount,
+        currency: order.currency || "INR",
+        name: "RakshTag",
+        description: `Create QR tag · ${tagPayload.itemName}`,
+        order_id: order.id,
+        prefill: {
+          name: user?.name || "",
+          email: user?.email || "",
+          contact: ownerPhone,
+        },
+        theme: { color: "#0879e8" },
+        modal: {
+          ondismiss: () => notify("Payment window closed. Your QR tag has not been created."),
+        },
+        handler: async (checkoutResponse) => {
+          setApiBusy(true);
+          try {
+            const verifyResponse = await axiosInstance.post("/payment/verify", checkoutResponse);
+            const result = getResponseData(verifyResponse);
+            const createdTag = result.tag || result.data?.tag;
+            const pdfBase64 = result.pdf || result.data?.pdf || null;
+
+            if (!createdTag?._id || !createdTag?.publicToken) {
+              throw new Error("Payment was verified, but the QR tag response was incomplete. Please refresh your dashboard.");
+            }
+
+            dispatch({ type: "tags/addTag", payload: createdTag });
+            await loadQrPdf(createdTag._id, {
+              name: createdTag.itemName || tagPayload.itemName,
+              code: createdTag.publicToken,
+              tagId: createdTag.tagId || "",
+              id: createdTag._id,
+            }, pdfBase64);
+
+            setShowCreate(false);
+            setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "" });
+            setActivePage("My QR Codes");
+            notify("Payment successful! Your RakshTag QR is ready.");
+          } catch (verifyError) {
+            notify(getErrorMessage(verifyError));
+          } finally {
+            setApiBusy(false);
+          }
         },
       });
-      const data = getResponseData(response);
-      const createdTag = data.tag || data;
-      if (createdTag?._id) dispatch({ type: "tags/addTag", payload: createdTag });
-      else {
-        const refreshed = await axiosInstance.get("/tags/my-tags");
-        const result = getResponseData(refreshed);
-        dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
-      }
-      setForm({ name: "", category: "Personal Belongings", type: "Bag", ownerPhone: "", publicToken: "" });
-      setShowCreate(false);
-      setActivePage("My QR Codes");
-      notify("QR tag registered successfully.");
+
+      checkout.on("payment.failed", (failure) => {
+        notify(failure?.error?.description || "Payment failed. Your QR tag has not been created.");
+      });
+      checkout.open();
     } catch (error) {
-      notify(getErrorMessage(error));
-    } finally {
       setApiBusy(false);
+      notify(getErrorMessage(error));
     }
   };
 
@@ -754,30 +852,32 @@ export default function Dashboard() {
     event.preventDefault();
     const publicToken = extractPublicToken(existingQrForm.code);
     if (!publicToken || !existingQrForm.name.trim()) return;
-    const ownerPhone = existingQrForm.ownerPhone.trim();
-    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
-      notify("Enter a valid owner or parent phone number (10–15 digits).");
+    const ownerPhoneDigits = getIndianMobileDigits(existingQrForm.ownerPhone);
+    if (!/^[6-9][0-9]{9}$/.test(ownerPhoneDigits)) {
+      notify("Enter a valid 10-digit Indian mobile number.");
       return;
     }
+    const ownerPhone = `+91${ownerPhoneDigits}`;
     if (items.some((item) => String(item.code).toLowerCase() === publicToken.toLowerCase())) {
       notify("This QR code is already registered to your account.");
       return;
     }
     setApiBusy(true);
     try {
-      const safetyGroup = mapCategoryToSafetyGroup(existingQrForm.category);
       const response = await axiosInstance.post("/tags/create", {
         itemName: existingQrForm.name.trim(),
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
         ownerPhone,
-        itemDetails: {
-          safetyGroup,
-          category: existingQrForm.category,
-          ...(existingQrForm.contactNumber.trim()
-            ? { contactNumber: existingQrForm.contactNumber.trim() }
-            : {}),
-        },
+        // The controller accepts only description/keyType for KEYS,
+        // description for OTHER, and its documented electronics fields.
+        itemDetails: existingQrForm.category === "Vehicle Safety"
+          ? mapItemType(existingQrForm.category, existingQrForm.type) === "KEYS"
+            ? { keyType: "Vehicle key", description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle key` }
+            : mapItemType(existingQrForm.category, existingQrForm.type) === "ELECTRONICS"
+            ? { description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle electronics` }
+            : { description: `Vehicle Safety | ${existingQrForm.type || "Vehicle"} | Vehicle documents or accessories` }
+          : {},
       });
       const data = getResponseData(response);
       const createdTag = data.tag || data;
@@ -839,23 +939,37 @@ export default function Dashboard() {
       String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
     );
     if (existingTag?.publicToken) {
-      setQrPreviewItem({ name: member.name, code: existingTag.publicToken });
+      await loadQrPdf(existingTag._id, {
+        name: member.name,
+        code: existingTag.publicToken,
+        tagId: existingTag.tagId || "",
+        id: existingTag._id,
+      });
       return existingTag;
+    }
+
+    const ownerPhone = String(member.phone || user?.phone || "").trim();
+    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
+      throw new Error("Add a valid family/parent phone number (10–15 digits) to this family member before generating the QR.");
     }
 
     const tagResponse = await axiosInstance.post("/tags/create", {
       itemName: `${member.name} - Family QR`,
       itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
-      ownerPhone: member.phone || user?.phone || "",
-      itemDetails: {
-        familyMemberId: member._id,
-        familyMemberName: member.name,
-        relationship: member.relationship,
-        childName: member.relationship === "CHILD" ? member.name : undefined,
-        age: member.age ?? null,
-        guardianPhone: member.phone || "",
-        description: `Family safety QR for ${member.name}`,
-      },
+      ownerPhone,
+      itemDetails: member.relationship === "CHILD"
+        ? {
+            familyMemberId: member._id,
+            familyMemberName: member.name,
+            relationship: member.relationship,
+            childName: member.name,
+            ...(member.age !== undefined && member.age !== null && member.age !== ""
+              ? { age: Number(member.age) }
+              : {}),
+            guardianPhone: member.phone || "",
+            description: `Family safety QR for ${member.name}`,
+          }
+        : {},
     });
     const tagData = getResponseData(tagResponse);
     const createdTag = tagData.tag || tagData;
@@ -863,7 +977,12 @@ export default function Dashboard() {
       throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
     }
     dispatch({ type: "tags/addTag", payload: createdTag });
-    setQrPreviewItem({ name: member.name, code: createdTag.publicToken });
+    await loadQrPdf(createdTag._id, {
+      name: member.name,
+      code: createdTag.publicToken,
+      tagId: createdTag.tagId || "",
+      id: createdTag._id,
+    }, tagData.pdf || null);
     return createdTag;
   };
 
@@ -872,11 +991,19 @@ export default function Dashboard() {
     if (!memberForm.name.trim()) return;
     setApiBusy(true);
     try {
+      const phoneDigits = getIndianMobileDigits(memberForm.phone);
+      if (!/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+        notify("Enter a valid 10-digit Indian family/guardian mobile number.");
+        setApiBusy(false);
+        return;
+      }
+      const phone = `+91${phoneDigits}`;
+
       const payload = {
         name: memberForm.name.trim(),
         relationship: memberForm.relationship,
         age: memberForm.age === "" ? null : Number(memberForm.age),
-        phone: memberForm.phone.trim(),
+        phone,
       };
       const isEditing = Boolean(editingMember);
       const response = isEditing
@@ -927,9 +1054,9 @@ export default function Dashboard() {
     Overview: "Dashboard Overview",
     "My QR Codes": "My QR Codes",
     "Family Safety": "Family Safety",
-    "Vehicle Safety": "Vehicle Safety",
     "Animal Safety": "Animal Safety",
     "Luggage Safety": "Luggage Safety",
+    "Vehicle Safety": "Vehicle Safety",
     "Scan Activity": "Scan Activity",
     "Location Map": "Child Scan Location Map",
     "Order a Band": "Shop Safety Bands",
@@ -944,7 +1071,8 @@ export default function Dashboard() {
     const tableItems = baseCategoryItems.filter((item) => {
       const matchesSearch =
         item.name.toLowerCase().includes(search.toLowerCase()) ||
-        item.code.toLowerCase().includes(search.toLowerCase());
+        item.code.toLowerCase().includes(search.toLowerCase()) ||
+        String(item.tagId || "").toLowerCase().includes(search.toLowerCase());
       const matchesFilter = filter === "All" || item.status === filter;
       const matchesCategory =
         activeCategory === "All" || item.safetyGroup === activeCategory;
@@ -973,7 +1101,7 @@ export default function Dashboard() {
 
       {!lockedCategory && (
         <div className="tag-filter-tabs" role="tablist" aria-label="Filter QR codes by category">
-          {["All", "Family", "Vehicle", "Animal", "Luggage"].map((tab) => (
+          {["All", "Family", "Animal", "Luggage", "Vehicle"].map((tab) => (
             <button
               key={tab}
               type="button"
@@ -1014,7 +1142,7 @@ export default function Dashboard() {
           <thead>
             <tr>
               <th>ITEM / PROFILE</th>
-              <th>QR CODE ID</th>
+              <th>OFFLINE TAG ID</th>
               <th>SCANS</th>
               <th>STATUS</th>
             </tr>
@@ -1052,7 +1180,9 @@ export default function Dashboard() {
                   </td>
 
                   <td>
-                    <span className="code-text" title={item.code}>{shortQrId(item.code)}</span>
+                    <span className="code-text" title={item.tagId || "Offline Tag ID not assigned"}>
+                      {item.tagId || "Pending"}
+                    </span>
                   </td>
 
                   <td>
@@ -2415,16 +2545,93 @@ export default function Dashboard() {
 
         /* QR code preview */
         .qr-preview-modal {
-          max-width: 430px;
-          text-align: center;
+          width: min(560px, calc(100vw - 36px));
+          max-width: 560px;
+          padding: 28px;
+          text-align: left;
+          border-radius: 24px;
+        }
+
+        .qr-preview-modal .modal-top {
+          align-items: flex-start;
+          margin-bottom: 20px;
+        }
+
+        .qr-preview-modal .modal-top h2 {
+          margin: 13px 0 5px;
+          color: #142344;
+          font-size: 23px;
+          line-height: 1.2;
+          letter-spacing: -.7px;
+        }
+
+        .qr-preview-modal .modal-top p {
+          margin: 0;
+          color: #8290a6;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+
+        .qr-preview-modal .modal-icon {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px;
+          color: #079be8;
+          background: #eaf7ff;
+        }
+
+        .qr-preview-actions {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+          flex-wrap: nowrap;
+        }
+
+        .qr-preview-actions .qr-download-btn {
+          flex: 0 0 auto;
+          min-width: 154px;
+          min-height: 46px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 0 18px;
+          border: 1px solid #dce6f1;
+          border-radius: 12px;
+          background: #fff;
+          color: #40516d;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1;
+          text-decoration: none;
+          white-space: nowrap;
+          box-shadow: 0 3px 10px rgba(26, 55, 94, .04);
+          transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .qr-preview-actions .qr-download-btn:hover {
+          border-color: #a9d9f5;
+          background: #f2faff;
+          color: #087fc0;
+          transform: translateY(-1px);
+        }
+
+        .qr-preview-actions .qr-download-btn svg {
+          flex: 0 0 auto;
         }
 
         .qr-preview-card {
-          background: #f7f9fe;
-          border: 1px solid #e8edf7;
-          border-radius: 16px;
-          padding: 22px;
-          margin: 8px 0 17px;
+          background: #fff;
+          border: 1px solid #e5ebf4;
+          border-radius: 19px;
+          padding: 16px;
+          margin: 0 0 18px;
+          box-shadow: 0 8px 24px rgba(24, 52, 92, .045);
+          text-align: center;
         }
 
         .qr-preview-image {
@@ -2438,24 +2645,78 @@ export default function Dashboard() {
           border-radius: 10px;
         }
 
-        .qr-preview-card strong {
+        .qr-preview-pdf {
           display: block;
-          font-size: 14.5px;
-          color: #263653;
+          width: 100%;
+          height: min(500px, 58vh);
+          min-height: 390px;
+          border: 1px solid #edf1f6;
+          border-radius: 13px;
+          background: #f8fafc;
+          margin: 0 auto 16px;
         }
 
-        .qr-preview-card span {
+        .qr-pdf-loading {
+          min-height: 240px;
+          display: grid;
+          place-items: center;
+          color: #079be8;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .qr-preview-card strong {
           display: block;
-          margin-top: 5px;
-          color: #8995a9;
+          font-size: 16px;
+          color: #172746;
+          font-weight: 800;
+          margin-top: 3px;
+        }
+
+        .qr-preview-card .offline-tag-id {
+          display: block;
+          margin: 13px auto 0;
+          max-width: 100%;
+          width: fit-content;
+          padding: 10px 13px;
+          border: 1px solid #dceefa;
+          border-radius: 11px;
+          color: #14527b;
+          background: #f1f9ff;
           font-size: 12px;
+          line-height: 1.5;
+          font-weight: 800;
+          letter-spacing: .035em;
+          overflow-wrap: anywhere;
+        }
+
+        .qr-preview-card small {
+          display: block;
+          max-width: 360px;
+          margin: 10px auto 2px;
+          color: #8793a7;
+          font-size: 11.5px;
+          line-height: 1.55;
         }
 
         .qr-preview-actions {
           display: flex;
-          justify-content: center;
-          gap: 9px;
+          justify-content: flex-end;
+          align-items: center;
+          gap: 10px;
           flex-wrap: wrap;
+        }
+
+        .qr-preview-actions .primary-btn,
+        .qr-preview-actions .secondary-btn {
+          min-height: 46px;
+          padding: 0 19px;
+          border-radius: 12px;
+          justify-content: center;
+        }
+
+        .qr-preview-actions .primary-btn {
+          box-shadow: 0 8px 18px rgba(7, 155, 232, .2);
         }
 
         /* Toast */
@@ -3062,8 +3323,35 @@ export default function Dashboard() {
          .modal-backdrop { padding:12px; align-items:center; overflow-y:auto; }
          .modal-actions, .qr-preview-actions { flex-wrap:wrap; gap:9px; }
          .modal-actions > *, .qr-preview-actions > * { flex:1 1 130px; }
+         .qr-preview-modal { padding:18px; }
+         .qr-preview-modal .modal-top h2 { font-size:21px; }
+         .qr-preview-card { padding:10px; }
+         .qr-preview-pdf { height:46vh; min-height:290px; }
+         .qr-preview-actions { justify-content:stretch; gap:9px; }
+         .qr-preview-actions .qr-download-btn { flex:1 1 auto; min-width:0; width:100%; }
          .form-control { min-height:44px; font-size:16px; }
-         .dash-toast { bottom:calc(14px + env(safe-area-inset-bottom)); left:12px; right:12px; width:auto; max-width:none; transform:none; white-space:normal; justify-content:center; text-align:center; font-size:11px; }
+         .dash-toast {
+           left:50%;
+           right:auto;
+           bottom:calc(14px + env(safe-area-inset-bottom));
+           width:calc(100vw - 32px);
+           max-width:420px;
+           min-width:0;
+           box-sizing:border-box;
+           padding:13px 16px;
+           white-space:normal;
+           overflow-wrap:anywhere;
+           justify-content:center;
+           text-align:center;
+           font-size:12px;
+           line-height:1.45;
+           transform:translateX(-50%);
+           animation:mobileToastEnter .3s ease both;
+         }
+         @keyframes mobileToastEnter {
+           from { opacity:0; transform:translate(-50%,12px); }
+           to { opacity:1; transform:translate(-50%,0); }
+         }
        }
        @media (max-width: 420px) {
          .dash-content { padding-left:10px; padding-right:10px; }
@@ -3118,7 +3406,11 @@ export default function Dashboard() {
          .mobile-more-menu button { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:#fff; color:#263653; font:700 12px 'Manrope',sans-serif; text-align:left; }
          .mobile-more-menu button:active { background:#f0f6ff; }
          .dash-content { padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
-         .dash-toast { bottom:calc(78px + env(safe-area-inset-bottom)); }
+         .dash-toast {
+           bottom:calc(78px + env(safe-area-inset-bottom));
+           width:calc(100vw - 28px);
+           max-width:420px;
+         }
        }
 
 
@@ -3215,14 +3507,12 @@ export default function Dashboard() {
        .overview-cat-card.cat-amber { background:linear-gradient(120deg,#fffaf2 0%,#fff0db 100%);border-color:#f9e0bd; }
        .overview-cat-card.cat-purple { background:linear-gradient(120deg,#f9f7ff 0%,#efe9ff 100%);border-color:#e2d6fc; }
        .overview-cat-card.cat-coral { background:linear-gradient(120deg,#fff7f6 0%,#ffe8e6 100%);border-color:#fbd5d2; }
-       .overview-cat-card.cat-green { background:linear-gradient(120deg,#f3fcf6 0%,#e3f8ec 100%);border-color:#ccefdc; }
        .overview-cat-card.active { box-shadow:0 0 0 2px #1678df,0 8px 20px rgba(22,120,223,.12);border-color:#1678df; }
        .overview-cat-icon { width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none; }
        .cat-blue .overview-cat-icon { background:#dff2ff;color:#078bd1; }
        .cat-amber .overview-cat-icon { background:#ffedd5;color:#d97706; }
        .cat-purple .overview-cat-icon { background:#e9e0ff;color:#8058d7; }
        .cat-coral .overview-cat-icon { background:#ffe4e6;color:#e11d48; }
-       .cat-green .overview-cat-icon { background:#dcfce7;color:#16a34a; }
        .overview-cat-card > div { min-width:0;display:flex;flex-direction:column;gap:2px; }
        .overview-cat-card strong { color:#162d52;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
        .overview-cat-card span { color:#647896;font-size:12px;font-weight:600; }
@@ -3306,7 +3596,6 @@ export default function Dashboard() {
                 }`}
                 onClick={() => {
                   if (nav.label === "My QR Codes") setCategoryFilter("All");
-                  if (nav.label === "Vehicle Safety") setCategoryFilter("Vehicle");
                   if (nav.label === "Animal Safety") setCategoryFilter("Animal");
                   if (nav.label === "Luggage Safety") setCategoryFilter("Luggage");
                   setActivePage(nav.label);
@@ -3583,8 +3872,8 @@ export default function Dashboard() {
               <section className="overview-category-strip" aria-label="Safety categories">
                 <button
                   type="button"
-                  className="overview-cat-card cat-blue"
-                  onClick={() => setActivePage("Family Safety")}
+                  className={`overview-cat-card cat-blue ${overviewTagFilter === "Family" ? "active" : ""}`}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Family Safety"); }}
                 >
                   <span className="overview-cat-icon"><Users size={18} /></span>
                   <div>
@@ -3594,8 +3883,8 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="button"
-                  className="overview-cat-card cat-amber"
-                  onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); }}
+                  className={`overview-cat-card cat-amber ${overviewTagFilter === "Animal" ? "active" : ""}`}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Animal Safety"); }}
                 >
                   <span className="overview-cat-icon"><PawPrint size={18} /></span>
                   <div>
@@ -3605,8 +3894,8 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="button"
-                  className="overview-cat-card cat-purple"
-                  onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); }}
+                  className={`overview-cat-card cat-purple ${overviewTagFilter === "Luggage" ? "active" : ""}`}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Luggage Safety"); }}
                 >
                   <span className="overview-cat-icon"><Luggage size={18} /></span>
                   <div>
@@ -3616,8 +3905,8 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="button"
-                  className="overview-cat-card cat-green"
-                  onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); }}
+                  className={`overview-cat-card cat-coral ${overviewTagFilter === "Vehicle" ? "active" : ""}`}
+                  onClick={() => { setOverviewTagFilter("All"); setCategoryFilter("All"); setActivePage("Vehicle Safety"); }}
                 >
                   <span className="overview-cat-icon"><Car size={18} /></span>
                   <div>
@@ -3670,7 +3959,7 @@ export default function Dashboard() {
                     <button className="view-all-btn" onClick={() => { setCategoryFilter("All"); setActivePage("My QR Codes"); }}>See all <ArrowUpRight size={15}/></button>
                   </div>
                   <div className="tag-filter-tabs" role="tablist" aria-label="Filter your QR tags">
-                    {["All", "Family", "Vehicle", "Animal", "Luggage"].map((tab) => (
+                    {["All", "Family", "Animal", "Luggage", "Vehicle"].map((tab) => (
                       <button
                         key={tab}
                         type="button"
@@ -3786,16 +4075,28 @@ export default function Dashboard() {
             <>
               <section className="welcome-row">
                 <div>
-                  <h2>Vehicle Safety Tags</h2>
-                  <p>Protect your car, bike, and keys with scannable QR safety tags.</p>
+                  <h2>Vehicle Safety QR Tags</h2>
+                  <p>Keep vehicle keys, documents, helmets and accessories connected to a secure QR identity.</p>
                 </div>
-                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, category: "Vehicle Safety", type: "Keys" })); setShowCreate(true); }}>
-                    <Plus size={17} /> Add Vehicle Tag
-                  </button>
-                </div>
+                <button className="primary-btn" onClick={() => {
+                  setForm((prev) => ({ ...prev, name: "", itemType: "OTHER", safetyGroup: "Vehicle", vehicleType: "Car" }));
+                  setShowCreate(true);
+                }}>
+                  <Plus size={17} /> Add Vehicle QR
+                </button>
               </section>
-
+              <div className="dash-panel" style={{ padding: "16px 20px", marginBottom: 18 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <Car size={22} color="#1678df" />
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <strong style={{ color: "#172b4d" }}>One place for vehicle-related belongings</strong>
+                    <p style={{ margin: "4px 0 0", color: "#71809a", fontSize: 12 }}>
+                      Add car or bike keys, RC and insurance papers, helmets, number-plate details, tools and other vehicle accessories.
+                    </p>
+                  </div>
+                  <span className="status-pill active"><span className="status-dot" />{vehicleTagCount} Vehicle Tags</span>
+                </div>
+              </div>
               {renderItemTable("Vehicle")}
             </>
           )}
@@ -3808,7 +4109,7 @@ export default function Dashboard() {
                   <p>Keep pets and animals protected with scannable QR collar tags.</p>
                 </div>
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, category: "Animal Safety", type: "Other" })); setShowCreate(true); }}>
+                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, itemType: "ANIMAL", safetyGroup: "Animal" })); setShowCreate(true); }}>
                     <Plus size={17} /> Add Animal Tag
                   </button>
                 </div>
@@ -3826,7 +4127,7 @@ export default function Dashboard() {
                   <p>Track and recover bags, backpacks, and travel luggage.</p>
                 </div>
                 <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, category: "Luggage & Bags", type: "Bag" })); setShowCreate(true); }}>
+                  <button className="primary-btn" onClick={() => { setForm((prev) => ({ ...prev, itemType: "BAG", safetyGroup: "Luggage" })); setShowCreate(true); }}>
                     <Plus size={17} /> Add Luggage Tag
                   </button>
                 </div>
@@ -3843,6 +4144,12 @@ export default function Dashboard() {
                   <h2>Your Family Profiles</h2>
                   <p>Manage the people connected to your safety network.</p>
                 </div>
+                <button
+                  className="primary-btn"
+                  onClick={() => { setEditingMember(null); setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" }); setShowMemberForm(true); }}
+                >
+                  <Plus size={17} /> Add Family Members
+                </button>
               </section>
 
               <div className="dash-panel">
@@ -3872,7 +4179,12 @@ export default function Dashboard() {
                           <button
                             type="button"
                             className="family-action-btn edit"
-                            onClick={() => setQrPreviewItem({ name: member.name, code: member.qrTag.publicToken })}
+                            onClick={() => loadQrPdf(member.qrTag._id, {
+                              name: member.name,
+                              code: member.qrTag.publicToken,
+                              tagId: member.qrTag.tagId || "",
+                              id: member.qrTag._id,
+                            })}
                           >
                             <QrCode size={14} /> View QR
                           </button>
@@ -3905,7 +4217,7 @@ export default function Dashboard() {
                               name: member.name || "",
                               relationship: member.relationship || "OTHER",
                               age: member.age ?? "",
-                              phone: member.phone || "",
+                              phone: getIndianMobileDigits(member.phone),
                             });
                             setShowMemberForm(true);
                           }}
@@ -4138,39 +4450,58 @@ export default function Dashboard() {
           )}
 
           {activePage === "Order a Band" && (
-            <>
-              <section className="shop-hero">
-                <div className="shop-hero-copy">
-                  <span className="shop-eyebrow"><Sparkles size={14} /> SAFETY THAT STAYS WITH THEM</span>
-                  <h2>Give your family<br />a little more <em>peace of mind.</em></h2>
-                  <p>Choose a comfortable, QR-enabled RakshTag band. Every band can be linked to a family safety profile.</p>
-                  <div className="shop-hero-points"><span><ShieldCheck size={15}/> Durable & comfortable</span><span><QrCode size={15}/> Unique QR identity</span></div>
+            <section className="band-launch-page" style={{ width: "100%", maxWidth: 1180, margin: "0 auto", padding: "clamp(12px, 2vw, 26px) 0 36px" }}>
+              <style>{`
+                .band-launch-page * { box-sizing: border-box; }
+                .band-launch-shell { position:relative; isolation:isolate; overflow:hidden; min-height:570px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); align-items:center; gap:22px; padding:clamp(30px,5vw,66px); border-radius:28px; color:#fff; background:linear-gradient(122deg,#0c1935 0%,#102b55 58%,#075b83 100%); box-shadow:0 24px 65px rgba(13,37,75,.17); }
+                .band-launch-shell:before { content:""; position:absolute; z-index:-1; width:540px; height:540px; right:-160px; top:-220px; border:1px solid rgba(255,255,255,.11); border-radius:50%; box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.02); }
+                .band-launch-copy { position:relative; z-index:2; max-width:660px; }
+                .band-launch-kicker { display:inline-flex; align-items:center; gap:9px; margin-bottom:25px; color:#a8dfff; font-size:12px; font-weight:800; letter-spacing:2.2px; text-transform:uppercase; }
+                .band-launch-kicker:before { content:""; width:26px; height:2px; background:#48c4f2; }
+                .band-launch-title { margin:0; color:#fff; font-size:clamp(54px,8.2vw,104px); line-height:.91; font-weight:900; letter-spacing:-.075em; }
+                .band-launch-title span { display:block; color:#69d0f5; }
+                .band-launch-subtitle { max-width:490px; margin:25px 0 0; color:#d2deef; font-size:clamp(15px,1.5vw,18px); line-height:1.75; }
+                .band-launch-divider { width:100%; max-width:430px; height:1px; margin:30px 0 22px; background:linear-gradient(90deg,rgba(255,255,255,.25),transparent); }
+                .band-launch-note { display:flex; align-items:flex-start; gap:12px; max-width:470px; color:#dbe9f7; font-size:13px; line-height:1.65; }
+                .band-launch-note-icon { flex:none; width:34px; height:34px; display:grid; place-items:center; border:1px solid rgba(125,213,250,.35); border-radius:10px; color:#83d9ff; background:rgba(76,184,230,.1); }
+                .band-launch-art { position:relative; min-height:390px; display:grid; place-items:center; }
+                .band-launch-halo { position:absolute; width:min(34vw,350px); aspect-ratio:1; border-radius:50%; border:1px solid rgba(147,220,255,.24); box-shadow:0 0 0 24px rgba(147,220,255,.035),0 0 0 58px rgba(147,220,255,.025),inset 0 0 65px rgba(100,197,244,.08); }
+                .band-launch-band { position:relative; width:245px; height:300px; transform:rotate(-23deg); filter:drop-shadow(0 28px 24px rgba(0,0,0,.35)); }
+                .band-launch-strap { position:absolute; left:73px; top:0; width:100px; height:300px; border-radius:48px; background:linear-gradient(90deg,#d7e2ec,#fff 22%,#b8c8d8 52%,#f8fbff 78%,#a9bdcf); box-shadow:inset 8px 0 13px rgba(26,53,82,.16),inset -7px 0 12px rgba(26,53,82,.18); }
+                .band-launch-face { position:absolute; left:30px; top:96px; width:185px; height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:5px solid #d6e3ed; border-radius:22px; background:linear-gradient(145deg,#fff,#e8f1f8); color:#102d50; box-shadow:0 8px 18px rgba(7,23,48,.28),inset 0 0 0 1px #fff; }
+                .band-launch-face svg { width:53px; height:53px; }
+                .band-launch-face small { font-size:9px; font-weight:900; letter-spacing:2px; }
+                .band-launch-art-label { position:absolute; right:0; bottom:25px; padding:11px 15px; border:1px solid rgba(255,255,255,.17); border-radius:12px; color:#e5f5ff; background:rgba(255,255,255,.08); backdrop-filter:blur(12px); font-size:10px; font-weight:800; letter-spacing:1.5px; }
+                .band-launch-footer { display:flex; justify-content:space-between; align-items:center; gap:15px; margin-top:20px; padding:18px 4px 0; color:#8290a6; font-size:12px; }
+                .band-launch-footer strong { color:#2b4163; font-weight:800; }
+                .band-launch-footer button { border:0; background:transparent; color:#1768b7; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
+                @media(max-width:820px){ .band-launch-shell { grid-template-columns:1fr; min-height:unset; padding:38px 30px 25px; } .band-launch-copy { max-width:100%; } .band-launch-art { min-height:300px; } .band-launch-halo { width:260px; } .band-launch-band { transform:scale(.83) rotate(-23deg); } .band-launch-art-label { right:5%; bottom:10px; } }
+                @media(max-width:480px){ .band-launch-shell { padding:32px 22px 20px; border-radius:20px; } .band-launch-title { font-size:clamp(52px,15vw,72px); } .band-launch-subtitle { margin-top:18px; } .band-launch-art { min-height:255px; } .band-launch-band { transform:scale(.7) rotate(-23deg); } .band-launch-footer { align-items:flex-start; flex-direction:column; } }
+                @media(prefers-reduced-motion:no-preference){ .band-launch-band { animation:band-launch-float 5s ease-in-out infinite; } @keyframes band-launch-float { 0%,100%{translate:0 0} 50%{translate:0 -10px} } }
+              `}</style>
+
+              <div className="band-launch-shell">
+                <div className="band-launch-copy">
+                  <div className="band-launch-kicker">RAKSHTAG WEARABLES</div>
+                  <h1 className="band-launch-title">COMING<span>SOON.</span></h1>
+                  <p className="band-launch-subtitle">A safer way to stay connected is on its way. RakshTag safety bands are being prepared for our first release.</p>
+                  <div className="band-launch-divider" />
+                  <div className="band-launch-note">
+                    <span className="band-launch-note-icon"><ShieldCheck size={18}/></span>
+                    <span>We’re getting the first batch ready. Band ordering will open here as soon as the launch is confirmed.</span>
+                  </div>
                 </div>
-                <div className="shop-hero-art"><div className="shop-orbit orbit-one"/><div className="shop-orbit orbit-two"/><div className="band-visual"><div className="band-strap"/><div className="band-face"><QrCode size={54}/><small>RAKSHTAG</small></div></div><span className="floating-tag">STAY CONNECTED</span></div>
-              </section>
-
-              <div className="shop-section-heading">
-                <div><span className="shop-kicker">THE RAKSHTAG COLLECTION</span><h2>Find the right band</h2><p>Available styles, ready to order.</p></div>
-                <button className="shop-cart-button" onClick={() => setShowBandOrder(true)}><ShoppingBag size={17}/> Cart <b>{bandCart.reduce((n, x) => n + x.qty, 0)}</b></button>
+                <div className="band-launch-art" aria-label="Illustration of a RakshTag QR safety wristband">
+                  <div className="band-launch-halo" />
+                  <div className="band-launch-band"><div className="band-launch-strap"/><div className="band-launch-face"><QrCode/><small>RAKSHTAG</small></div></div>
+                  <div className="band-launch-art-label">YOUR SAFETY. ALWAYS WITH YOU.</div>
+                </div>
               </div>
-
-              <div className="band-product-grid">
-                {[
-                  { id: "kids", name: "Kids Safety Band", desc: "Lightweight everyday protection for little explorers.", price: 499, color: "#ffbd59", tone: "sunset", stock: "In stock", tag: "MOST POPULAR", icon: "KIDS" },
-                  { id: "classic", name: "Classic Safety Band", desc: "A clean, minimal fit for teens and adults.", price: 599, color: "#5c8cff", tone: "ocean", stock: "In stock", tag: "EVERYDAY PICK", icon: "CLASSIC" },
-                  { id: "premium", name: "Premium Reflective Band", desc: "A premium finish with added low-light visibility.", price: 799, color: "#a78bfa", tone: "violet", stock: "Limited stock", tag: "PREMIUM", icon: "PREMIUM" },
-                ].map((product) => (
-                  <article className="band-product-card" key={product.id}>
-                    <div className={`product-art ${product.tone}`}><span className="product-tag">{product.tag}</span><div className="product-band" style={{ "--band-color": product.color }}><div className="product-band-face"><QrCode size={36}/><small>ST</small></div></div><span className="product-stock"><i/> {product.stock}</span></div>
-                    <div className="product-details"><div className="product-title-row"><h3>{product.name}</h3><strong>₹{product.price}</strong></div><p>{product.desc}</p><div className="product-meta"><span><ShieldCheck size={14}/> QR linked</span><span><Heart size={14}/> Family ready</span></div><button className="product-add-btn" onClick={() => { setBandCart((prev) => { const found = prev.find((x) => x.id === product.id); return found ? prev.map((x) => x.id === product.id ? { ...x, qty: x.qty + 1 } : x) : [...prev, { ...product, qty: 1 }]; }); notify(`${product.name} added to your cart.`); }}><Plus size={16}/> Add to cart <ArrowUpRight size={15}/></button></div>
-                  </article>
-                ))}
+              <div className="band-launch-footer">
+                <span><strong>RAKSHTAG</strong> · Smart identification for safer moments</span>
+                <button type="button" onClick={() => setActivePage("My QR Codes")}>Manage your QR codes <ArrowUpRight size={14}/></button>
               </div>
-
-              <div className="shop-trust-strip"><div><ShieldCheck size={20}/><span><b>Designed for safety</b><small>Comfort-first everyday wear</small></span></div><div><QrCode size={20}/><span><b>QR profile linking</b><small>Connect each band in your app</small></span></div><div><Package size={20}/><span><b>Order support</b><small>Delivery details collected at checkout</small></span></div></div>
-
-              {bandCart.length > 0 && <section className="cart-summary-panel"><div><span className="shop-kicker">YOUR SELECTION</span><h3>{bandCart.reduce((n, x) => n + x.qty, 0)} band(s) in your cart</h3><p>{bandCart.map((x) => `${x.name} × ${x.qty}`).join(" · ")}</p></div><div className="cart-summary-total"><strong>₹{bandCart.reduce((n, x) => n + x.price * x.qty, 0)}</strong><button className="primary-btn" onClick={() => setShowBandOrder(true)}>Continue to order <ChevronRight size={16}/></button></div></section>}
-            </>
+            </section>
           )}
 
           {activePage === "Settings" && (
@@ -4262,7 +4593,29 @@ export default function Dashboard() {
               <div className="form-group"><label>Full name</label><input className="form-control" value={memberForm.name} onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} required /></div>
               <div className="form-group"><label>Relationship</label><select className="form-control" value={memberForm.relationship} onChange={(e) => setMemberForm({ ...memberForm, relationship: e.target.value })}><option value="CHILD">Child</option><option value="SPOUSE">Wife</option><option value="SPOUSE">Husband</option><option value="SIBLING">Brother</option><option value="SIBLING">Sister</option><option value="PARENT">Mom</option><option value="PARENT">Dad</option><option value="OTHER">Other</option></select></div>
               <div className="form-group"><label>Age (optional)</label><input className="form-control" type="number" min="0" value={memberForm.age} onChange={(e) => setMemberForm({ ...memberForm, age: e.target.value })} /></div>
-              <div className="form-group"><label>Phone (optional)</label><input className="form-control" type="tel" value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} /></div>
+              <div className="form-group">
+                <label>Family / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
+                  <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
+                  <input
+                    className="form-control"
+                    style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }}
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxLength={10}
+                    value={memberForm.phone}
+                    onChange={(e) => setMemberForm({ ...memberForm, phone: getIndianMobileDigits(e.target.value) })}
+                    placeholder="9876543210"
+                    pattern="[6-9][0-9]{9}"
+                    title="Enter a valid 10-digit Indian mobile number"
+                    required
+                  />
+                </div>
+                <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
+                  This number is sent with the family QR for emergency contact.
+                </small>
+              </div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</button></div>
             </form>
           </div>
@@ -4289,9 +4642,9 @@ export default function Dashboard() {
             <form onSubmit={handleRegisterExistingQr}>
               <div className="form-group"><label>Scanned QR ID or URL</label><input className="form-control" value={existingQrForm.code} onChange={(e) => setExistingQrForm({ ...existingQrForm, code: e.target.value })} placeholder="e.g. QRS-2026-025 or https://.../scan/ID" required /></div>
               <div className="form-group"><label>Person or item name</label><input className="form-control" value={existingQrForm.name} onChange={(e) => setExistingQrForm({ ...existingQrForm, name: e.target.value })} placeholder="e.g. Aarav's Safety Band" required /></div>
-              <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Family Safety</option><option>Child Safety</option><option>Vehicle Safety</option><option>Animal Safety</option><option>Luggage &amp; Bags</option><option>Personal Belongings</option><option>Electronics</option><option>Travel &amp; Luggage</option><option>Other</option></select></div>
+              <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Family Safety</option><option>Child Safety</option><option>Animal Safety</option><option>Luggage &amp; Bags</option><option>Personal Belongings</option><option>Electronics</option><option>Travel &amp; Luggage</option><option>Vehicle Safety</option><option>Other</option></select></div>
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
-              <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><input className="form-control" type="tel" inputMode="tel" autoComplete="tel" value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: e.target.value })} placeholder="e.g. +91 9876543210" pattern="\+?[0-9]{10,15}" title="Enter 10–15 digits, optionally starting with +" required /><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
+              <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><div style={{ display: "flex", alignItems: "stretch", width: "100%" }}><span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span><input className="form-control" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: getIndianMobileDigits(e.target.value) })} placeholder="9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" required /></div><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
               <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
@@ -4316,7 +4669,7 @@ export default function Dashboard() {
                   <QrCode size={22} />
                 </div>
                 <h2>Create New QR Code</h2>
-                <p>Register an item to add it to your safety dashboard.</p>
+                <p>Add your details, complete secure payment, and your QR tag will be generated.</p>
               </div>
 
               <button
@@ -4334,73 +4687,100 @@ export default function Dashboard() {
                   className="form-control"
                   placeholder="e.g. School Backpack"
                   value={form.name}
-                  onChange={(e) =>
-                    setForm({ ...form, name: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                   required
                 />
               </div>
 
               <div className="form-group">
                 <label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label>
-                <input
-                  className="form-control"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="e.g. +91 9876543210"
-                  value={form.ownerPhone}
-                  onChange={(e) => setForm({ ...form, ownerPhone: e.target.value })}
-                  pattern="\+?[0-9]{10,15}"
-                  title="Enter 10–15 digits, optionally starting with +"
-                  required
-                />
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
+                  <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
+                  <input
+                    className="form-control"
+                    style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }}
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxLength={10}
+                    placeholder="9876543210"
+                    value={form.ownerPhone}
+                    onChange={(e) => setForm({ ...form, ownerPhone: getIndianMobileDigits(e.target.value) })}
+                    pattern="[6-9][0-9]{9}"
+                    title="Enter a valid 10-digit Indian mobile number"
+                    required
+                  />
+                </div>
                 <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
                   This number is required for emergency contact and will not be shown publicly on the QR scan page.
                 </small>
               </div>
 
               <div className="form-group">
-                <label>Category</label>
-                <select
-                  className="form-control"
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm({ ...form, category: e.target.value })
-                  }
-                >
-                  <option>Family Safety</option>
-                  <option>Child Safety</option>
-                  <option>Vehicle Safety</option>
-                  <option>Animal Safety</option>
-                  <option>Luggage &amp; Bags</option>
-                  <option>Personal Belongings</option>
-                  <option>Electronics</option>
-                  <option>Travel &amp; Luggage</option>
-                  <option>Other</option>
+                <label>Safety category</label>
+                <select className="form-control" value={form.safetyGroup}
+                  onChange={(e) => {
+                    const safetyGroup = e.target.value;
+                    setForm((prev) => ({
+                      ...prev, safetyGroup,
+                      itemType: safetyGroup === "Family" ? "CHILD"
+                        : safetyGroup === "Animal" ? "ANIMAL"
+                        : safetyGroup === "Luggage" ? "BAG"
+                        : safetyGroup === "Vehicle" ? "OTHER" : "OTHER",
+                    }));
+                  }} required>
+                  <option value="Family">Family Safety</option>
+                  <option value="Animal">Animal Safety</option>
+                  <option value="Luggage">Luggage &amp; Bags</option>
+                  <option value="Vehicle">Vehicle Safety</option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
+
+              {form.safetyGroup === "Vehicle" && (
+                <div className="form-group">
+                  <label>Vehicle type</label>
+                  <select className="form-control" value={form.vehicleType}
+                    onChange={(e) => setForm((prev) => ({ ...prev, vehicleType: e.target.value }))}>
+                    <option value="Car">Car</option>
+                    <option value="Bike">Bike / Motorcycle</option>
+                    <option value="Scooter">Scooter</option>
+                    <option value="Commercial Vehicle">Commercial Vehicle</option>
+                    <option value="Other Vehicle">Other Vehicle</option>
+                  </select>
+                </div>
+              )}
 
               <div className="form-group">
                 <label>Item type</label>
                 <select
                   className="form-control"
-                  value={form.type}
-                  onChange={(e) =>
-                    setForm({ ...form, type: e.target.value })
-                  }
+                  value={form.itemType}
+                  onChange={(e) => setForm({ ...form, itemType: e.target.value })}
+                  required
                 >
-                  <option>Bag</option>
-                  <option>Wristband</option>
-                  <option>Keys</option>
-                  <option>Electronics</option>
-                  <option>Other</option>
+                  {form.safetyGroup === "Vehicle" ? (
+                    <>
+                      <option value="OTHER">Vehicle / Documents / Accessories</option>
+                      <option value="KEYS">Vehicle Keys</option>
+                      <option value="ELECTRONICS">Vehicle Electronics</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="CHILD">Child / Family</option>
+                      <option value="BAG">Bag / Luggage</option>
+                      <option value="ELECTRONICS">Electronics</option>
+                      <option value="KEYS">Keys</option>
+                      <option value="ANIMAL">Animal</option>
+                      <option value="OTHER">Other</option>
+                    </>
+                  )}
                 </select>
               </div>
 
               <div className="modal-note">
                 <ShieldCheck size={15} />
-                A unique QR identity will be generated automatically when you create this tag.
+                Your QR identity is generated only after your payment is successfully verified.
               </div>
 
               <div className="modal-actions">
@@ -4412,7 +4792,7 @@ export default function Dashboard() {
                   Cancel
                 </button>
                 <button type="submit" className="primary-btn">
-                  <Plus size={15} /> {apiBusy ? "Saving..." : "Register QR"}
+                  <Plus size={15} /> {apiBusy ? "Preparing payment..." : "Continue to Payment"}
                 </button>
               </div>
             </form>
@@ -4446,8 +4826,10 @@ export default function Dashboard() {
             <div className="item-modal-code">
               <QrCode size={25} />
               <div>
-                <strong title={selectedItem.code}>{shortQrId(selectedItem.code)}</strong>
-                <span>{selectedItem.category}</span>
+                <strong title={selectedItem.tagId || "Offline Tag ID not assigned"}>
+                  {selectedItem.tagId || "Offline Tag ID pending"}
+                </strong>
+                <span>Offline emergency ID · {selectedItem.category}</span>
               </div>
             </div>
 
@@ -4467,7 +4849,7 @@ export default function Dashboard() {
             <button
               className="modal-option"
               onClick={() => {
-                setQrPreviewItem(selectedItem);
+                loadQrPdf(selectedItem.id, selectedItem);
                 setSelectedItem(null);
               }}
             >
@@ -4477,7 +4859,7 @@ export default function Dashboard() {
             <button
               className="modal-option"
               onClick={() => {
-                setQrPreviewItem(selectedItem);
+                loadQrPdf(selectedItem.id, selectedItem);
                 setSelectedItem(null);
               }}
             >
@@ -4540,26 +4922,36 @@ export default function Dashboard() {
             </div>
 
             <div className="qr-preview-card">
-              <img
-                className="qr-preview-image"
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&format=png&data=${encodeURIComponent(`${window.location.origin}/scan/${qrPreviewItem.code}`)}`}
-                alt={`QR code for ${qrPreviewItem.name}`}
-              />
+              {qrPdfLoading && !qrPreviewItem.pdfUrl ? (
+                <div className="qr-pdf-loading">Generating your QR code…</div>
+              ) : qrPreviewItem.pdfUrl ? (
+                <iframe
+                  className="qr-preview-pdf"
+                  src={qrPreviewItem.pdfUrl}
+                  title={`Generated QR PDF for ${qrPreviewItem.name}`}
+                />
+              ) : (
+                <div className="qr-pdf-loading">QR PDF is not available.</div>
+              )}
               <strong>{qrPreviewItem.name}</strong>
-              <span title={qrPreviewItem.code}>{shortQrId(qrPreviewItem.code)}</span>
+              <span className="offline-tag-id">
+                OFFLINE EMERGENCY ID: {qrPreviewItem.tagId || "PENDING — update tag to receive ID"}
+              </span>
+              <small>Keep this ID visible so someone can call your emergency helpline without internet.</small>
             </div>
 
             <div className="qr-preview-actions">
-              <a
-                className="primary-btn"
-                href={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&format=png&data=${encodeURIComponent(`${window.location.origin}/scan/${qrPreviewItem.code}`)}`}
-                download={`${qrPreviewItem.code}.png`}
-                target="_blank"
-                rel="noreferrer"
-                style={{ textDecoration: "none" }}
-              >
-                <Download size={15} /> Download QR
-              </a>
+              {qrPreviewItem.pdfUrl && (
+                <a
+                  className="secondary-btn qr-download-btn"
+                  href={qrPreviewItem.pdfUrl}
+                  download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
+                  aria-label="Download QR code PDF"
+                >
+                  <Download size={16} strokeWidth={2.2} />
+                  <span>Download PDF</span>
+                </a>
+              )}
               <button
                 className="secondary-btn"
                 onClick={() => setQrPreviewItem(null)}
@@ -4572,20 +4964,20 @@ export default function Dashboard() {
       )}
 
       {showMobileMore && (
-        <div className="mobile-more-menu">
-          <button onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); setShowMobileMore(false); }}>
+        <div className="mobile-more-menu" role="menu" aria-label="More dashboard sections">
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Vehicle"); setActivePage("Vehicle Safety"); setShowMobileMore(false); }}>
             <Car size={17} /> Vehicle Safety
           </button>
-          <button onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Animal"); setActivePage("Animal Safety"); setShowMobileMore(false); }}>
             <PawPrint size={17} /> Animal Safety
           </button>
-          <button onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setCategoryFilter("Luggage"); setActivePage("Luggage Safety"); setShowMobileMore(false); }}>
             <Luggage size={17} /> Luggage Safety
           </button>
-          <button onClick={() => { setActivePage("Order a Band"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setActivePage("Order a Band"); setShowMobileMore(false); }}>
             <ShoppingBag size={17} /> Order a Band
           </button>
-          <button onClick={() => { setActivePage("Settings"); setShowMobileMore(false); }}>
+          <button type="button" role="menuitem" onClick={() => { setActivePage("Settings"); setShowMobileMore(false); }}>
             <Settings size={17} /> Settings
           </button>
         </div>
@@ -4742,6 +5134,65 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <style>{`
+        /* Responsive page layout: keep every dashboard section readable on phones */
+        .dash-content, .dash-main, .qr-dashboard { min-width: 0; }
+        .dash-content { box-sizing: border-box; }
+        .dash-content *, .dash-content *::before, .dash-content *::after { box-sizing: border-box; }
+        .dash-panel, .premium-panel, .simple-page-panel, .band-launch-page,
+        .location-map-layout, .location-map-panel, .location-summary-panel,
+        .location-history-panel, .activity-full { min-width: 0; max-width: 100%; }
+        .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .qr-table { min-width: 620px; }
+        .table-toolbar { min-width: 0; flex-wrap: wrap; }
+        .table-search { min-width: 0; max-width: 100%; }
+        .table-search input { min-width: 0; width: 100%; }
+        img, video, iframe, canvas { max-width: 100%; }
+        @media (max-width: 700px) {
+          .dash-content { padding: 16px 12px calc(96px + env(safe-area-inset-bottom)) !important; overflow-x: clip; }
+          .dash-content > * { max-width: 100%; }
+          .premium-stat-grid, .premium-overview-grid, .overview-main-grid,
+          .overview-grid, .location-map-layout, .location-map-grid,
+          .family-grid, .band-product-grid { grid-template-columns: minmax(0, 1fr) !important; }
+          .overview-category-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+          .overview-cat-card { min-width: 0; padding: 12px 10px !important; gap: 8px; }
+          .overview-cat-card > div { min-width: 0; }
+          .overview-cat-card strong, .overview-cat-card span { overflow-wrap: anywhere; }
+          .premium-stat-card, .dash-panel, .premium-insights-panel,
+          .simple-page-panel, .location-map-panel, .location-summary-panel,
+          .location-history-panel, .activity-full { width: 100%; min-width: 0; }
+          .panel-heading { gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+          .panel-heading > div { min-width: 0; max-width: 100%; }
+          .panel-heading h3, .panel-heading p { overflow-wrap: anywhere; }
+          .table-toolbar { display: flex; align-items: stretch; gap: 9px; }
+          .table-search { flex: 1 1 100%; width: 100% !important; }
+          .filter-select { flex: 1 1 100%; width: 100%; min-width: 0; }
+          .tag-filter-tabs { display: flex; max-width: 100%; overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+          .tag-filter-tab { flex: 0 0 auto; }
+          .location-map-layout { display: flex; flex-direction: column; }
+          .location-map-panel, .location-summary-panel, .location-history-panel { overflow: hidden; }
+          .map-container, .map-wrapper, .location-map, .leaflet-container { max-width: 100%; }
+          .dash-content button, .dash-content a { max-width: 100%; }
+          .create-modal, .item-modal, .qr-preview-modal { width: calc(100vw - 24px) !important; max-width: 480px !important; max-height: calc(100dvh - 24px) !important; overflow-y: auto; }
+          .form-group, .form-control { min-width: 0; max-width: 100%; }
+          .form-control { width: 100%; }
+          .modal-backdrop { align-items: flex-start !important; overflow-y: auto; }
+          .mobile-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+          .mobile-bottom-nav button { min-width: 0; }
+        }
+        @media (max-width: 420px) {
+          .dash-content { padding-left: 10px !important; padding-right: 10px !important; }
+          .overview-category-strip { gap: 7px; }
+          .overview-cat-card { padding: 10px 8px !important; }
+          .overview-cat-icon { flex: 0 0 30px; width: 30px; height: 30px; }
+          .overview-cat-card strong { font-size: 10px !important; line-height: 1.35; }
+          .overview-cat-card div > span { font-size: 9px !important; line-height: 1.35; }
+          .panel-heading { padding-left: 13px; padding-right: 13px; }
+          .mobile-bottom-nav { padding-left: 3px; padding-right: 3px; }
+          .mobile-bottom-nav button { font-size: 7px; }
+        }
+      `}</style>
 
       {toast && (
         <div className="dash-toast">

@@ -2,6 +2,16 @@ import mongoose from "mongoose";
 
 const tagSchema = new mongoose.Schema(
   {
+    // Short offline emergency ID
+    tagId: {
+      type: String,
+      required: true,
+      unique: true,
+      immutable: true,
+      index: true,
+      uppercase: true,
+      trim: true,
+    },
     // Tag owner
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -13,7 +23,7 @@ const tagSchema = new mongoose.Schema(
     // Basic item information
     itemType: {
       type: String,
-      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER"],
+      enum: ["CHILD", "BAG", "ELECTRONICS", "KEYS", "OTHER", "ANIMAL"],
       required: true,
     },
 
@@ -59,6 +69,22 @@ const tagSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Generated QR PDF
+    qrPdf: {
+      type: Buffer,
+      default: null,
+      select: false,
+    },
+
+    qrPdfContentType: {
+      type: String,
+      default: "application/pdf",
+    },
+
+    qrPdfGeneratedAt: {
+      type: Date,
+      default: null,
+    },
 
     lastScannedAt: {
       type: Date,
@@ -67,7 +93,7 @@ const tagSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Index for user's tags
