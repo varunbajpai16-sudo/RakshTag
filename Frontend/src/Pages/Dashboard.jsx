@@ -196,7 +196,45 @@ export default function Dashboard() {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("") || "U";
-  const [activePage, setActivePage] = useState("Overview");
+  const [activePage, setActivePageState] = useState("Overview");
+  const activePageRef = useRef("Overview");
+
+  const setActivePage = (nextPage) => {
+    if (!nextPage || nextPage === activePageRef.current) return;
+    activePageRef.current = nextPage;
+    setActivePageState(nextPage);
+    if (typeof window !== "undefined") {
+      const targetUrl = window.location.pathname + window.location.search;
+      window.history.pushState(
+        { ...(window.history.state || {}), dashboardPage: nextPage },
+        "",
+        targetUrl
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const currentUrl = window.location.pathname + window.location.search;
+    if (!window.history.state?.dashboardPage) {
+      window.history.replaceState(
+        { ...(window.history.state || {}), dashboardPage: "Overview" },
+        "",
+        currentUrl
+      );
+    }
+
+    const handlePopState = (event) => {
+      const targetPage = event.state?.dashboardPage;
+      if (targetPage) {
+        activePageRef.current = targetPage;
+        setActivePageState(targetPage);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
   const itemTypeToUi = (value) => ({
     CHILD: "Wristband", BAG: "Bag", ELECTRONICS: "Electronics",
     KEYS: "Keys", OTHER: "Other",
