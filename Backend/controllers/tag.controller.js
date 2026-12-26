@@ -160,7 +160,7 @@ export const createTag = asyncHandler(async (req, res) => {
     ownerPhone: sanitizedPhone,
     itemDetails: sanitizedDetails,
     publicToken,
-    tagId: tagid,
+    tagId: tagId,
     qrPdf: pdfBuffer,
     qrPdfContentType: "application/pdf",
     qrPdfGeneratedAt: new Date(),
