@@ -388,81 +388,87 @@ const QRScanPage = () => {
           .location-panel { padding:13px; margin-bottom:19px; }
           .tagline { font-size:20px; }
         }
-        /* Readability improvements: larger content area, clearer type and more breathing room. */
-        .scan-main { max-width:760px; padding:42px 28px 54px; }
-        .scan-header { padding-left:max(28px, calc((100% - 1120px)/2)); padding-right:max(28px, calc((100% - 1120px)/2)); }
+        /* Compact, balanced layout: comfortable spacing without oversized cards. */
+        .scan-main { max-width:620px; padding:30px 22px 38px; }
+        .scan-header { padding-left:max(22px, calc((100% - 1040px)/2)); padding-right:max(22px, calc((100% - 1040px)/2)); }
         .qr-scan-page h1, .qr-scan-page h2, .qr-scan-page h3,
         .qr-scan-page p, .qr-scan-page span, .qr-scan-page strong { white-space:pre-line; }
-        .welcome-banner { gap:20px; padding:24px 26px; margin-bottom:30px; }
-        .welcome-icon { width:64px; height:64px; flex-basis:64px; }
-        .welcome-banner h1 { font-size:clamp(22px,3vw,29px); line-height:1.35; margin-bottom:10px; }
-        .welcome-banner p { font-size:16px; line-height:1.8; }
-        .profile-card { gap:24px; padding:27px; margin-bottom:30px; }
-        .profile-avatar { width:126px; height:126px; flex-basis:126px; }
-        .profile-info h2 { font-size:30px; line-height:1.3; margin-bottom:9px; }
-        .profile-type { font-size:17px; line-height:1.6; margin-bottom:16px; }
-        .scan-state { font-size:13px; padding:9px 13px; line-height:1.4; }
-        .profile-note { font-size:15px; line-height:1.8; margin-top:13px; }
-        .action-stack { gap:20px; margin-bottom:30px; }
-        .action-card { min-height:112px; gap:20px; padding:22px 24px; border-radius:22px; }
-        .action-icon { width:66px; height:66px; flex-basis:66px; }
-        .action-copy strong { font-size:20px; line-height:1.45; margin-bottom:8px; }
-        .action-copy span { font-size:15px; line-height:1.7; }
-        .action-tag { font-size:13px; padding:8px 12px; }
-        .location-panel { padding:23px 25px; margin-bottom:30px; }
-        .location-heading { gap:16px; }
-        .location-symbol { width:52px; height:52px; flex-basis:52px; }
-        .location-copy h3 { font-size:18px; line-height:1.5; margin-bottom:8px; }
-        .location-copy p { font-size:15px; line-height:1.8; }
-        .coordinates { margin:12px 0; gap:18px; }
-        .coordinates span { font-size:13px; }
-        .coordinates strong { font-size:15px; }
-        .accuracy-note, .map-link, .retry-location { font-size:14px; line-height:1.7; }
-        .tagline { font-size:27px; line-height:1.55; margin-bottom:16px; }
-        .support-message p { font-size:15px; line-height:1.9; margin-bottom:8px; }
-        .privacy-note { font-size:14px; line-height:1.8; margin-top:22px; }
-        .scan-footer { font-size:13px; line-height:1.8; padding:22px 18px 28px; }
+        .welcome-banner { gap:14px; padding:16px 18px; margin-bottom:18px; }
+        .welcome-icon { width:48px; height:48px; flex-basis:48px; }
+        .welcome-icon svg { width:25px; height:25px; }
+        .welcome-banner h1 { font-size:clamp(17px,2.5vw,21px); line-height:1.3; margin-bottom:5px; }
+        .welcome-banner p { font-size:12.5px; line-height:1.55; }
+        .profile-card { gap:16px; padding:17px; margin-bottom:19px; }
+        .profile-avatar { width:76px; height:76px; flex-basis:76px; }
+        .profile-info h2 { font-size:22px; line-height:1.25; margin-bottom:5px; }
+        .profile-type { font-size:13px; line-height:1.45; margin-bottom:10px; }
+        .scan-state { font-size:10px; padding:6px 9px; line-height:1.3; }
+        .profile-note { font-size:12px; line-height:1.55; margin-top:8px; }
+        .action-stack { gap:11px; margin-bottom:19px; }
+        .action-card { min-height:76px; gap:13px; padding:13px 15px; border-radius:16px; }
+        .action-icon { width:46px; height:46px; flex-basis:46px; border-radius:13px; }
+        .action-icon svg { width:23px; height:23px; }
+        .action-copy strong { font-size:15px; line-height:1.3; margin-bottom:3px; }
+        .action-copy span { font-size:11.5px; line-height:1.45; }
+        .action-tag { font-size:10px; padding:6px 8px; }
+        .location-panel { padding:15px 17px; margin-bottom:20px; }
+        .location-heading { gap:12px; }
+        .location-symbol { width:42px; height:42px; flex-basis:42px; }
+        .location-copy h3 { font-size:14px; line-height:1.35; margin-bottom:4px; }
+        .location-copy p { font-size:12px; line-height:1.5; }
+        .coordinates { margin:8px 0; gap:12px; }
+        .coordinates span { font-size:10px; }
+        .coordinates strong { font-size:12px; }
+        .accuracy-note, .map-link, .retry-location { font-size:11px; line-height:1.5; }
+        .tagline { font-size:22px; line-height:1.4; margin-bottom:11px; }
+        .support-message p { font-size:12px; line-height:1.6; margin-bottom:5px; }
+        .privacy-note { font-size:11px; line-height:1.5; margin-top:15px; }
+        .scan-footer { font-size:11px; line-height:1.6; padding:17px 15px 22px; }
 
         @media (max-width:600px) {
-          .scan-header { min-height:70px; padding:10px 16px; gap:10px; }
-          .brand { font-size:20px; }
-          .brand img { width:36px; height:36px; }
-          .portal-pill { max-width:58%; font-size:10px; line-height:1.5; padding:8px 9px; }
-          .scan-main { max-width:100%; padding:24px 16px 36px; }
-          .welcome-banner { align-items:flex-start; gap:13px; padding:18px 16px; margin-bottom:22px; }
-          .welcome-icon { width:46px; height:46px; flex-basis:46px; }
-          .welcome-icon svg { width:25px; height:25px; }
-          .welcome-banner h1 { font-size:19px; line-height:1.45; margin-bottom:9px; }
-          .welcome-banner p { font-size:14px; line-height:1.75; }
-          .profile-card { align-items:flex-start; gap:14px; padding:18px 15px; margin-bottom:23px; }
-          .profile-avatar { width:68px; height:68px; flex-basis:68px; }
-          .profile-avatar-inner svg { width:32px; height:32px; }
-          .profile-info h2 { font-size:22px; line-height:1.4; }
-          .profile-type { font-size:14px; line-height:1.7; margin-bottom:12px; }
-          .scan-state { font-size:11px; padding:7px 9px; white-space:normal; }
-          .profile-note { font-size:13px; line-height:1.8; }
-          .action-stack { gap:15px; margin-bottom:23px; }
-          .action-card { min-height:0; align-items:flex-start; gap:12px; padding:17px 14px; border-radius:17px; }
-          .action-icon { width:48px; height:48px; flex-basis:48px; border-radius:13px; }
-          .action-icon svg { width:24px; height:24px; }
-          .action-copy strong { font-size:16px; line-height:1.5; }
-          .action-copy span { font-size:13px; line-height:1.7; }
-          .action-tag { align-self:center; font-size:10px; padding:6px 8px; white-space:normal; text-align:center; }
-          .location-panel { padding:17px 15px; margin-bottom:24px; }
-          .location-symbol { width:43px; height:43px; flex-basis:43px; }
-          .location-copy h3 { font-size:16px; }
-          .location-copy p { font-size:13px; }
-          .coordinates span { font-size:11px; }
-          .coordinates strong { font-size:13px; }
-          .accuracy-note, .map-link, .retry-location { font-size:12px; }
-          .tagline { font-size:21px; line-height:1.55; }
-          .support-message p { font-size:13px; line-height:1.8; }
-          .privacy-note { font-size:12px; line-height:1.7; }
+          .scan-header { min-height:62px; padding:8px 14px; gap:8px; }
+          .brand { font-size:19px; }
+          .brand img { width:34px; height:34px; }
+          .portal-pill { max-width:58%; font-size:9px; line-height:1.35; padding:7px 8px; gap:6px; }
+          .portal-dot { width:7px; height:7px; }
+          .scan-main { max-width:100%; padding:19px 14px 27px; }
+          .welcome-banner { align-items:flex-start; gap:10px; padding:13px 12px; margin-bottom:15px; border-radius:14px; }
+          .welcome-icon { width:39px; height:39px; flex-basis:39px; border-radius:11px; }
+          .welcome-icon svg { width:22px; height:22px; }
+          .welcome-banner h1 { font-size:15px; line-height:1.35; margin-bottom:5px; }
+          .welcome-banner p { font-size:10.5px; line-height:1.5; }
+          .profile-card { align-items:center; gap:11px; padding:13px 12px; margin-bottom:15px; border-radius:16px; }
+          .profile-avatar { width:58px; height:58px; flex-basis:58px; }
+          .profile-avatar-inner svg { width:28px; height:28px; }
+          .profile-info h2 { font-size:18px; line-height:1.3; }
+          .profile-type { font-size:11px; line-height:1.45; margin-bottom:7px; }
+          .scan-state { font-size:9px; padding:5px 7px; }
+          .profile-note { font-size:10.5px; line-height:1.5; margin-top:6px; }
+          .action-stack { gap:9px; margin-bottom:16px; }
+          .action-card { min-height:66px; align-items:center; gap:9px; padding:10px 11px; border-radius:14px; }
+          .action-icon { width:39px; height:39px; flex-basis:39px; border-radius:11px; }
+          .action-icon svg { width:20px; height:20px; }
+          .action-copy strong { font-size:13px; line-height:1.35; }
+          .action-copy span { font-size:10px; line-height:1.4; }
+          .action-tag { align-self:center; font-size:9px; padding:5px 6px; }
+          .location-panel { padding:12px; margin-bottom:17px; border-radius:14px; }
+          .location-symbol { width:37px; height:37px; flex-basis:37px; }
+          .location-copy h3 { font-size:13px; }
+          .location-copy p { font-size:10.5px; }
+          .coordinates span { font-size:9px; }
+          .coordinates strong { font-size:11px; }
+          .accuracy-note, .map-link, .retry-location { font-size:10.5px; }
+          .tagline { font-size:18px; line-height:1.4; }
+          .support-message p { font-size:10.5px; line-height:1.55; }
+          .privacy-note { font-size:10px; line-height:1.5; }
+          .scan-footer { font-size:10px; padding:14px 12px 18px; }
         }
         @media (max-width:360px) {
-          .portal-pill { font-size:9px; }
-          .action-card { flex-wrap:wrap; }
-          .action-tag { margin-left:60px; }
+          .portal-pill { font-size:8px; }
+          .action-card { gap:8px; padding:9px; }
+          .action-tag { font-size:8px; padding:4px 5px; }
+          .action-copy strong { font-size:12px; }
+          .action-copy span { font-size:9px; }
         }
         @media (prefers-reduced-motion: reduce) {
           .qr-scan-page *, .qr-scan-page *:before, .qr-scan-page *:after {
