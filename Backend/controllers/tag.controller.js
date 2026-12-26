@@ -132,7 +132,7 @@ export const createTag = asyncHandler(async (req, res) => {
 
   // Generate secure public token and unique tag ID
   const publicToken = crypto.randomBytes(32).toString("hex");
-  const tagid = generateTagId();
+  const tagId = generateTagId();
 
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
 
@@ -146,7 +146,7 @@ export const createTag = asyncHandler(async (req, res) => {
   const generatedPdf = await generateTagPdf({
     scanUrl,
     itemName: itemName.trim(),
-    tagid,
+    tagId,
   });
 
   // Convert PDF Uint8Array into Node.js Buffer
