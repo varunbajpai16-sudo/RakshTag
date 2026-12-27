@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axiosInstance from "../services/axios.service.js";
 import {
   socket,
@@ -192,6 +192,7 @@ export default function Dashboard() {
   const backendScans = useSelector((state) => state.scans?.scans || []);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const displayName =
     user?.name?.trim() || user?.email?.split("@")[0] || "User";
@@ -203,7 +204,14 @@ export default function Dashboard() {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("") || "U";
-  const [activePage, setActivePage] = useState("Overview");
+  const activePage = location.state?.dashboardPage || "Overview";
+
+  const setActivePage = (nextPage) => {
+    if (!nextPage || nextPage === activePage) return;
+    navigate(location.pathname + location.search, {
+      state: { dashboardPage: nextPage },
+    });
+  };
   const itemTypeToUi = (value) => ({
     CHILD: "Child / Family", BAG: "Bag / Luggage", ELECTRONICS: "Electronics",
     KEYS: "Keys", ANIMAL: "Animal", OTHER: "Other",
