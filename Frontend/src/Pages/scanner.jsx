@@ -97,6 +97,7 @@ const QRScanPage = () => {
       );
 
       const result = response.data;
+      console.log("Scan result:", result);
       if (result.active === false) {
         setScanStatus("inactive");
         setScanError(result.message || "This RakshTag is inactive.");
