@@ -658,8 +658,16 @@ export default function Dashboard() {
         throw new Error("Saved QR PDF was not found for this tag.");
       }
 
+      // Accept both raw Base64 and data-URI responses from the API.
+      const normalizedPdfBase64 = String(pdfBase64)
+        .replace(/^data:application\/pdf;base64,/i, "")
+        .replace(/\s/g, "");
+      if (!normalizedPdfBase64) {
+        throw new Error("The saved QR PDF is empty.");
+      }
+
       // Convert the Base64 PDF returned by the API into a browser Blob URL.
-      const byteCharacters = window.atob(pdfBase64);
+      const byteCharacters = window.atob(normalizedPdfBase64);
       const byteNumbers = new Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i += 1) {
         byteNumbers[i] = byteCharacters.charCodeAt(i);
@@ -3403,12 +3411,25 @@ export default function Dashboard() {
          .modal-backdrop { padding:12px; align-items:center; overflow-y:auto; }
          .modal-actions, .qr-preview-actions { flex-wrap:wrap; gap:9px; }
          .modal-actions > *, .qr-preview-actions > * { flex:1 1 130px; }
-         .qr-preview-modal { padding:18px; }
-         .qr-preview-modal .modal-top h2 { font-size:21px; }
-         .qr-preview-card { padding:10px; }
-         .qr-preview-pdf { height:46vh; min-height:290px; }
-         .qr-preview-actions { justify-content:stretch; gap:9px; }
-         .qr-preview-actions .qr-download-btn { flex:1 1 auto; min-width:0; width:100%; }
+         .qr-preview-modal {
+           position:relative;
+           width:100%;
+           max-width:560px;
+           max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+           overflow-y:auto;
+           padding:16px;
+           border-radius:20px;
+           box-sizing:border-box;
+         }
+         .qr-preview-modal .modal-top { margin-bottom:14px; }
+         .qr-preview-modal .modal-top h2 { font-size:20px; }
+         .qr-preview-modal .modal-top p { font-size:12px; line-height:1.45; }
+         .qr-preview-card { padding:10px; margin-bottom:13px; }
+         .qr-preview-pdf { height:52dvh; min-height:260px; max-height:520px; }
+         .qr-preview-actions { display:grid; grid-template-columns:1fr 1fr; justify-content:stretch; gap:9px; }
+         .qr-preview-actions > * { width:100%; min-width:0; min-height:44px; box-sizing:border-box; }
+         .qr-preview-actions .qr-download-btn { flex:initial; min-width:0; width:100%; }
+         .qr-preview-actions .qr-open-btn { width:100%; }
          .form-control { min-height:44px; font-size:16px; }
          .dash-toast {
            left:50%;
@@ -3461,6 +3482,7 @@ export default function Dashboard() {
        @media (max-width: 700px) {
          .dash-sidebar { display:none !important; }
          .mobile-sidebar-backdrop, .mobile-menu { display:none !important; }
+         .modal-backdrop:has(.qr-preview-modal) { z-index:220; padding:10px; padding-top:calc(10px + env(safe-area-inset-top)); padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
          .mobile-bottom-nav {
            position:fixed; display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
            left:0; right:0; bottom:0; z-index:60;
@@ -5021,6 +5043,18 @@ export default function Dashboard() {
             </div>
 
             <div className="qr-preview-actions">
+              {qrPreviewItem.pdfUrl && (
+                <a
+                  className="secondary-btn qr-open-btn"
+                  href={qrPreviewItem.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open QR code PDF in a new tab"
+                >
+                  <Eye size={16} strokeWidth={2.2} />
+                  <span>Open PDF</span>
+                </a>
+              )}
               {qrPreviewItem.pdfUrl && (
                 <a
                   className="secondary-btn qr-download-btn"
