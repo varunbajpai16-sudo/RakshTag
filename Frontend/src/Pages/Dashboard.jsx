@@ -5066,7 +5066,7 @@ export default function Dashboard() {
       {/* QR code preview modal */}
       {qrPreviewItem && (
         <div
-          className="modal-backdrop"
+          className="modal-backdrop qr-preview-backdrop"
           onClick={() => setQrPreviewItem(null)}
         >
           <div
@@ -5359,6 +5359,20 @@ export default function Dashboard() {
           .form-group, .form-control { min-width: 0; max-width: 100%; }
           .form-control { width: 100%; }
           .modal-backdrop { align-items: flex-start !important; overflow-y: auto; }
+          /* Keep the compact mobile QR dialog vertically and horizontally centered. */
+          .modal-backdrop:has(.qr-preview-modal) {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-height: 100dvh;
+            padding: 16px 12px calc(16px + env(safe-area-inset-bottom)) !important;
+            box-sizing: border-box;
+          }
+          .modal-backdrop:has(.qr-preview-modal) .qr-preview-modal {
+            margin: auto !important;
+            flex: 0 0 auto;
+            max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+          }
           .mobile-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
           .mobile-bottom-nav button { min-width: 0; }
         }
@@ -5372,6 +5386,37 @@ export default function Dashboard() {
           .panel-heading { padding-left: 13px; padding-right: 13px; }
           .mobile-bottom-nav { padding-left: 3px; padding-right: 3px; }
           .mobile-bottom-nav button { font-size: 7px; }
+        }
+        /* QR preview: center independently of generic modal alignment rules. */
+        @media (max-width: 700px) {
+          .qr-preview-backdrop {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: minmax(0, 1fr) !important;
+            place-items: center !important;
+            align-items: center !important;
+            justify-items: center !important;
+            padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) !important;
+            box-sizing: border-box !important;
+            overflow-y: auto !important;
+          }
+          .qr-preview-backdrop > .qr-preview-modal {
+            position: relative !important;
+            inset: auto !important;
+            align-self: center !important;
+            justify-self: center !important;
+            margin: 0 !important;
+            flex: none !important;
+            transform: none !important;
+            width: min(480px, calc(100vw - 24px)) !important;
+            max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+          }
         }
       `}</style>
 
