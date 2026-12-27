@@ -3475,15 +3475,17 @@ export default function Dashboard() {
          .qr-preview-modal .modal-top { margin-bottom:14px; }
          .qr-preview-modal .modal-top h2 { font-size:20px; }
          .qr-preview-modal .modal-top p { font-size:12px; line-height:1.45; }
-         .qr-preview-card { padding:10px; margin-bottom:13px; }
-         .qr-preview-pdf { height:52dvh; min-height:260px; max-height:520px; }
+         /* On phones, keep the QR preview lightweight: offer only open/download actions. */
+         .qr-preview-card { display:none !important; }
          .qr-preview-actions {
            display:grid;
            grid-template-columns:repeat(2, minmax(0, 1fr));
            align-items:stretch;
            justify-content:stretch;
            gap:10px;
+           margin-top:8px;
          }
+         .qr-preview-actions > button { display:none !important; }
          .qr-preview-actions > a,
          .qr-preview-actions > button {
            width:100%;
@@ -3492,9 +3494,6 @@ export default function Dashboard() {
            padding:0 10px;
            border-radius:12px;
            font-size:12px;
-         }
-         .qr-preview-actions > button:last-child:nth-child(3) {
-           grid-column:1 / -1;
          }
          .qr-preview-actions .qr-download-btn,
          .qr-preview-actions .qr-open-btn { width:100%; min-width:0; flex:initial; }
