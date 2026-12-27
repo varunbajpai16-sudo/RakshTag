@@ -961,21 +961,32 @@ export default function Dashboard() {
       throw new Error("Add a valid 10-digit family/parent phone number before generating the QR.");
     }
     const ownerPhone = `+91${phoneDigits}`;
-    const itemDetails = {
-      familyMemberId: member._id,
-      familyMemberName: member.name,
-      relationship: member.relationship || "OTHER",
-      ...(member.age !== undefined && member.age !== null && member.age !== ""
-        ? { age: Number(member.age) }
-        : {}),
-      guardianPhone: ownerPhone,
-      description: `Family safety QR for ${member.name}`,
-    };
+    const itemType = member.relationship === "CHILD" ? "CHILD" : "OTHER";
+
+    // These fields must match validateItemDetails() in tag.controller.js.
+    // CHILD accepts family/guardian metadata; OTHER accepts description only.
+    const itemDetails = itemType === "CHILD"
+      ? {
+          childName: member.name,
+          familyMemberId: String(member._id),
+          familyMemberName: member.name,
+          relationship: "CHILD",
+          ...(member.age !== undefined && member.age !== null && member.age !== ""
+            ? { age: Number(member.age) }
+            : {}),
+          guardianName: user?.name || "",
+          guardianPhone: ownerPhone,
+          description: `Family safety QR for ${member.name}`,
+        }
+      : {
+          description: `Family safety QR for ${member.name} (${member.relationship || "Family member"})`,
+        };
+
+    // Keep this request body limited to the fields accepted by validateTagPayload().
     const tagPayload = {
       itemName: `${member.name} - Family QR`,
-      itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
+      itemType,
       ownerPhone,
-      familyMemberId: member._id,
       itemDetails,
     };
 
