@@ -2807,6 +2807,57 @@ export default function Dashboard() {
           box-shadow: 0 8px 18px rgba(7, 155, 232, .2);
         }
 
+        /* Consistent actions for the QR preview */
+        .qr-preview-actions > a,
+        .qr-preview-actions > button {
+          min-width: 116px;
+          min-height: 46px;
+          flex: 1 1 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          box-sizing: border-box;
+          padding: 0 14px;
+          border: 1px solid #dce5ef;
+          border-radius: 12px;
+          background: #fff;
+          color: #40516d;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-decoration: none;
+          white-space: nowrap;
+          cursor: pointer;
+          box-shadow: 0 2px 7px rgba(24, 52, 92, .045);
+          transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+        }
+
+        .qr-preview-actions > a:hover,
+        .qr-preview-actions > button:hover {
+          transform: translateY(-1px);
+          border-color: #a9d9f5;
+          background: #f3faff;
+          color: #087fc0;
+          box-shadow: 0 5px 12px rgba(7, 155, 232, .09);
+        }
+
+        .qr-preview-actions .qr-download-btn {
+          border-color: #079be8;
+          background: linear-gradient(135deg, #079be8, #087fc0);
+          color: #fff;
+          box-shadow: 0 6px 15px rgba(7, 155, 232, .2);
+        }
+
+        .qr-preview-actions .qr-download-btn:hover {
+          border-color: #087fc0;
+          background: linear-gradient(135deg, #078bd0, #066fae);
+          color: #fff;
+        }
+
+        .qr-preview-actions svg { flex: 0 0 auto; }
+
         /* Toast */
 
         .dash-toast {
@@ -3426,10 +3477,27 @@ export default function Dashboard() {
          .qr-preview-modal .modal-top p { font-size:12px; line-height:1.45; }
          .qr-preview-card { padding:10px; margin-bottom:13px; }
          .qr-preview-pdf { height:52dvh; min-height:260px; max-height:520px; }
-         .qr-preview-actions { display:grid; grid-template-columns:1fr 1fr; justify-content:stretch; gap:9px; }
-         .qr-preview-actions > * { width:100%; min-width:0; min-height:44px; box-sizing:border-box; }
-         .qr-preview-actions .qr-download-btn { flex:initial; min-width:0; width:100%; }
-         .qr-preview-actions .qr-open-btn { width:100%; }
+         .qr-preview-actions {
+           display:grid;
+           grid-template-columns:repeat(2, minmax(0, 1fr));
+           align-items:stretch;
+           justify-content:stretch;
+           gap:10px;
+         }
+         .qr-preview-actions > a,
+         .qr-preview-actions > button {
+           width:100%;
+           min-width:0;
+           min-height:48px;
+           padding:0 10px;
+           border-radius:12px;
+           font-size:12px;
+         }
+         .qr-preview-actions > button:last-child:nth-child(3) {
+           grid-column:1 / -1;
+         }
+         .qr-preview-actions .qr-download-btn,
+         .qr-preview-actions .qr-open-btn { width:100%; min-width:0; flex:initial; }
          .form-control { min-height:44px; font-size:16px; }
          .dash-toast {
            left:50%;
