@@ -439,22 +439,26 @@ export const scanTag = asyncHandler(async (req, res) => {
     console.error("Socket notification failed:", error);
   }
 
-  // Return safe public information
-  return res.status(200).json({
-    success: true,
-    active: true,
-    message: "RakshTag scanned successfully",
-    data: {
-      itemType: updatedTag.itemType,
-      itemName: updatedTag.itemName,
-      status: updatedTag.status,
+  
+// Return safe public information
+return res.status(200).json({
+  success: true,
+  active: true,
+  message: "RakshTag scanned successfully",
+  data: {
+    itemType: updatedTag.itemType,
+    itemName: updatedTag.itemName,
+    status: updatedTag.status,
 
-      availableActions:
-        updatedTag.itemType === "CHILD"
-          ? ["CONTACT_GUARDIAN"]
-          : ["CONTACT_OWNER"],
-    },
-  });
+    // Parent / Owner contact number
+    ownerPhone: updatedTag.ownerPhone,
+
+    availableActions:
+      updatedTag.itemType === "CHILD"
+        ? ["CONTACT_GUARDIAN"]
+        : ["CONTACT_OWNER"],
+  },
+});
 });
 
 // ========================================
