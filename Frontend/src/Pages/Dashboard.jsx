@@ -962,7 +962,6 @@ export default function Dashboard() {
     }
     const ownerPhone = `+91${phoneDigits}`;
     const itemDetails = {
-      safetyGroup: "Family",
       familyMemberId: member._id,
       familyMemberName: member.name,
       relationship: member.relationship || "OTHER",
