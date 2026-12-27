@@ -932,11 +932,18 @@ export default function Dashboard() {
   };
 
   const createFamilyMemberQr = async (member) => {
-    if (!member?._id) throw new Error("Family member was saved, but its ID was not returned by the server.");
+    if (!member?._id) throw new Error("Family member ID was not returned by the server.");
 
-    // Reuse an existing linked QR rather than creating duplicates.
+    // Do not charge twice or create a duplicate QR for an already protected member.
     const existingTag = backendTags.find((tag) =>
-      String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
+      String(
+        tag.familyMemberId ||
+        tag.itemDetails?.familyMemberId ||
+        tag.itemDetails?.memberId ||
+        tag.member?._id ||
+        tag.member ||
+        ""
+      ) === String(member._id)
     );
     if (existingTag?.publicToken) {
       await loadQrPdf(existingTag._id, {
@@ -945,45 +952,113 @@ export default function Dashboard() {
         tagId: existingTag.tagId || "",
         id: existingTag._id,
       });
-      return existingTag;
+      notify("This family member already has an active QR.");
+      return;
     }
 
-    const ownerPhone = String(member.phone || user?.phone || "").trim();
-    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
-      throw new Error("Add a valid family/parent phone number (10–15 digits) to this family member before generating the QR.");
+    const phoneDigits = getIndianMobileDigits(member.phone || user?.phone || "");
+    if (!/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+      throw new Error("Add a valid 10-digit family/parent phone number before generating the QR.");
     }
-
-    const tagResponse = await axiosInstance.post("/tags/create", {
+    const ownerPhone = `+91${phoneDigits}`;
+    const itemDetails = {
+      safetyGroup: "Family",
+      familyMemberId: member._id,
+      familyMemberName: member.name,
+      relationship: member.relationship || "OTHER",
+      ...(member.age !== undefined && member.age !== null && member.age !== ""
+        ? { age: Number(member.age) }
+        : {}),
+      guardianPhone: ownerPhone,
+      description: `Family safety QR for ${member.name}`,
+    };
+    const tagPayload = {
       itemName: `${member.name} - Family QR`,
       itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
       ownerPhone,
-      itemDetails: member.relationship === "CHILD"
-        ? {
-            familyMemberId: member._id,
-            familyMemberName: member.name,
-            relationship: member.relationship,
-            childName: member.name,
-            ...(member.age !== undefined && member.age !== null && member.age !== ""
-              ? { age: Number(member.age) }
-              : {}),
-            guardianPhone: member.phone || "",
-            description: `Family safety QR for ${member.name}`,
-          }
-        : {},
-    });
-    const tagData = getResponseData(tagResponse);
-    const createdTag = tagData.tag || tagData;
-    if (!createdTag?._id || !createdTag?.publicToken) {
-      throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
+      familyMemberId: member._id,
+      itemDetails,
+    };
+
+    // Load Razorpay only when the user explicitly clicks Generate QR.
+    if (!window.Razorpay) {
+      await new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-razorpay-checkout="true"]');
+        if (existing) {
+          if (existing.dataset.loaded === "true") return resolve();
+          existing.addEventListener("load", resolve, { once: true });
+          existing.addEventListener("error", () => reject(new Error("Could not load Razorpay checkout.")), { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        script.dataset.razorpayCheckout = "true";
+        script.onload = () => {
+          script.dataset.loaded = "true";
+          resolve();
+        };
+        script.onerror = () => reject(new Error("Could not load Razorpay checkout. Check your internet connection."));
+        document.body.appendChild(script);
+      });
     }
-    dispatch({ type: "tags/addTag", payload: createdTag });
-    await loadQrPdf(createdTag._id, {
-      name: member.name,
-      code: createdTag.publicToken,
-      tagId: createdTag.tagId || "",
-      id: createdTag._id,
-    }, tagData.pdf || null);
-    return createdTag;
+
+    const orderResponse = await axiosInstance.post("/payment/create-order", tagPayload);
+    const orderData = getResponseData(orderResponse);
+    const order = orderData.order;
+    if (!order?.id || !orderData.key) {
+      throw new Error("Payment order could not be initialized. Check Razorpay configuration.");
+    }
+
+    setApiBusy(false);
+    const checkout = new window.Razorpay({
+      key: orderData.key,
+      amount: order.amount,
+      currency: order.currency || "INR",
+      name: "RakshTag",
+      description: `Family safety QR · ${member.name}`,
+      order_id: order.id,
+      prefill: {
+        name: user?.name || "",
+        email: user?.email || "",
+        contact: ownerPhone,
+      },
+      theme: { color: "#0879e8" },
+      modal: {
+        ondismiss: () => notify("Payment window closed. No QR code has been generated."),
+      },
+      handler: async (checkoutResponse) => {
+        setApiBusy(true);
+        try {
+          const verifyResponse = await axiosInstance.post("/payment/verify", checkoutResponse);
+          const result = getResponseData(verifyResponse);
+          const createdTag = result.tag || result.data?.tag;
+          const pdfBase64 = result.pdf || result.data?.pdf || null;
+
+          if (!createdTag?._id || !createdTag?.publicToken) {
+            throw new Error("Payment was verified, but the family QR response was incomplete. Please refresh and check your dashboard.");
+          }
+
+          dispatch({ type: "tags/addTag", payload: createdTag });
+          await loadQrPdf(createdTag._id, {
+            name: createdTag.itemName || tagPayload.itemName,
+            code: createdTag.publicToken,
+            tagId: createdTag.tagId || "",
+            id: createdTag._id,
+          }, pdfBase64);
+          notify(`Payment successful! ${member.name}'s family QR is ready.`);
+        } catch (verifyError) {
+          notify(getErrorMessage(verifyError));
+        } finally {
+          setApiBusy(false);
+        }
+      },
+    });
+
+    checkout.on("payment.failed", (failure) => {
+      notify(failure?.error?.description || "Payment failed. No family QR code has been generated.");
+    });
+    checkout.open();
   };
 
   const handleAddFamilyMember = async (event) => {
@@ -1023,15 +1098,10 @@ export default function Dashboard() {
       setEditingMember(null);
       setShowMemberForm(false);
 
-      if (!isEditing && member?._id) {
-        try {
-          await createFamilyMemberQr(member);
-          notify("Family member added and QR code generated.");
-        } catch (qrError) {
-          notify(`Family member added, but QR generation failed: ${getErrorMessage(qrError)}`);
-        }
-      } else {
+      if (isEditing) {
         notify("Family member updated.");
+      } else {
+        notify("Family member added. Click Generate QR Code when you're ready to make the payment.");
       }
     } catch (error) {
       notify(getErrorMessage(error));
@@ -4205,7 +4275,7 @@ export default function Dashboard() {
                               }
                             }}
                           >
-                            <QrCode size={14} /> Generate QR
+                            <QrCode size={14} /> {apiBusy ? "Processing..." : "Generate QR Code"}
                           </button>
                         )}
                         <button
