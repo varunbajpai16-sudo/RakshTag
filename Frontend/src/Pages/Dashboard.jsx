@@ -174,7 +174,7 @@ function ThreeDLocationMap({ location, title }) {
       <div ref={mapNodeRef} style={{ position: "absolute", inset: 0 }} />
       <div style={{ position: "absolute", left: 14, top: 14, zIndex: 2, display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 12, background: "rgba(10, 20, 38, .82)", color: "#fff", boxShadow: "0 8px 24px rgba(15,23,42,.2)", backdropFilter: "blur(12px)", pointerEvents: "none" }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#fb7185", boxShadow: "0 0 0 4px rgba(251,113,133,.18)" }} />
-        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".02em" }}>RAKSHA · 3D CITY VIEW</span>
+        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".02em" }}>KAVACH · 3D CITY VIEW</span>
       </div>
       <button type="button" onClick={toggleView} style={{ position: "absolute", left: 14, bottom: 14, zIndex: 3, border: "1px solid rgba(255,255,255,.5)", borderRadius: 10, padding: "9px 13px", color: "#fff", background: "#172b4d", fontWeight: 800, fontSize: 11, cursor: "pointer", boxShadow: "0 5px 18px rgba(15,23,42,.2)" }}>
         {is3D ? "Switch to 2D" : "Enable 3D view"}
@@ -318,7 +318,7 @@ export default function Dashboard() {
     return {
       ...scan,
       id: scan._id || scan.scanId || scan.id,
-      itemName: scan.itemName || tag.itemName || scan.tagName || "Your RAKSH TAG",
+      itemName: scan.itemName || tag.itemName || scan.tagName || "Your KAVACH TAG",
       publicToken: scan.publicToken || tag.publicToken || scan.qrId || "",
       scannedAt: scan.scannedAt || scan.createdAt || scan.timestamp,
       location: scan.location || scan.coordinates || null,
@@ -483,9 +483,9 @@ export default function Dashboard() {
         ...payload,
         _id: payload._id || payload.scanId || `socket-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         tag: payload.tag?._id || payload.tag || payload.tagId || null,
-        title: payload.title || "RAKSHTAG Alert",
+        title: payload.title || "KAVACHTAG Alert",
         message: payload.message || "Someone scanned your QR code!",
-        itemName: payload.itemName || payload.tag?.itemName || payload.tagName || "Your RAKSH TAG",
+        itemName: payload.itemName || payload.tag?.itemName || payload.tagName || "Your KAVACH TAG",
         publicToken: payload.publicToken || payload.tag?.publicToken || payload.qrId || "",
         scannedAt: payload.scannedAt || payload.createdAt || new Date().toISOString(),
         location: payload.location || null,
@@ -754,7 +754,7 @@ export default function Dashboard() {
         key: orderData.key,
         amount: order.amount,
         currency: order.currency || "INR",
-        name: "RakshTag",
+        name: "KavachTag",
         description: `Create QR tag · ${tagPayload.itemName}`,
         order_id: order.id,
         prefill: {
@@ -789,7 +789,7 @@ export default function Dashboard() {
             setShowCreate(false);
             setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "" });
             setActivePage("My QR Codes");
-            notify("Payment successful! Your RakshTag QR is ready.");
+            notify("Payment successful! Your KavachTag QR is ready.");
           } catch (verifyError) {
             notify(getErrorMessage(verifyError));
           } finally {
@@ -907,7 +907,7 @@ export default function Dashboard() {
       stopQrCamera();
       setShowRegisterExisting(false);
       setActivePage("My QR Codes");
-      notify("Existing RAKSH TAG QR registered successfully.");
+      notify("Existing KAVACH TAG QR registered successfully.");
     } catch (error) {
       notify(getErrorMessage(error));
     } finally {
@@ -3140,7 +3140,7 @@ export default function Dashboard() {
         }
  
 
-       /* ===== RAKSHTAG VISUAL REFRESH ===== */
+       /* ===== KAVACHTAG VISUAL REFRESH ===== */
        .qr-dashboard {
          font-family: 'Manrope', sans-serif;
          --ink: #101a39;
@@ -3151,7 +3151,7 @@ export default function Dashboard() {
          color: var(--ink);
          background-image: radial-gradient(ellipse at 82% 0%, rgba(49,92,255,.10), transparent 34%), radial-gradient(ellipse at 15% 75%, rgba(22,198,213,.07), transparent 30%);
        }
-       /* Pale blue sidebar to match the RakshTag homepage */
+       /* Pale blue sidebar to match the KavachTag homepage */
        .dash-sidebar {
          background: #EAF6FF;
          border-right: 1px solid #D8F0FF;
@@ -3591,7 +3591,7 @@ export default function Dashboard() {
        }
 
 
-       /* ===== Premium RakshTag overview refresh ===== */
+       /* ===== Premium KavachTag overview refresh ===== */
        .premium-welcome {
          min-height:188px; position:relative; display:flex; align-items:center; justify-content:space-between;
          gap:20px; overflow:hidden; margin:0 0 15px; padding:25px 30px;
@@ -3743,13 +3743,13 @@ export default function Dashboard() {
 
       {/* Sidebar */}
       <aside className={`dash-sidebar ${showSidebar ? "open" : ""}`}>
-        <a href="/" className="dash-brand" aria-label="RakshTag home">
+        <a href="/" className="dash-brand" aria-label="KavachTag home">
           <img
             className="dash-brand-logo"
             src="/raksh-tag-shield-transparent.png"
-            alt="RakshTag shield logo"
+            alt="KavachTag shield logo"
           />
-          <span>Raksh<span>Tag</span></span>
+          <span>Kavach<span>Tag</span></span>
         </a>
 
         <div className="dash-callout-note sidebar-callout-note" aria-hidden="true">
@@ -3815,7 +3815,7 @@ export default function Dashboard() {
           </div>
           <h4>Need some help?</h4>
           <p>
-            Learn how RakshTag keeps your belongings and family connected.
+            Learn how KavachTag keeps your belongings and family connected.
           </p>
           <button
             className="help-link"
@@ -3878,9 +3878,9 @@ export default function Dashboard() {
       <main className="dash-main">
         <header className="dash-topbar">
           <div className="topbar-left">
-            <a href="/" className="topbar-mobile-brand" aria-label="RakshTag home">
-              <img src="/raksh-tag-shield-transparent.png" alt="RakshTag" />
-              <span>Raksh<span>Tag</span></span>
+            <a href="/" className="topbar-mobile-brand" aria-label="KavachTag home">
+              <img src="/raksh-tag-shield-transparent.png" alt="KavachTag" />
+              <span>Kavach<span>Tag</span></span>
             </a>
             <div className="topbar-page-heading">
               <h1>{pageTitle[activePage]}</h1>
@@ -4589,7 +4589,7 @@ export default function Dashboard() {
                             {hasLocation ? <MapPin size={18} /> : <ScanLine size={18} />}
                           </div>
                           <div className="activity-info">
-                            <strong>{scan.itemName || "RAKSH TAG"} was scanned</strong>
+                            <strong>{scan.itemName || "KAVACH TAG"} was scanned</strong>
                             <p>{hasLocation ? "Finder shared their location" : "Finder did not share a location"}</p>
                             {scan.publicToken && <p>QR ID: {scan.publicToken}</p>}
                             <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
@@ -4610,7 +4610,7 @@ export default function Dashboard() {
                         <ScanLine size={25} />
                       </div>
                       <strong style={{ display: "block", color: "#263653", marginBottom: 6 }}>No scans received yet</strong>
-                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>When someone scans one of your registered RAKSH TAG QR codes, the scan event will appear here.</p>
+                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>When someone scans one of your registered KAVACH TAG QR codes, the scan event will appear here.</p>
                       <span className={`status-pill ${socketConnected ? "active" : "inactive"}`} style={{ display: "inline-flex", marginTop: 14 }}>
                         {socketConnected ? "Listening for scan events" : "Waiting for connection"}
                       </span>
@@ -4659,23 +4659,23 @@ export default function Dashboard() {
 
               <div className="band-launch-shell">
                 <div className="band-launch-copy">
-                  <div className="band-launch-kicker">RAKSHTAG WEARABLES</div>
+                  <div className="band-launch-kicker">KAVACHTAG WEARABLES</div>
                   <h1 className="band-launch-title">COMING<span>SOON.</span></h1>
-                  <p className="band-launch-subtitle">A safer way to stay connected is on its way. RakshTag safety bands are being prepared for our first release.</p>
+                  <p className="band-launch-subtitle">A safer way to stay connected is on its way. KavachTag safety bands are being prepared for our first release.</p>
                   <div className="band-launch-divider" />
                   <div className="band-launch-note">
                     <span className="band-launch-note-icon"><ShieldCheck size={18}/></span>
                     <span>We’re getting the first batch ready. Band ordering will open here as soon as the launch is confirmed.</span>
                   </div>
                 </div>
-                <div className="band-launch-art" aria-label="Illustration of a RakshTag QR safety wristband">
+                <div className="band-launch-art" aria-label="Illustration of a KavachTag QR safety wristband">
                   <div className="band-launch-halo" />
-                  <div className="band-launch-band"><div className="band-launch-strap"/><div className="band-launch-face"><QrCode/><small>RAKSHTAG</small></div></div>
+                  <div className="band-launch-band"><div className="band-launch-strap"/><div className="band-launch-face"><QrCode/><small>KAVACHTAG</small></div></div>
                   <div className="band-launch-art-label">YOUR SAFETY. ALWAYS WITH YOU.</div>
                 </div>
               </div>
               <div className="band-launch-footer">
-                <span><strong>RAKSHTAG</strong> · Smart identification for safer moments</span>
+                <span><strong>KAVACHTAG</strong> · Smart identification for safer moments</span>
                 <button type="button" onClick={() => setActivePage("My QR Codes")}>Manage your QR codes <ArrowUpRight size={14}/></button>
               </div>
             </section>
@@ -4741,7 +4741,7 @@ export default function Dashboard() {
               </div>
               <div className="simple-page-panel">
                 <h3>Session</h3>
-                <p>Sign out of RakshTag on this device.</p>
+                <p>Sign out of KavachTag on this device.</p>
                 <div className="settings-row">
                   <div><strong>Log out</strong><span>You will be returned to the login page.</span></div>
                   <button className="secondary-btn" type="button" onClick={handleLogout} style={{ color: "#dc4d55" }}>
@@ -4762,7 +4762,7 @@ export default function Dashboard() {
               <div>
                 <div className="modal-icon"><Users size={22}/></div>
                 <h2>{editingMember ? "Edit Family Member" : "Add Family Member"}</h2>
-                <p>Create a family profile linked to your RAKSH TAG account.</p>
+                <p>Create a family profile linked to your KAVACH TAG account.</p>
               </div>
               <button className="close-modal" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}><X size={17}/></button>
             </div>
@@ -4806,7 +4806,7 @@ export default function Dashboard() {
               <div>
                 <div className="modal-icon"><ScanLine size={22}/></div>
                 <h2>Register an Existing QR</h2>
-                <p>Already have a RAKSH TAG band? Scan its printed QR and link it to your account.</p>
+                <p>Already have a KAVACH TAG band? Scan its printed QR and link it to your account.</p>
               </div>
               <button className="close-modal" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}><X size={17}/></button>
             </div>
@@ -5134,7 +5134,7 @@ export default function Dashboard() {
                 <a
                   className="secondary-btn qr-download-btn"
                   href={qrPreviewItem.pdfUrl}
-                  download={`${qrPreviewItem.code || qrPreviewItem.id || "rakshtag-qr"}.pdf`}
+                  download={`${qrPreviewItem.code || qrPreviewItem.id || "kavachtag-qr"}.pdf`}
                   aria-label="Download QR code PDF"
                 >
                   <Download size={16} strokeWidth={2.2} />
@@ -5297,7 +5297,7 @@ export default function Dashboard() {
             <div style={{ width: 48, height: 48, borderRadius: 15, display: "grid", placeItems: "center", color: "#d93636", background: "#fff0ee", marginBottom: 15 }}>
               <AlertCircle size={25} />
             </div>
-            <span style={{ display: "inline-block", color: "#c92f2f", background: "#fff0ee", borderRadius: 20, padding: "5px 10px", fontSize: 10, fontWeight: 800, letterSpacing: ".5px" }}>RAKSHTAG SAFETY ALERT</span>
+            <span style={{ display: "inline-block", color: "#c92f2f", background: "#fff0ee", borderRadius: 20, padding: "5px 10px", fontSize: 10, fontWeight: 800, letterSpacing: ".5px" }}>KAVACHTAG SAFETY ALERT</span>
             <h2 id="scan-alert-title" style={{ color: "#142142", fontSize: 21, margin: "13px 0 7px" }}>Your QR code was scanned</h2>
             <p style={{ color: "#53627b", fontSize: 13, lineHeight: 1.6, margin: 0 }}>
               <strong>{activeScanAlert.itemName}</strong> has just been scanned.

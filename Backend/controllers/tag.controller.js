@@ -353,7 +353,7 @@ export const scanTag = asyncHandler(async (req, res) => {
 
   if (!tag) {
     res.status(404);
-    throw new Error("Invalid or unregistered RakshTag");
+    throw new Error("Invalid or unregistered KavachTag");
   }
 
   // Check tag status
@@ -361,7 +361,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     return res.status(200).json({
       success: true,
       active: false,
-      message: "This RakshTag is currently inactive",
+      message: "This KavachTag is currently inactive",
     });
   }
 
@@ -428,7 +428,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     const ownerRoom = `user:${ownerId}`;
 
     getIO().to(ownerRoom).emit("qr-scanned", {
-      title: "RAKSHTAG Alert",
+      title: "KAVACHTAG Alert",
       message: "Someone scanned your QR code!",
       itemName: updatedTag.itemName,
       scannedAt: scan.scannedAt,
@@ -439,6 +439,22 @@ export const scanTag = asyncHandler(async (req, res) => {
     console.error("Socket notification failed:", error);
   }
 
+  // Return safe public information
+  return res.status(200).json({
+    success: true,
+    active: true,
+    message: "KavachTag scanned successfully",
+    data: {
+      itemType: updatedTag.itemType,
+      itemName: updatedTag.itemName,
+      status: updatedTag.status,
+
+      availableActions:
+        updatedTag.itemType === "CHILD"
+          ? ["CONTACT_GUARDIAN"]
+          : ["CONTACT_OWNER"],
+    },
+  });
   
 // Return safe public information
 return res.status(200).json({
