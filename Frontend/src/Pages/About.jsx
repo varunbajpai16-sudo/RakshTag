@@ -826,9 +826,6 @@ export default function HowItWorks() {
             <a href="/how-it-works" className="active" onClick={(e) => { e.preventDefault(); navigate('/how-it-works'); }}>
               How It Works
             </a>
-            <a href="/pricing" onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}>
-              Pricing
-            </a>
           </nav>
 
           <a href="/get-started" className="how-btn how-btn-primary" onClick={(e) => { e.preventDefault(); navigate('/get-started'); }}>

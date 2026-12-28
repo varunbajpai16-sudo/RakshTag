@@ -249,15 +249,6 @@ export default function HomePage() {
             >
               How It Works
             </a>
-            <a
-              href="#pricing"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate("/pricing");
-              }}
-            >
-              Pricing
-            </a>
           </nav>
 
           <div className="header-actions">
@@ -476,7 +467,14 @@ export default function HomePage() {
               <span className="eyebrow">PROTECT WHAT MATTERS</span>
               <h2>One QR for the things you care about.</h2>
             </div>
-            <a href="#pricing" className="text-link">
+            <a
+              href="/features"
+              className="text-link"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/features");
+              }}
+            >
               Explore features <ArrowRight size={16} />
             </a>
           </div>
