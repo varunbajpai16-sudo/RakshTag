@@ -634,6 +634,18 @@ export default function Dashboard() {
     return `https://www.google.com/maps?q=${Number(location.latitude)},${Number(location.longitude)}`;
   };
 
+  const getGoogleMapsDirectionsUrl = (location) => {
+    if (
+      !location ||
+      !Number.isFinite(Number(location.latitude)) ||
+      !Number.isFinite(Number(location.longitude))
+    ) {
+      return null;
+    }
+
+    return `https://www.google.com/maps/dir/?api=1&destination=${Number(location.latitude)},${Number(location.longitude)}`;
+  };
+
   const getOSMEmbedUrl = (location) => {
     if (!location) return null;
     const lat = Number(location.latitude);
@@ -4522,21 +4534,69 @@ export default function Dashboard() {
                   matchingScans[0] ||
                   null;
                 const mapUrl = selectedScan ? getOSMEmbedUrl(selectedScan.location) : null;
+                const googlePinUrl = selectedScan ? getScanMapUrl(selectedScan.location) : null;
+                const googleDirectionsUrl = selectedScan ? getGoogleMapsDirectionsUrl(selectedScan.location) : null;
 
                 return (
                   <div className="location-map-layout">
                     <div className="dash-panel location-map-panel">
-                      <div className="panel-heading">
+                      <div className="panel-heading" style={{ flexWrap: "wrap", gap: 10 }}>
                         <div>
                           <h3>{selectedScan ? `Location: ${selectedScan.itemName}` : "Child scan location"}</h3>
                           <p>{selectedScan ? `Last shared ${formatScanTime(selectedScan.scannedAt)}` : "Select a child/tag with a shared scan location."}</p>
                         </div>
-                        <span className={`status-pill ${selectedScan ? "active" : "inactive"}`}>
-                          {selectedScan ? "Location received" : "No location"}
-                        </span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          {googleDirectionsUrl && (
+                            <a
+                              href={googleDirectionsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="primary-btn"
+                              style={{ minHeight: 36, padding: "0 13px", fontSize: 12, textDecoration: "none" }}
+                            >
+                              <MapPin size={14} /> Navigate in Google Maps <ArrowUpRight size={14} />
+                            </a>
+                          )}
+                          <span className={`status-pill ${selectedScan ? "active" : "inactive"}`}>
+                            {selectedScan ? "Location received" : "No location"}
+                          </span>
+                        </div>
                       </div>
                       {mapUrl ? (
-                        <ThreeDLocationMap location={selectedScan.location} title={selectedScan.itemName} />
+                        <>
+                          <ThreeDLocationMap location={selectedScan.location} title={selectedScan.itemName} />
+                          {(googleDirectionsUrl || googlePinUrl) && (
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 16px", borderTop: "1px solid #e6eef8", background: "#f8fbff" }}>
+                              <span style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+                                Find the scanner&apos;s exact spot ({Number(selectedScan.location.latitude).toFixed(5)}, {Number(selectedScan.location.longitude).toFixed(5)})
+                              </span>
+                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                {googlePinUrl && (
+                                  <a
+                                    href={googlePinUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="secondary-btn"
+                                    style={{ minHeight: 34, padding: "0 12px", fontSize: 12, textDecoration: "none" }}
+                                  >
+                                    View Pin <ArrowUpRight size={13} />
+                                  </a>
+                                )}
+                                {googleDirectionsUrl && (
+                                  <a
+                                    href={googleDirectionsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="primary-btn"
+                                    style={{ minHeight: 34, padding: "0 13px", fontSize: 12, textDecoration: "none" }}
+                                  >
+                                    Get Directions <ArrowUpRight size={13} />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </>
                       ) : (
                         <div className="map-empty-state">
                           <div className="map-empty-pin"><MapPin size={25} /></div>
@@ -4559,27 +4619,54 @@ export default function Dashboard() {
                         <div className="location-history-empty"><MapPin size={18} /><span>No matching location records.</span></div>
                       ) : (
                         <div className="activity-list">
-                          {matchingScans.map((scan) => (
-                            <button
-                              type="button"
-                              key={scan.id || scan._id}
-                              onClick={() => setSelectedLocationScanId(scan.id)}
-                              style={{
-                                width: "100%", textAlign: "left", border: 0,
-                                borderBottom: "1px solid #f0f2f7", background:
-                                  selectedScan?.id === scan.id ? "#eef8ff" : "#fff",
-                                padding: "13px 8px", display: "flex", gap: 10,
-                                alignItems: "center", cursor: "pointer", fontFamily: "inherit"
-                              }}
-                            >
-                              <span className="activity-icon success"><MapPin size={17} /></span>
-                              <span style={{ flex: 1, minWidth: 0 }}>
-                                <strong style={{ display: "block", fontSize: 11 }}>{scan.itemName}</strong>
-                                <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
-                              </span>
-                              <ChevronRight size={16} />
-                            </button>
-                          ))}
+                          {matchingScans.map((scan) => {
+                            const rowDirectionsUrl = getGoogleMapsDirectionsUrl(scan.location);
+                            return (
+                              <div
+                                key={scan.id || scan._id}
+                                style={{
+                                  borderBottom: "1px solid #f0f2f7",
+                                  background: selectedScan?.id === scan.id ? "#eef8ff" : "#fff",
+                                  padding: "12px 8px",
+                                  display: "flex",
+                                  gap: 10,
+                                  alignItems: "center",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedLocationScanId(scan.id)}
+                                  style={{
+                                    flex: 1, minWidth: 0, textAlign: "left", border: 0,
+                                    background: "transparent", padding: 0, display: "flex", gap: 10,
+                                    alignItems: "center", cursor: "pointer", fontFamily: "inherit"
+                                  }}
+                                >
+                                  <span className="activity-icon success"><MapPin size={17} /></span>
+                                  <span style={{ flex: 1, minWidth: 0 }}>
+                                    <strong style={{ display: "block", fontSize: 12 }}>{scan.itemName}</strong>
+                                    <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
+                                  </span>
+                                </button>
+                                {rowDirectionsUrl && (
+                                  <a
+                                    href={rowDirectionsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Navigate in Google Maps"
+                                    style={{
+                                      display: "inline-flex", alignItems: "center", gap: 4,
+                                      padding: "5px 9px", borderRadius: 8, background: "#e6f2ff",
+                                      color: "#0972bd", fontSize: 11, fontWeight: 800,
+                                      textDecoration: "none", whiteSpace: "nowrap"
+                                    }}
+                                  >
+                                    Maps <ArrowUpRight size={12} />
+                                  </a>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                       <div className="location-privacy-note"><ShieldCheck size={18} /><p><strong>Privacy first</strong><br />This shows the location shared at the time of a QR scan. It is not continuous GPS tracking.</p></div>
@@ -4632,10 +4719,20 @@ export default function Dashboard() {
                             {scan.publicToken && <p>QR ID: {scan.publicToken}</p>}
                             <span className="activity-time">{formatScanTime(scan.scannedAt)}</span>
                             {hasLocation && (
-                              <button type="button" onClick={() => setActivePage("Location Map")}
-                                style={{ display: "inline-block", marginTop: 7, border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
-                                View shared location on map
-                              </button>
+                              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 7 }}>
+                                <button type="button" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); }}
+                                  style={{ display: "inline-block", border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                                  View shared location on map
+                                </button>
+                                <a
+                                  href={getGoogleMapsDirectionsUrl(scan.location)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 3, color: "#0e9f6e", fontSize: 11, fontWeight: 800, textDecoration: "none" }}
+                                >
+                                  Navigate in Google Maps <ArrowUpRight size={12} />
+                                </a>
+                              </div>
                             )}
                           </div>
                           <span className="activity-status">{hasLocation ? "Location received" : "QR scanned"}</span>
