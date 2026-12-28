@@ -41,7 +41,7 @@ export default function KavachTagLoader({ isComplete = false }) {
         </div>
 
         <div className="rt-loader-brand">
-          <span>Raksh</span><span className="rt-loader-brand-blue">Tag</span>
+          <span>Kavach</span><span className="rt-loader-brand-blue">Tag</span>
         </div>
         <p className="rt-loader-tagline">Safety, one scan away.</p>
 

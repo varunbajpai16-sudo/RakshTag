@@ -3,7 +3,6 @@ import { Routes, Route } from "react-router-dom";
 import HomePage from "./Pages/homepage.jsx";
 import Features from "./Pages/Features.jsx";
 import HowItWorks from "./Pages/About.jsx";
-import Pricing from "./Pages/Pricing.jsx";
 import Login from "./Pages/login.jsx";
 import QRScanPage from "./Pages/scanner.jsx";
 import Dashboard from "./Pages/Dashboard.jsx";
@@ -14,7 +13,6 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/features" element={<Features />} />
       <Route path="/how-it-works" element={<HowItWorks />} />
-      <Route path="/pricing" element={<Pricing />} />
       <Route path="/get-started" element={<Login />} />
 
       {/* Public QR scanner */}

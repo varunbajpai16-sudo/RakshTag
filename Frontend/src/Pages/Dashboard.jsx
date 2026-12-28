@@ -4067,7 +4067,7 @@ export default function Dashboard() {
                   <h2>Welcome, <em>{displayName}!</em></h2>
                   <p>Manage your family, animals, and luggage tags from one place.</p>
                   <div className="premium-welcome-actions">
-                    <button className="premium-primary-btn" onClick={() => setShowCreate(true)}>
+                    <button className="premium-primary-btn" onClick={() => setActivePage("Family Safety")}>
                       <ShieldCheck size={16} /> Register New Tag <ArrowUpRight size={15} />
                     </button>
                     <button className="premium-outline-btn" onClick={() => notify("How it works video will be available soon.")}>
@@ -4220,7 +4220,6 @@ export default function Dashboard() {
                       </div>
                     )}
                   </div>
-                  <button className="overview-add-row premium-add-row" onClick={() => setShowCreate(true)}><Plus size={16}/> Add Another QR Tag</button>
                 </div>
 
                 <div className="dash-panel overview-activity-panel premium-panel">

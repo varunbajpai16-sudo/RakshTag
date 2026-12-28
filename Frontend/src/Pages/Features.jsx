@@ -210,9 +210,6 @@ export default function Features() {
           <a href="/how-it-works" onClick={(e) => { e.preventDefault(); navigate('/how-it-works'); }}>
             How It Works
           </a>
-          <a href="/pricing" onClick={(e) => { e.preventDefault(); navigate('/pricing'); }}>
-            Pricing
-          </a>
         </nav>
 
         <div className="header-actions">
