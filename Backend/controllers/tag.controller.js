@@ -472,6 +472,11 @@ export const scanTag = asyncHandler(async (req, res) => {
       itemType: updatedTag.itemType,
       itemName: updatedTag.itemName,
       status: updatedTag.status,
+      ownerPhone:
+        updatedTag.ownerPhone ||
+        updatedTag.itemDetails?.guardianPhone ||
+        updatedTag.itemDetails?.ownerPhone ||
+        "",
       alternatePhone: updatedTag.alternatePhone || "",
 
       availableActions:
