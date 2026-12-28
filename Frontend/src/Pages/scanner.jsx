@@ -50,6 +50,8 @@ const QRScanPage = () => {
     tryAgain: "Please try scanning this QR code again.\nकृपया इस QR कोड को दोबारा स्कैन करें।",
     callEmergency: "Call Parent\nGuardian\nमाता-पिता या अभिभावक को कॉल करें",
     emergencyDesc: "Call the registered parent directly\nरजिस्टर्ड अभिभावक को सीधे कॉल करें",
+    callAlternate: "Call Alternative Number\nवैकल्पिक नंबर पर कॉल करें",
+    alternateDesc: "Call the secondary emergency contact\nदूसरे आपातकालीन संपर्क पर कॉल करें",
     tapCall: "Tap to Call\nकॉल करें",
     shareLocation: "Share Live Location\nलाइव लोकेशन साझा करें",
     locationDesc: "Send your exact GPS location to the family\nपरिवार को अपनी सटीक GPS लोकेशन भेजें",
@@ -110,6 +112,7 @@ const QRScanPage = () => {
         owner: "Registered with KavachTag",
         type: tag.itemType || "Safety profile",
         ownerPhone: tag.ownerPhone || "",
+        alternatePhone: tag.alternatePhone || "",
         childName: tag.childName || tag.memberName || "",
       });
       setScanStatus("success");
@@ -174,6 +177,12 @@ const QRScanPage = () => {
     }
 
     // Opens the phone dialer with the registered owner's number.
+    window.location.href = `tel:${phone}`;
+  };
+
+  const handleAlternateCall = () => {
+    const phone = String(item.alternatePhone || "").replace(/[^+0-9]/g, "");
+    if (!phone) return;
     window.location.href = `tel:${phone}`;
   };
 
@@ -414,6 +423,7 @@ const QRScanPage = () => {
         .profile-note { font-size:12px; line-height:1.55; margin-top:8px; }
         .action-stack { gap:11px; margin-bottom:19px; }
         .action-card { min-height:76px; gap:13px; padding:13px 15px; border-radius:16px; }
+        .alternate-action { background:linear-gradient(108deg,#0f9f76 0%,#16b981 100%); box-shadow:0 12px 26px rgba(15,159,118,.24); color:#fff; border:0; }
         .action-icon { width:46px; height:46px; flex-basis:46px; border-radius:13px; }
         .action-icon svg { width:23px; height:23px; }
         .action-copy strong { font-size:15px; line-height:1.3; margin-bottom:3px; }
@@ -538,6 +548,20 @@ const QRScanPage = () => {
             </span>
             <span className="action-tag">{t.tapCall}</span>
           </button>
+
+          {scanStatus === "success" && item.alternatePhone && (
+            <button
+              className="action-card alternate-action"
+              onClick={handleAlternateCall}
+            >
+              <span className="action-icon"><Phone size={30} fill="currentColor" /></span>
+              <span className="action-copy">
+                <strong>{t.callAlternate}</strong>
+                <span>{`${t.alternateDesc} (${item.alternatePhone})`}</span>
+              </span>
+              <span className="action-tag">{t.tapCall}</span>
+            </button>
+          )}
 
           <button
             className="action-card location-action"
