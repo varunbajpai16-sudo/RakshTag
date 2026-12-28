@@ -61,7 +61,7 @@ export const generateTagPdf = async ({ scanUrl, itemName, tagId }) => {
     }
   }
 
-  // Custom RakshTag finder patterns: navy rounded frame, white inset,
+  // Custom KavachTag finder patterns: navy rounded frame, white inset,
   // and a blue center. The underlying QR finder positions are preserved.
   for (const [fx, fy] of finderOrigins) {
     const x = fx + quietZone;
@@ -78,11 +78,11 @@ export const generateTagPdf = async ({ scanUrl, itemName, tagId }) => {
   const qrSvg = qrParts.join("");
   const qrCode = `data:image/svg+xml;base64,${Buffer.from(qrSvg).toString("base64")}`;
 
-  // 2. Load RakshTag logo
+  // 2. Load KavachTag logo
   const logoPath = path.join(__dirname, "../assets/logo.png");
 
   if (!fs.existsSync(logoPath)) {
-    throw new Error("RakshTag logo not found in assets/logo.png");
+    throw new Error("KavachTag logo not found in assets/logo.png");
   }
 
   const logo = fs.readFileSync(logoPath).toString("base64");
@@ -95,18 +95,18 @@ export const generateTagPdf = async ({ scanUrl, itemName, tagId }) => {
     ? `data:image/png;base64,${fs.readFileSync(shieldPath).toString("base64")}`
     : logoData;
 
-  // 3. Create the portrait RakshTag QR card
+  // 3. Create the portrait KavachTag QR card
   const siteLabel = (() => {
     try {
       return new URL(scanUrl).hostname.replace(/^www\./, "");
     } catch {
-      return "rakshtag.in";
+      return "kavachtag.in";
     }
   })();
 
   const safeItemName = escapeHtml(itemName || "Your belongings");
   const safeTagId = escapeHtml(tagId || "");
-  if (!safeTagId) throw new Error("Tag ID is required to generate the RakshTag PDF");
+  if (!safeTagId) throw new Error("Tag ID is required to generate the KavachTag PDF");
 
   const html = `
 <!DOCTYPE html>
@@ -361,8 +361,8 @@ export const generateTagPdf = async ({ scanUrl, itemName, tagId }) => {
     <div class="halo"></div>
 
     <header class="brand">
-      <img class="brand-logo" src="${shieldData}" alt="RakshTag shield"/>
-      <div class="brand-name">Raksh<span>Tag</span><sup>™</sup></div>
+      <img class="brand-logo" src="${shieldData}" alt="KavachTag shield"/>
+      <div class="brand-name">Kavach<span>Tag</span><sup>™</sup></div>
     </header>
 
     <div class="tag-id">TAG ID: ${safeTagId}</div>
@@ -372,16 +372,16 @@ export const generateTagPdf = async ({ scanUrl, itemName, tagId }) => {
       <span>SAFETY, ONE SCAN AWAY</span>
     </div>
 
-    <section class="qr-card" aria-label="RakshTag QR code">
-      <img class="qr" src="${qrCode}" alt="Scan this RakshTag QR code"/>
+    <section class="qr-card" aria-label="KavachTag QR code">
+      <img class="qr" src="${qrCode}" alt="Scan this KavachTag QR code"/>
       <div class="qr-logo-wrap">
-        <img class="qr-logo" src="${shieldData}" alt="RakshTag"/>
+        <img class="qr-logo" src="${shieldData}" alt="KavachTag"/>
       </div>
     </section>
 
     <section class="message">
       <h1 class="headline">Scan. Connect. Help.</h1>
-      <p class="subtitle">One scan opens RakshTag to protect what matters most.</p>
+      <p class="subtitle">One scan opens KavachTag to protect what matters most.</p>
     </section>
 
     <section class="categories">

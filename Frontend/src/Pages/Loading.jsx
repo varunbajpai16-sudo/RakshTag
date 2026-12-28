@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-export default function RakshTagLoader({ isComplete = false }) {
+export default function KavachTagLoader({ isComplete = false }) {
   const [progress, setProgress] = useState(4);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function RakshTagLoader({ isComplete = false }) {
   }, [isComplete]);
 
   return (
-    <main className="rt-loader" role="status" aria-live="polite" aria-label="Loading RakshTag">
+    <main className="rt-loader" role="status" aria-live="polite" aria-label="Loading KavachTag">
       <div className="rt-loader-glow rt-loader-glow-one" />
       <div className="rt-loader-glow rt-loader-glow-two" />
 
@@ -35,7 +35,7 @@ export default function RakshTagLoader({ isComplete = false }) {
           <img
             className="rt-loader-logo"
             src="/raksh-tag-shield-transparent.png"
-            alt="RakshTag"
+            alt="KavachTag"
           />
           <span className="rt-loader-pulse" />
         </div>
@@ -57,7 +57,7 @@ export default function RakshTagLoader({ isComplete = false }) {
 
         <div className="rt-loader-foot">
           <span className="rt-loader-status-dot" />
-          SECURE CONNECTION · RAKSHTAG
+          SECURE CONNECTION · KAVACHTAG
         </div>
       </section>
 

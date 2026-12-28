@@ -89,7 +89,7 @@ app.use("/api/payment", paymentRoutes);
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "RakshTag Backend is running!",
+    message: "KavachTag Backend is running!",
   });
 });
 

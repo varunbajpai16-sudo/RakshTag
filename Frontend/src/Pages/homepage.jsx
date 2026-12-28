@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import RakshTagLoader from "./Loading.jsx";
+import KavachTagLoader from "./Loading.jsx";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import { setUser, clearUser } from "../features/auth.slice.js";
@@ -65,7 +65,7 @@ function Brand() {
     <a
       className="brand"
       href="#home"
-      aria-label="RakshTag home"
+      aria-label="KavachTag home"
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -78,7 +78,7 @@ function Brand() {
     >
       <img
         src="/raksh-tag-shield-transparent.png"
-        alt="RakshTag shield logo"
+        alt="KavachTag shield logo"
         style={{
           display: "block",
           width: "58px",
@@ -98,7 +98,7 @@ function Brand() {
           whiteSpace: "nowrap",
         }}
       >
-        Raksh<span style={{ color: "#079be8" }}>Tag</span>
+        Kavach<span style={{ color: "#079be8" }}>Tag</span>
       </span>
     </a>
   );
@@ -168,7 +168,7 @@ export default function HomePage() {
         if (!cancelled && error.response?.status === 401) {
           dispatch(clearUser());
         } else if (!cancelled) {
-          console.error("Unable to restore RakshTag session:", error);
+          console.error("Unable to restore KavachTag session:", error);
         }
       } finally {
         if (!cancelled) setSessionChecked(true);
@@ -211,7 +211,7 @@ export default function HomePage() {
   }, [showDemo]);
 
   if (loader || !sessionChecked) {
-    return <RakshTagLoader isComplete={sessionChecked} />;
+    return <KavachTagLoader isComplete={sessionChecked} />;
   }
 
   return (
@@ -321,7 +321,7 @@ export default function HomePage() {
                   setShowDemo(true);
                 }}
                 aria-haspopup="dialog"
-                aria-label="Play RakshTag app demo"
+                aria-label="Play KavachTag app demo"
               >
                 <span className="play-icon">
                   <Play size={12} fill="currentColor" />
@@ -514,11 +514,11 @@ export default function HomePage() {
             className="raksh-demo-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="RakshTag app video demonstration"
+            aria-label="KavachTag app video demonstration"
           >
             <div className="raksh-demo-heading">
               <div>
-                <span className="raksh-demo-kicker">RAKSHTAG IN ACTION</span>
+                <span className="raksh-demo-kicker">KAVACHTAG IN ACTION</span>
                 <h2>See how one scan can help.</h2>
               </div>
               <button
@@ -544,7 +544,7 @@ export default function HomePage() {
               </video>
             </div>
             <p className="raksh-demo-caption">
-              RakshTag — helping families and belongings reconnect, one scan at
+              KavachTag — helping families and belongings reconnect, one scan at
               a time.
             </p>
           </section>

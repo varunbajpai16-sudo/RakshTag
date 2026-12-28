@@ -71,7 +71,7 @@ export default function Login() {
         throw new Error("User information was not returned by the server.");
       }
 
-      console.log("RakshTag Login Successful:", result.data);
+      console.log("KavachTag Login Successful:", result.data);
 
       dispatch(setUser(result.data.user));
 
@@ -80,7 +80,7 @@ export default function Login() {
       const errorMessage =
         error.response?.data?.message ||
         (error.code === "ERR_NETWORK"
-          ? "Unable to connect to RakshTag server. Please try again."
+          ? "Unable to connect to KavachTag server. Please try again."
           : error.message || "Authentication failed.");
 
       console.error("Authentication Failed:", error);
@@ -138,7 +138,7 @@ export default function Login() {
       const errorMessage =
         error.response?.data?.message ||
         (error.code === "ERR_NETWORK"
-          ? "Unable to connect to RakshTag server. Please try again."
+          ? "Unable to connect to KavachTag server. Please try again."
           : error.message || "Email or password is incorrect.");
 
       dispatch(setUserError(errorMessage));
@@ -201,7 +201,7 @@ export default function Login() {
       const errorMessage =
         error.response?.data?.message ||
         (error.code === "ERR_NETWORK"
-          ? "Unable to connect to RakshTag server. Please try again."
+          ? "Unable to connect to KavachTag server. Please try again."
           : error.message || "Unable to create your account.");
 
       dispatch(setUserError(errorMessage));
@@ -1088,10 +1088,10 @@ export default function Login() {
           <img
             className="login-brand-icon"
             src="/raksh-tag-shield-transparent.png"
-            alt="RakshTag"
+            alt="KavachTag"
           />
           <span className="login-brand-name">
-            Raksh<span>Tag</span>
+            Kavach<span>Tag</span>
           </span>
         </a>
       </header>
@@ -1132,7 +1132,7 @@ export default function Login() {
                   style={{ width: 22, height: 22, objectFit: "contain" }}
                 />
                 <span>
-                  Raksh<span style={{ color: "#079be8" }}>Tag</span>
+                  Kavach<span style={{ color: "#079be8" }}>Tag</span>
                 </span>
               </div>
 
@@ -1174,12 +1174,12 @@ export default function Login() {
           <h2>
             {authMode === "signup"
               ? "Create your account"
-              : "Welcome to RakshTag"}
+              : "Welcome to KavachTag"}
           </h2>
 
           <p className="login-card-subtitle">
             {authMode === "signup"
-              ? "Create your RakshTag account to start protecting your loved ones and belongings."
+              ? "Create your KavachTag account to start protecting your loved ones and belongings."
               : "Sign in to manage your QR profiles, protect your belongings, and keep your loved ones connected."}
           </p>
 
@@ -1240,7 +1240,7 @@ export default function Login() {
                   <span className="logged-in-status">
                     <CheckCircle2 size={13} /> You're logged in
                   </span>
-                  <h3>{user.name || "RakshTag User"}</h3>
+                  <h3>{user.name || "KavachTag User"}</h3>
                   <p>{user.email}</p>
                 </div>
               </div>
@@ -1363,7 +1363,7 @@ export default function Login() {
                 disabled={isLoading}
               >
                 {authMode === "signup"
-                  ? "Create RakshTag Account"
+                  ? "Create KavachTag Account"
                   : "Sign in with Email"}
               </button>
 
@@ -1416,7 +1416,7 @@ export default function Login() {
 
           <div className="login-security">
             <ShieldCheck size={13} />
-            Your login credentials are protected by RakshTag.
+            Your login credentials are protected by KavachTag.
           </div>
         </section>
       </div>
@@ -1427,15 +1427,15 @@ export default function Login() {
           <img
             className="login-brand-icon"
             src="/raksh-tag-shield-transparent.png"
-            alt="RakshTag"
+            alt="KavachTag"
             style={{ width: 31, height: 31 }}
           />
           <span className="login-brand-name">
-            Raksh<span>Tag</span>
+            Kavach<span>Tag</span>
           </span>
         </a>
 
-        <span>© {new Date().getFullYear()} RakshTag. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} KavachTag. All rights reserved.</span>
 
         <span>
           <a href="/privacy">Privacy Policy</a>

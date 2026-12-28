@@ -731,7 +731,7 @@ export default function HowItWorks() {
           .how-footer { flex-direction: column; text-align: center; }
         }
 
-        /* RakshTag brand alignment */
+        /* KavachTag brand alignment */
         .how-page {
           --primary: #079be8;
           --dark: #101a39;
@@ -805,16 +805,16 @@ export default function HowItWorks() {
           <a
             href="/"
             className="how-brand"
-            aria-label="RakshTag home"
+            aria-label="KavachTag home"
             style={{ gap: 12, textDecoration: "none", minWidth: "max-content" }}
           >
             <img
               src="/raksh-tag-shield-transparent.png"
-              alt="RakshTag shield logo"
+              alt="KavachTag shield logo"
               style={{ width: 58, height: 58, objectFit: "contain", display: "block" }}
             />
             <span className="how-brand-wordmark">
-              Raksh<span>Tag</span>
+              Kavach<span>Tag</span>
             </span>
           </a>
 
@@ -877,7 +877,7 @@ export default function HowItWorks() {
             <div className="how-qr-card">
               <div className="how-qr-top">
                 <ShieldCheck size={22} />
-                RakshTag
+                KavachTag
               </div>
 
               <div className="how-qr-pattern">
@@ -935,7 +935,7 @@ export default function HowItWorks() {
               <h2>One QR. Protection for what matters.</h2>
               <p>
                 Whether it's your child's wristband or your everyday essentials,
-                RakshTag helps people reconnect.
+                KavachTag helps people reconnect.
               </p>
             </div>
 
@@ -1059,7 +1059,7 @@ export default function HowItWorks() {
               <h2>Your information. Your control.</h2>
 
               <p>
-                RakshTag is designed around privacy. You choose the details
+                KavachTag is designed around privacy. You choose the details
                 you want to share on your QR profile. Only display information
                 that is necessary for someone to contact you or help.
               </p>
@@ -1091,18 +1091,18 @@ export default function HowItWorks() {
 
         {/* FOOTER */}
         <footer className="how-footer">
-          <a href="/" className="how-brand how-footer-brand" aria-label="RakshTag home">
+          <a href="/" className="how-brand how-footer-brand" aria-label="KavachTag home">
             <img
               src="/raksh-tag-shield-transparent.png"
-              alt="RakshTag shield logo"
+              alt="KavachTag shield logo"
               style={{ width: 42, height: 42, objectFit: "contain", display: "block" }}
             />
             <span className="how-brand-wordmark">
-              Raksh<span>Tag</span>
+              Kavach<span>Tag</span>
             </span>
           </a>
 
-          <span>© {new Date().getFullYear()} RakshTag. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} KavachTag. All rights reserved.</span>
           <span>Made for a safer, more connected world.</span>
         </footer>
       </div>

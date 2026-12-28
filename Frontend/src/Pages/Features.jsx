@@ -142,7 +142,7 @@ function Brand() {
     <a
       className="brand"
       href="/"
-      aria-label="RakshTag home"
+      aria-label="KavachTag home"
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -154,7 +154,7 @@ function Brand() {
     >
       <img
         src="/raksh-tag-shield-transparent.png"
-        alt="RakshTag shield logo"
+        alt="KavachTag shield logo"
         style={{
           display: "block",
           width: "58px",
@@ -174,7 +174,7 @@ function Brand() {
           whiteSpace: "nowrap",
         }}
       >
-        Raksh<span style={{ color: "#079be8" }}>Tag</span>
+        Kavach<span style={{ color: "#079be8" }}>Tag</span>
       </span>
     </a>
   );
@@ -239,13 +239,13 @@ export default function Features() {
           </h1>
 
           <p>
-            From lost belongings to child safety, RakshTag brings
+            From lost belongings to child safety, KavachTag brings
             simple technology and meaningful connections together.
           </p>
 
           <div className="features-actions">
             <a href="/get-started" className="btn btn-primary btn-large">
-              Explore RakshTag <ArrowRight size={19} />
+              Explore KavachTag <ArrowRight size={19} />
             </a>
             <a href="/#how-it-works" className="btn btn-demo btn-large">
               <span className="features-play">▶</span>
@@ -411,7 +411,7 @@ export default function Features() {
 
           <p>
             Start protecting your belongings and creating safer connections
-            with RakshTag.
+            with KavachTag.
           </p>
 
           <a href="/get-started" className="btn btn-cta">
@@ -424,7 +424,7 @@ export default function Features() {
       <footer className="features-footer">
         <Brand />
 
-        <p>© 2026 RakshTag. Protect what matters.</p>
+        <p>© 2026 KavachTag. Protect what matters.</p>
 
         <div className="footer-links">
           <a href="/">Home</a>

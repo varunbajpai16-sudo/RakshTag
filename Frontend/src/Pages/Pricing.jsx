@@ -28,7 +28,7 @@ const plans = [
     subtitle: "Start protecting what matters.",
     monthly: 0,
     yearly: 0,
-    description: "Perfect for trying RakshTag.",
+    description: "Perfect for trying KavachTag.",
     color: "basic",
     features: [
       "Up to 2 QR codes",
@@ -736,7 +736,7 @@ export default function Pricing() {
         }
 
 
-        /* RakshTag homepage brand alignment */
+        /* KavachTag homepage brand alignment */
         .pricing-page {
           --primary: #079be8;
           --dark: #101a39;
@@ -974,7 +974,7 @@ export default function Pricing() {
             <h2>Protect more than just your belongings.</h2>
             <p>
               From everyday essentials to the people you love,
-              RakshTag makes reconnecting easier.
+              KavachTag makes reconnecting easier.
             </p>
           </div>
 
@@ -1024,7 +1024,7 @@ export default function Pricing() {
             </span>
             <h2>Frequently asked questions.</h2>
             <p>
-              Everything you need to know about RakshTag plans and subscriptions.
+              Everything you need to know about KavachTag plans and subscriptions.
             </p>
           </div>
 
@@ -1095,7 +1095,7 @@ export default function Pricing() {
           </span>
         </a>
 
-        <span>© {new Date().getFullYear()} RakshTag. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} KavachTag. All rights reserved.</span>
         <span>Made for a safer, more connected world.</span>
       </footer>
     </main>
