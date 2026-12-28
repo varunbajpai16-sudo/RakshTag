@@ -330,7 +330,7 @@ export default function Dashboard() {
   const [overviewTagFilter, setOverviewTagFilter] = useState("All");
   const [showCreate, setShowCreate] = useState(false);
   const [showRegisterExisting, setShowRegisterExisting] = useState(false);
-  const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
+  const [existingQrForm, setExistingQrForm] = useState({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "", alternatePhone: "" });
   const [cameraActive, setCameraActive] = useState(false);
   const scannerVideoRef = useRef(null);
   const scannerStreamRef = useRef(null);
@@ -346,6 +346,7 @@ export default function Dashboard() {
   const [selectedLocationScanId, setSelectedLocationScanId] = useState(null);
   const seenScanEvents = useRef(new Map());
   const [selectedItem, setSelectedItem] = useState(null);
+  const [alternatePhoneDraft, setAlternatePhoneDraft] = useState("");
   const [qrPreviewItem, setQrPreviewItem] = useState(null);
   const [qrPdfLoading, setQrPdfLoading] = useState(false);
   const [toast, setToast] = useState("");
@@ -363,6 +364,7 @@ export default function Dashboard() {
     safetyGroup: "Luggage",
     vehicleType: "Car",
     ownerPhone: "",
+    alternatePhone: "",
   });
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
@@ -699,11 +701,22 @@ export default function Dashboard() {
       return;
     }
     const ownerPhone = `+91${ownerPhoneDigits}`;
+    const alternatePhoneRaw = String(form.alternatePhone || "").trim();
+    let alternatePhone = "";
+    if (alternatePhoneRaw) {
+      const altDigits = getIndianMobileDigits(alternatePhoneRaw);
+      if (!/^[6-9][0-9]{9}$/.test(altDigits)) {
+        notify("Enter a valid 10-digit Indian alternative mobile number.");
+        return;
+      }
+      alternatePhone = `+91${altDigits}`;
+    }
 
     const tagPayload = {
       itemName: form.name.trim(),
       itemType: form.itemType,
       ownerPhone,
+      alternatePhone,
       itemDetails: form.safetyGroup === "Vehicle"
         ? form.itemType === "KEYS"
           ? { keyType: "Vehicle key", description: `Vehicle Safety | ${form.vehicleType} | Vehicle key` }
@@ -779,7 +792,7 @@ export default function Dashboard() {
             }, pdfBase64);
 
             setShowCreate(false);
-            setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "" });
+            setForm({ name: "", itemType: "BAG", safetyGroup: "Luggage", vehicleType: "Car", ownerPhone: "", alternatePhone: "" });
             setActivePage("My QR Codes");
             notify("Payment successful! Your KavachTag QR is ready.");
           } catch (verifyError) {
@@ -866,6 +879,16 @@ export default function Dashboard() {
       return;
     }
     const ownerPhone = `+91${ownerPhoneDigits}`;
+    const existingAltRaw = String(existingQrForm.alternatePhone || "").trim();
+    let alternatePhone = "";
+    if (existingAltRaw) {
+      const altDigits = getIndianMobileDigits(existingAltRaw);
+      if (!/^[6-9][0-9]{9}$/.test(altDigits)) {
+        notify("Enter a valid 10-digit Indian alternative mobile number.");
+        return;
+      }
+      alternatePhone = `+91${altDigits}`;
+    }
     if (items.some((item) => String(item.code).toLowerCase() === publicToken.toLowerCase())) {
       notify("This QR code is already registered to your account.");
       return;
@@ -877,6 +900,7 @@ export default function Dashboard() {
         itemType: mapItemType(existingQrForm.category, existingQrForm.type),
         publicToken,
         ownerPhone,
+        alternatePhone,
         // The controller accepts only description/keyType for KEYS,
         // description for OTHER, and its documented electronics fields.
         itemDetails: existingQrForm.category === "Vehicle Safety"
@@ -895,7 +919,7 @@ export default function Dashboard() {
         const result = getResponseData(refreshed);
         dispatch({ type: "tags/setTags", payload: Array.isArray(result) ? result : result.tags || [] });
       }
-      setExistingQrForm({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "" });
+      setExistingQrForm({ code: "", name: "", category: "Child Safety", type: "Wristband", contactNumber: "", ownerPhone: "", alternatePhone: "" });
       stopQrCamera();
       setShowRegisterExisting(false);
       setActivePage("My QR Codes");
@@ -4653,6 +4677,7 @@ export default function Dashboard() {
               <div className="form-group"><label>Category</label><select className="form-control" value={existingQrForm.category} onChange={(e) => setExistingQrForm({ ...existingQrForm, category: e.target.value })}><option>Family Safety</option><option>Child Safety</option><option>Animal Safety</option><option>Luggage &amp; Bags</option><option>Personal Belongings</option><option>Electronics</option><option>Travel &amp; Luggage</option><option>Vehicle Safety</option><option>Other</option></select></div>
               <div className="form-group"><label>Item type</label><select className="form-control" value={existingQrForm.type} onChange={(e) => setExistingQrForm({ ...existingQrForm, type: e.target.value })}><option>Wristband</option><option>Bag</option><option>Keys</option><option>Electronics</option><option>Other</option></select></div>
               <div className="form-group"><label>Owner / Parent Phone Number <span style={{ color: "#e11d48" }}>*</span></label><div style={{ display: "flex", alignItems: "stretch", width: "100%" }}><span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span><input className="form-control" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={existingQrForm.ownerPhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, ownerPhone: getIndianMobileDigits(e.target.value) })} placeholder="9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" required /></div><small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>Required for emergency contact. It will not be exposed on the public scan page.</small></div>
+              <div className="form-group"><label>Alternative Phone Number (optional)</label><div style={{ display: "flex", alignItems: "stretch", width: "100%" }}><span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span><input className="form-control" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={existingQrForm.alternatePhone} onChange={(e) => setExistingQrForm({ ...existingQrForm, alternatePhone: getIndianMobileDigits(e.target.value) })} placeholder="9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number" /></div></div>
               <div className="form-group"><label>Emergency contact number (optional)</label><input className="form-control" type="tel" value={existingQrForm.contactNumber} onChange={(e) => setExistingQrForm({ ...existingQrForm, contactNumber: e.target.value })} placeholder="Enter a reachable phone number" /></div>
               <div className="modal-note"><ShieldCheck size={15}/> Register only a QR tag that you own or are authorised to manage. In production, the server must verify that this QR ID is unclaimed before linking it.</div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { stopQrCamera(); setShowRegisterExisting(false); }}>Cancel</button><button type="submit" className="primary-btn"><CheckCircle2 size={15}/> {apiBusy ? "Registering..." : "Register QR code"}</button></div>
@@ -4722,6 +4747,26 @@ export default function Dashboard() {
                 <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
                   This number is required for emergency contact and will not be shown publicly on the QR scan page.
                 </small>
+              </div>
+
+              <div className="form-group">
+                <label>Alternative Phone Number (optional)</label>
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
+                  <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
+                  <input
+                    className="form-control"
+                    style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }}
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxLength={10}
+                    placeholder="9876543210"
+                    value={form.alternatePhone}
+                    onChange={(e) => setForm({ ...form, alternatePhone: getIndianMobileDigits(e.target.value) })}
+                    pattern="[6-9][0-9]{9}"
+                    title="Enter a valid 10-digit Indian mobile number"
+                  />
+                </div>
               </div>
 
               <div className="form-group">
@@ -4839,6 +4884,59 @@ export default function Dashboard() {
                 </strong>
                 <span>Offline emergency ID · {selectedItem.category}</span>
               </div>
+            </div>
+
+            <div style={{ padding: "10px 12px", borderRadius: 11, background: "#f7faff", border: "1px solid #e2ecf8", marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: "#475569", marginBottom: 6 }}>
+                <strong>Primary:</strong> {selectedItem.ownerPhone || "—"}
+                {selectedItem.alternatePhone ? <> &nbsp;·&nbsp; <strong>Alternative:</strong> {selectedItem.alternatePhone}</> : null}
+              </div>
+              <form
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const raw = alternatePhoneDraft.trim();
+                  let nextAlt = "";
+                  if (raw) {
+                    const digits = getIndianMobileDigits(raw);
+                    if (!/^[6-9][0-9]{9}$/.test(digits)) {
+                      notify("Enter a valid 10-digit Indian alternative mobile number.");
+                      return;
+                    }
+                    nextAlt = `+91${digits}`;
+                  }
+                  setApiBusy(true);
+                  try {
+                    const response = await axiosInstance.put(`/tags/${selectedItem.id}`, { alternatePhone: nextAlt });
+                    const data = getResponseData(response);
+                    const updatedTag = data.tag || data;
+                    if (updatedTag?._id) {
+                      dispatch({ type: "tags/updateTag", payload: updatedTag });
+                      setSelectedItem((prev) => (prev ? { ...prev, alternatePhone: updatedTag.alternatePhone || "" } : prev));
+                    }
+                    setAlternatePhoneDraft("");
+                    notify("Alternative number updated.");
+                  } catch (error) {
+                    notify(getErrorMessage(error));
+                  } finally {
+                    setApiBusy(false);
+                  }
+                }}
+                style={{ display: "flex", gap: 8, alignItems: "center" }}
+              >
+                <input
+                  className="form-control"
+                  style={{ flex: 1, minWidth: 0, minHeight: 36, fontSize: 12.5 }}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder={selectedItem.alternatePhone ? `Update (${selectedItem.alternatePhone})` : "Add alternative 10-digit number"}
+                  value={alternatePhoneDraft}
+                  onChange={(e) => setAlternatePhoneDraft(getIndianMobileDigits(e.target.value))}
+                />
+                <button type="submit" className="primary-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 12 }} disabled={apiBusy}>
+                  Save
+                </button>
+              </form>
             </div>
 
             <button

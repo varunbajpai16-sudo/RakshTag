@@ -41,6 +41,22 @@ const validateOwnerPhone = (phone) => {
   return sanitizedPhone;
 };
 
+// Validate optional alternative phone number
+const validateAlternatePhone = (phone) => {
+  if (phone === undefined || phone === null) return "";
+  const sanitizedPhone = typeof phone === "string" ? phone.trim() : "";
+  if (!sanitizedPhone) return "";
+
+  if (!/^\+?[0-9]{10,15}$/.test(sanitizedPhone)) {
+    const error = new Error("Please provide a valid alternative phone number");
+    error.statusCode = 400;
+    error.status = 400;
+    throw error;
+  }
+
+  return sanitizedPhone;
+};
+
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 export const generateTagId = () => {
@@ -126,7 +142,7 @@ const validateItemDetails = (itemType, details = {}) => {
 
 
 export const validateTagPayload = (payload = {}) => {
-  const { itemType, itemName, ownerPhone, itemDetails = {} } = payload || {};
+  const { itemType, itemName, ownerPhone, alternatePhone, alternativePhone, itemDetails = {} } = payload || {};
   if (!itemType || typeof itemName !== "string" || !itemName.trim() || itemName.trim().length > 100) {
     const error = new Error("Item type and a valid item name are required");
     error.statusCode = 400;
@@ -141,6 +157,7 @@ export const validateTagPayload = (payload = {}) => {
     itemType,
     itemName: itemName.trim(),
     ownerPhone: validateOwnerPhone(ownerPhone),
+    alternatePhone: validateAlternatePhone(alternatePhone ?? alternativePhone),
     itemDetails: validateItemDetails(itemType, itemDetails),
   };
 };
@@ -150,6 +167,7 @@ export const createTagForUser = async (userId, payload) => {
     itemType,
     itemName,
     ownerPhone: sanitizedPhone,
+    alternatePhone: sanitizedAlternatePhone,
     itemDetails: sanitizedDetails,
   } = validateTagPayload(payload);
   const publicToken = crypto.randomBytes(32).toString("hex");
@@ -171,6 +189,7 @@ export const createTagForUser = async (userId, payload) => {
     itemType,
     itemName: itemName.trim(),
     ownerPhone: sanitizedPhone,
+    alternatePhone: sanitizedAlternatePhone,
     itemDetails: sanitizedDetails,
     publicToken,
     tagId,
@@ -246,7 +265,7 @@ export const getTagById = asyncHandler(async (req, res) => {
 // ========================================
 
 export const updateTag = asyncHandler(async (req, res) => {
-  const { itemName, itemType, itemDetails, ownerPhone, status } = req.body;
+  const { itemName, itemType, itemDetails, ownerPhone, alternatePhone, alternativePhone, status } = req.body;
 
   const tag = await Tag.findOne({
     _id: req.params.id,
@@ -275,6 +294,11 @@ export const updateTag = asyncHandler(async (req, res) => {
   // Update owner phone
   if (ownerPhone !== undefined) {
     tag.ownerPhone = validateOwnerPhone(ownerPhone);
+  }
+
+  // Update optional alternative phone
+  if (alternatePhone !== undefined || alternativePhone !== undefined) {
+    tag.alternatePhone = validateAlternatePhone(alternatePhone ?? alternativePhone);
   }
 
   // Update item category
@@ -448,6 +472,7 @@ export const scanTag = asyncHandler(async (req, res) => {
       itemType: updatedTag.itemType,
       itemName: updatedTag.itemName,
       status: updatedTag.status,
+      alternatePhone: updatedTag.alternatePhone || "",
 
       availableActions:
         updatedTag.itemType === "CHILD"
