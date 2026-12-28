@@ -16,9 +16,13 @@ const getFrontendUrl = () => {
 };
 
 const getTagPrice = () => {
-  const price = Number(process.env.KAVACHTAG_TAG_PRICE);
+  const price = Number(
+    process.env.KAVACHTAG_TAG_PRICE ?? process.env.RAKSHTAG_TAG_PRICE
+  );
   if (!Number.isInteger(price) || price <= 0) {
-    const error = new Error("KAVACHTAG_TAG_PRICE must be configured as a positive whole number (INR).");
+    const error = new Error(
+      "Tag price (KAVACHTAG_TAG_PRICE / RAKSHTAG_TAG_PRICE) must be configured as a positive whole number (INR)."
+    );
     error.statusCode = 500;
     throw error;
   }
@@ -38,30 +42,43 @@ export const createOrder = asyncHandler(async (req, res) => {
     });
   }
 
-  const order = await razorpay.orders.create({
-    amount: amount * 100,
-    currency: "INR",
-    receipt: `rak_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`,
-    notes: { userId: String(req.user._id), itemName: tagData.itemName },
-  });
+  try {
+    const order = await razorpay.orders.create({
+      amount: amount * 100,
+      currency: "INR",
+      receipt: `rak_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`,
+      notes: { userId: String(req.user._id), itemName: tagData.itemName },
+    });
 
-  const payment = await Payment.create({
-    userId: req.user._id,
-    orderId: order.id,
-    amount,
-    currency: "INR",
-    status: "PENDING",
-    tagData,
-  });
+    const payment = await Payment.create({
+      userId: req.user._id,
+      orderId: order.id,
+      amount,
+      currency: "INR",
+      status: "PENDING",
+      tagData,
+    });
 
-  return res.status(201).json({
-    success: true,
-    message: "Payment order created.",
-    key: process.env.RAZORPAY_KEY_ID,
-    order: { id: order.id, amount: order.amount, currency: order.currency },
-    amount,
-    paymentId: payment._id,
-  });
+    return res.status(201).json({
+      success: true,
+      message: "Payment order created.",
+      key: process.env.RAZORPAY_KEY_ID,
+      order: { id: order.id, amount: order.amount, currency: order.currency },
+      amount,
+      paymentId: payment._id,
+    });
+  } catch (error) {
+    const status = error?.statusCode || 500;
+    const message =
+      error?.error?.description ||
+      error?.message ||
+      "Unable to initialize payment order.";
+    console.error("Razorpay createOrder failed:", error);
+    return res.status(status).json({
+      success: false,
+      message,
+    });
+  }
 });
 
 export const verifyPayment = asyncHandler(async (req, res) => {

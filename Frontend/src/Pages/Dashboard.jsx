@@ -369,7 +369,7 @@ export default function Dashboard() {
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [memberForm, setMemberForm] = useState({
-    name: "", relationship: "CHILD", age: "", phone: "",
+    name: "", relationship: "CHILD", age: "", phone: "", alternatePhone: "",
   });
   const [apiBusy, setApiBusy] = useState(false);
   const apiRequestCount = useRef(0);
@@ -1023,10 +1023,12 @@ export default function Dashboard() {
         };
 
     // Keep this request body limited to the fields accepted by validateTagPayload().
+    const altDigits = getIndianMobileDigits(member.alternatePhone || "");
     const tagPayload = {
       itemName: `${member.name} - Family QR`,
       itemType,
       ownerPhone,
+      alternatePhone: /^[6-9][0-9]{9}$/.test(altDigits) ? `+91${altDigits}` : "",
       itemDetails,
     };
 
@@ -1123,12 +1125,24 @@ export default function Dashboard() {
         return;
       }
       const phone = `+91${phoneDigits}`;
+      const altRaw = String(memberForm.alternatePhone || "").trim();
+      let alternatePhone = "";
+      if (altRaw) {
+        const altDigits = getIndianMobileDigits(altRaw);
+        if (!/^[6-9][0-9]{9}$/.test(altDigits)) {
+          notify("Enter a valid 10-digit Indian alternative mobile number.");
+          setApiBusy(false);
+          return;
+        }
+        alternatePhone = `+91${altDigits}`;
+      }
 
       const payload = {
         name: memberForm.name.trim(),
         relationship: memberForm.relationship,
         age: memberForm.age === "" ? null : Number(memberForm.age),
         phone,
+        alternatePhone,
       };
       const isEditing = Boolean(editingMember);
       const response = isEditing
@@ -1144,7 +1158,7 @@ export default function Dashboard() {
         dispatch({ type: "members/setMembers", payload: Array.isArray(result) ? result : result.members || [] });
       }
 
-      setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" });
+      setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "", alternatePhone: "" });
       setEditingMember(null);
       setShowMemberForm(false);
 
@@ -4419,6 +4433,7 @@ export default function Dashboard() {
                               relationship: member.relationship || "OTHER",
                               age: member.age ?? "",
                               phone: getIndianMobileDigits(member.phone),
+                              alternatePhone: getIndianMobileDigits(member.alternatePhone),
                             });
                             setShowMemberForm(true);
                           }}
@@ -4440,7 +4455,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     className="family-add-card"
-                    onClick={() => { setEditingMember(null); setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "" }); setShowMemberForm(true); }}
+                    onClick={() => { setEditingMember(null); setMemberForm({ name: "", relationship: "CHILD", age: "", phone: "", alternatePhone: "" }); setShowMemberForm(true); }}
                   >
                     <span className="family-add-icon"><Plus size={20} /></span>
                     <strong>Add a family member</strong>
@@ -4816,6 +4831,25 @@ export default function Dashboard() {
                 <small style={{ display: "block", marginTop: 6, color: "#8290a7", fontSize: 11 }}>
                   This number is sent with the family QR for emergency contact.
                 </small>
+              </div>
+              <div className="form-group">
+                <label>Alternative Phone Number (optional)</label>
+                <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
+                  <span style={{ display: "flex", alignItems: "center", padding: "0 13px", border: "1px solid #dbe3ef", borderRight: 0, borderRadius: "10px 0 0 10px", background: "#f4f8fc", color: "#334155", fontWeight: 800 }}>+91</span>
+                  <input
+                    className="form-control"
+                    style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, flex: 1, minWidth: 0 }}
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxLength={10}
+                    value={memberForm.alternatePhone}
+                    onChange={(e) => setMemberForm({ ...memberForm, alternatePhone: getIndianMobileDigits(e.target.value) })}
+                    placeholder="9876543210"
+                    pattern="[6-9][0-9]{9}"
+                    title="Enter a valid 10-digit Indian mobile number"
+                  />
+                </div>
               </div>
               <div className="modal-actions"><button type="button" className="secondary-btn" onClick={() => { setShowMemberForm(false); setEditingMember(null); }}>Cancel</button><button type="submit" className="primary-btn" disabled={apiBusy}>{apiBusy ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</button></div>
             </form>
