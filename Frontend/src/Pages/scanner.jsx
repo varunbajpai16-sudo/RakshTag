@@ -49,7 +49,7 @@ const QRScanPage = () => {
     scanPending: "Please wait while we securely verify this safety tag.\nकृपया प्रतीक्षा करें, हम इस सुरक्षा टैग की जाँच कर रहे हैं।",
     tryAgain: "Please try scanning this QR code again.\nकृपया इस QR कोड को दोबारा स्कैन करें।",
     callEmergency: "Call Parent\nGuardian\nमाता-पिता या अभिभावक को कॉल करें",
-    emergencyDesc: "Instant direct phone call\nतुरंत सीधे फ़ोन कॉल करें",
+    emergencyDesc: "Call the registered parent directly\nरजिस्टर्ड अभिभावक को सीधे कॉल करें",
     tapCall: "Tap to Call\nकॉल करें",
     shareLocation: "Share Live Location\nलाइव लोकेशन साझा करें",
     locationDesc: "Send your exact GPS location to the family\nपरिवार को अपनी सटीक GPS लोकेशन भेजें",
@@ -97,6 +97,7 @@ const QRScanPage = () => {
       );
 
       const result = response.data;
+      console.log("Scan result:", result);
       if (result.active === false) {
         setScanStatus("inactive");
         setScanError(result.message || "This KavachTag is inactive.");
@@ -108,7 +109,7 @@ const QRScanPage = () => {
         name: tag.itemName || "Registered safety tag",
         owner: "Registered with KavachTag",
         type: tag.itemType || "Safety profile",
-        guardianPhone: tag.guardianPhone || tag.parentPhone || tag.phone || tag.guardian?.phone || "",
+        ownerPhone: tag.ownerPhone || "",
         childName: tag.childName || tag.memberName || "",
       });
       setScanStatus("success");
@@ -165,8 +166,15 @@ const QRScanPage = () => {
   }, [publicToken]);
 
   const handleEmergency = () => {
-    const phone = item.guardianPhone || "112";
-    window.location.href = `tel:${String(phone).replace(/[^+0-9]/g, "")}`;
+    const phone = String(item.ownerPhone || "").replace(/[^+0-9]/g, "");
+
+    if (!phone) {
+      window.alert("The registered parent/owner phone number is not available. Please contact emergency services if someone is in immediate danger.");
+      return;
+    }
+
+    // Opens the phone dialer with the registered owner's number.
+    window.location.href = `tel:${phone}`;
   };
 
   const handleWhatsApp = () => {
@@ -518,7 +526,11 @@ const QRScanPage = () => {
         </section>
 
         <section className="action-stack" aria-label="Emergency actions">
-          <button className="action-card call-action" onClick={handleEmergency}>
+          <button
+            className="action-card call-action"
+            onClick={handleEmergency}
+            disabled={scanStatus !== "success" || !item.ownerPhone}
+          >
             <span className="action-icon"><Phone size={30} fill="currentColor" /></span>
             <span className="action-copy">
               <strong>{t.callEmergency}</strong>

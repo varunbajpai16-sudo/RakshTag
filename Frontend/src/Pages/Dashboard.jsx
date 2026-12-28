@@ -668,8 +668,16 @@ export default function Dashboard() {
         throw new Error("Saved QR PDF was not found for this tag.");
       }
 
+      // Accept both raw Base64 and data-URI responses from the API.
+      const normalizedPdfBase64 = String(pdfBase64)
+        .replace(/^data:application\/pdf;base64,/i, "")
+        .replace(/\s/g, "");
+      if (!normalizedPdfBase64) {
+        throw new Error("The saved QR PDF is empty.");
+      }
+
       // Convert the Base64 PDF returned by the API into a browser Blob URL.
-      const byteCharacters = window.atob(pdfBase64);
+      const byteCharacters = window.atob(normalizedPdfBase64);
       const byteNumbers = new Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i += 1) {
         byteNumbers[i] = byteCharacters.charCodeAt(i);
@@ -964,11 +972,18 @@ export default function Dashboard() {
   };
 
   const createFamilyMemberQr = async (member) => {
-    if (!member?._id) throw new Error("Family member was saved, but its ID was not returned by the server.");
+    if (!member?._id) throw new Error("Family member ID was not returned by the server.");
 
-    // Reuse an existing linked QR rather than creating duplicates.
+    // Do not charge twice or create a duplicate QR for an already protected member.
     const existingTag = backendTags.find((tag) =>
-      String(tag.familyMemberId || tag.itemDetails?.familyMemberId || tag.itemDetails?.memberId || tag.member?._id || tag.member || "") === String(member._id)
+      String(
+        tag.familyMemberId ||
+        tag.itemDetails?.familyMemberId ||
+        tag.itemDetails?.memberId ||
+        tag.member?._id ||
+        tag.member ||
+        ""
+      ) === String(member._id)
     );
     if (existingTag?.publicToken) {
       await loadQrPdf(existingTag._id, {
@@ -977,45 +992,123 @@ export default function Dashboard() {
         tagId: existingTag.tagId || "",
         id: existingTag._id,
       });
-      return existingTag;
+      notify("This family member already has an active QR.");
+      return;
     }
 
-    const ownerPhone = String(member.phone || user?.phone || "").trim();
-    if (!/^\+?[0-9]{10,15}$/.test(ownerPhone)) {
-      throw new Error("Add a valid family/parent phone number (10–15 digits) to this family member before generating the QR.");
+    const phoneDigits = getIndianMobileDigits(member.phone || user?.phone || "");
+    if (!/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+      throw new Error("Add a valid 10-digit family/parent phone number before generating the QR.");
     }
+    const ownerPhone = `+91${phoneDigits}`;
+    const itemType = member.relationship === "CHILD" ? "CHILD" : "OTHER";
 
-    const tagResponse = await axiosInstance.post("/tags/create", {
+    // These fields must match validateItemDetails() in tag.controller.js.
+    // CHILD accepts family/guardian metadata; OTHER accepts description only.
+    const itemDetails = itemType === "CHILD"
+      ? {
+          childName: member.name,
+          familyMemberId: String(member._id),
+          familyMemberName: member.name,
+          relationship: "CHILD",
+          ...(member.age !== undefined && member.age !== null && member.age !== ""
+            ? { age: Number(member.age) }
+            : {}),
+          guardianName: user?.name || "",
+          guardianPhone: ownerPhone,
+          description: `Family safety QR for ${member.name}`,
+        }
+      : {
+          description: `Family safety QR for ${member.name} (${member.relationship || "Family member"})`,
+        };
+
+    // Keep this request body limited to the fields accepted by validateTagPayload().
+    const tagPayload = {
       itemName: `${member.name} - Family QR`,
-      itemType: member.relationship === "CHILD" ? "CHILD" : "OTHER",
+      itemType,
       ownerPhone,
-      itemDetails: member.relationship === "CHILD"
-        ? {
-            familyMemberId: member._id,
-            familyMemberName: member.name,
-            relationship: member.relationship,
-            childName: member.name,
-            ...(member.age !== undefined && member.age !== null && member.age !== ""
-              ? { age: Number(member.age) }
-              : {}),
-            guardianPhone: member.phone || "",
-            description: `Family safety QR for ${member.name}`,
-          }
-        : {},
-    });
-    const tagData = getResponseData(tagResponse);
-    const createdTag = tagData.tag || tagData;
-    if (!createdTag?._id || !createdTag?.publicToken) {
-      throw new Error("Family member was added, but the QR API did not return a generated publicToken.");
+      itemDetails,
+    };
+
+    // Load Razorpay only when the user explicitly clicks Generate QR.
+    if (!window.Razorpay) {
+      await new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-razorpay-checkout="true"]');
+        if (existing) {
+          if (existing.dataset.loaded === "true") return resolve();
+          existing.addEventListener("load", resolve, { once: true });
+          existing.addEventListener("error", () => reject(new Error("Could not load Razorpay checkout.")), { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        script.dataset.razorpayCheckout = "true";
+        script.onload = () => {
+          script.dataset.loaded = "true";
+          resolve();
+        };
+        script.onerror = () => reject(new Error("Could not load Razorpay checkout. Check your internet connection."));
+        document.body.appendChild(script);
+      });
     }
-    dispatch({ type: "tags/addTag", payload: createdTag });
-    await loadQrPdf(createdTag._id, {
-      name: member.name,
-      code: createdTag.publicToken,
-      tagId: createdTag.tagId || "",
-      id: createdTag._id,
-    }, tagData.pdf || null);
-    return createdTag;
+
+    const orderResponse = await axiosInstance.post("/payment/create-order", tagPayload);
+    const orderData = getResponseData(orderResponse);
+    const order = orderData.order;
+    if (!order?.id || !orderData.key) {
+      throw new Error("Payment order could not be initialized. Check Razorpay configuration.");
+    }
+
+    setApiBusy(false);
+    const checkout = new window.Razorpay({
+      key: orderData.key,
+      amount: order.amount,
+      currency: order.currency || "INR",
+      name: "RakshTag",
+      description: `Family safety QR · ${member.name}`,
+      order_id: order.id,
+      prefill: {
+        name: user?.name || "",
+        email: user?.email || "",
+        contact: ownerPhone,
+      },
+      theme: { color: "#0879e8" },
+      modal: {
+        ondismiss: () => notify("Payment window closed. No QR code has been generated."),
+      },
+      handler: async (checkoutResponse) => {
+        setApiBusy(true);
+        try {
+          const verifyResponse = await axiosInstance.post("/payment/verify", checkoutResponse);
+          const result = getResponseData(verifyResponse);
+          const createdTag = result.tag || result.data?.tag;
+          const pdfBase64 = result.pdf || result.data?.pdf || null;
+
+          if (!createdTag?._id || !createdTag?.publicToken) {
+            throw new Error("Payment was verified, but the family QR response was incomplete. Please refresh and check your dashboard.");
+          }
+
+          dispatch({ type: "tags/addTag", payload: createdTag });
+          await loadQrPdf(createdTag._id, {
+            name: createdTag.itemName || tagPayload.itemName,
+            code: createdTag.publicToken,
+            tagId: createdTag.tagId || "",
+            id: createdTag._id,
+          }, pdfBase64);
+          notify(`Payment successful! ${member.name}'s family QR is ready.`);
+        } catch (verifyError) {
+          notify(getErrorMessage(verifyError));
+        } finally {
+          setApiBusy(false);
+        }
+      },
+    });
+
+    checkout.on("payment.failed", (failure) => {
+      notify(failure?.error?.description || "Payment failed. No family QR code has been generated.");
+    });
+    checkout.open();
   };
 
   const handleAddFamilyMember = async (event) => {
@@ -1055,15 +1148,10 @@ export default function Dashboard() {
       setEditingMember(null);
       setShowMemberForm(false);
 
-      if (!isEditing && member?._id) {
-        try {
-          await createFamilyMemberQr(member);
-          notify("Family member added and QR code generated.");
-        } catch (qrError) {
-          notify(`Family member added, but QR generation failed: ${getErrorMessage(qrError)}`);
-        }
-      } else {
+      if (isEditing) {
         notify("Family member updated.");
+      } else {
+        notify("Family member added. Click Generate QR Code when you're ready to make the payment.");
       }
     } catch (error) {
       notify(getErrorMessage(error));
@@ -2751,6 +2839,57 @@ export default function Dashboard() {
           box-shadow: 0 8px 18px rgba(7, 155, 232, .2);
         }
 
+        /* Consistent actions for the QR preview */
+        .qr-preview-actions > a,
+        .qr-preview-actions > button {
+          min-width: 116px;
+          min-height: 46px;
+          flex: 1 1 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          box-sizing: border-box;
+          padding: 0 14px;
+          border: 1px solid #dce5ef;
+          border-radius: 12px;
+          background: #fff;
+          color: #40516d;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-decoration: none;
+          white-space: nowrap;
+          cursor: pointer;
+          box-shadow: 0 2px 7px rgba(24, 52, 92, .045);
+          transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+        }
+
+        .qr-preview-actions > a:hover,
+        .qr-preview-actions > button:hover {
+          transform: translateY(-1px);
+          border-color: #a9d9f5;
+          background: #f3faff;
+          color: #087fc0;
+          box-shadow: 0 5px 12px rgba(7, 155, 232, .09);
+        }
+
+        .qr-preview-actions .qr-download-btn {
+          border-color: #079be8;
+          background: linear-gradient(135deg, #079be8, #087fc0);
+          color: #fff;
+          box-shadow: 0 6px 15px rgba(7, 155, 232, .2);
+        }
+
+        .qr-preview-actions .qr-download-btn:hover {
+          border-color: #087fc0;
+          background: linear-gradient(135deg, #078bd0, #066fae);
+          color: #fff;
+        }
+
+        .qr-preview-actions svg { flex: 0 0 auto; }
+
         /* Toast */
 
         .dash-toast {
@@ -3355,12 +3494,41 @@ export default function Dashboard() {
          .modal-backdrop { padding:12px; align-items:center; overflow-y:auto; }
          .modal-actions, .qr-preview-actions { flex-wrap:wrap; gap:9px; }
          .modal-actions > *, .qr-preview-actions > * { flex:1 1 130px; }
-         .qr-preview-modal { padding:18px; }
-         .qr-preview-modal .modal-top h2 { font-size:21px; }
-         .qr-preview-card { padding:10px; }
-         .qr-preview-pdf { height:46vh; min-height:290px; }
-         .qr-preview-actions { justify-content:stretch; gap:9px; }
-         .qr-preview-actions .qr-download-btn { flex:1 1 auto; min-width:0; width:100%; }
+         .qr-preview-modal {
+           position:relative;
+           width:100%;
+           max-width:560px;
+           max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+           overflow-y:auto;
+           padding:16px;
+           border-radius:20px;
+           box-sizing:border-box;
+         }
+         .qr-preview-modal .modal-top { margin-bottom:14px; }
+         .qr-preview-modal .modal-top h2 { font-size:20px; }
+         .qr-preview-modal .modal-top p { font-size:12px; line-height:1.45; }
+         /* On phones, keep the QR preview lightweight: offer only open/download actions. */
+         .qr-preview-card { display:none !important; }
+         .qr-preview-actions {
+           display:grid;
+           grid-template-columns:repeat(2, minmax(0, 1fr));
+           align-items:stretch;
+           justify-content:stretch;
+           gap:10px;
+           margin-top:8px;
+         }
+         .qr-preview-actions > button { display:none !important; }
+         .qr-preview-actions > a,
+         .qr-preview-actions > button {
+           width:100%;
+           min-width:0;
+           min-height:48px;
+           padding:0 10px;
+           border-radius:12px;
+           font-size:12px;
+         }
+         .qr-preview-actions .qr-download-btn,
+         .qr-preview-actions .qr-open-btn { width:100%; min-width:0; flex:initial; }
          .form-control { min-height:44px; font-size:16px; }
          .dash-toast {
            left:50%;
@@ -3413,6 +3581,7 @@ export default function Dashboard() {
        @media (max-width: 700px) {
          .dash-sidebar { display:none !important; }
          .mobile-sidebar-backdrop, .mobile-menu { display:none !important; }
+         .modal-backdrop:has(.qr-preview-modal) { z-index:220; padding:10px; padding-top:calc(10px + env(safe-area-inset-top)); padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
          .mobile-bottom-nav {
            position:fixed; display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
            left:0; right:0; bottom:0; z-index:60;
@@ -4237,7 +4406,7 @@ export default function Dashboard() {
                               }
                             }}
                           >
-                            <QrCode size={14} /> Generate QR
+                            <QrCode size={14} /> {apiBusy ? "Processing..." : "Generate QR Code"}
                           </button>
                         )}
                         <button
@@ -5003,7 +5172,7 @@ export default function Dashboard() {
       {/* QR code preview modal */}
       {qrPreviewItem && (
         <div
-          className="modal-backdrop"
+          className="modal-backdrop qr-preview-backdrop"
           onClick={() => setQrPreviewItem(null)}
         >
           <div
@@ -5047,6 +5216,18 @@ export default function Dashboard() {
             </div>
 
             <div className="qr-preview-actions">
+              {qrPreviewItem.pdfUrl && (
+                <a
+                  className="secondary-btn qr-open-btn"
+                  href={qrPreviewItem.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open QR code PDF in a new tab"
+                >
+                  <Eye size={16} strokeWidth={2.2} />
+                  <span>Open PDF</span>
+                </a>
+              )}
               {qrPreviewItem.pdfUrl && (
                 <a
                   className="secondary-btn qr-download-btn"
@@ -5284,6 +5465,20 @@ export default function Dashboard() {
           .form-group, .form-control { min-width: 0; max-width: 100%; }
           .form-control { width: 100%; }
           .modal-backdrop { align-items: flex-start !important; overflow-y: auto; }
+          /* Keep the compact mobile QR dialog vertically and horizontally centered. */
+          .modal-backdrop:has(.qr-preview-modal) {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-height: 100dvh;
+            padding: 16px 12px calc(16px + env(safe-area-inset-bottom)) !important;
+            box-sizing: border-box;
+          }
+          .modal-backdrop:has(.qr-preview-modal) .qr-preview-modal {
+            margin: auto !important;
+            flex: 0 0 auto;
+            max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+          }
           .mobile-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
           .mobile-bottom-nav button { min-width: 0; }
         }
@@ -5297,6 +5492,37 @@ export default function Dashboard() {
           .panel-heading { padding-left: 13px; padding-right: 13px; }
           .mobile-bottom-nav { padding-left: 3px; padding-right: 3px; }
           .mobile-bottom-nav button { font-size: 7px; }
+        }
+        /* QR preview: center independently of generic modal alignment rules. */
+        @media (max-width: 700px) {
+          .qr-preview-backdrop {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: minmax(0, 1fr) !important;
+            place-items: center !important;
+            align-items: center !important;
+            justify-items: center !important;
+            padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) !important;
+            box-sizing: border-box !important;
+            overflow-y: auto !important;
+          }
+          .qr-preview-backdrop > .qr-preview-modal {
+            position: relative !important;
+            inset: auto !important;
+            align-self: center !important;
+            justify-self: center !important;
+            margin: 0 !important;
+            flex: none !important;
+            transform: none !important;
+            width: min(480px, calc(100vw - 24px)) !important;
+            max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+          }
         }
       `}</style>
 
