@@ -42,6 +42,17 @@ const tagSchema = new mongoose.Schema(
       match: /^\+?[0-9]{10,15}$/,
     },
 
+    // Optional alternative contact number
+    alternatePhone: {
+      type: String,
+      default: "",
+      trim: true,
+      validate: {
+        validator: (value) => !value || /^\+?[0-9]{10,15}$/.test(value),
+        message: "Please provide a valid alternative phone number",
+      },
+    },
+
     // Unique public identifier for QR scanning
     publicToken: {
       type: String,
