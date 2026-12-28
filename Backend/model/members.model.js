@@ -39,6 +39,12 @@ const familyMemberSchema = new mongoose.Schema(
       default: "",
     },
 
+    alternatePhone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
     avatar: {
       type: String,
       default: "",

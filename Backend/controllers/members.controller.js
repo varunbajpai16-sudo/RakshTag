@@ -14,7 +14,7 @@ const ALLOWED_RELATIONSHIPS = [
 export const addFamilyMember = async (req, res) => {
   try {
     const userId = req.user?.id;
-    const { name, relationship, age, phone, avatar } = req.body;
+    const { name, relationship, age, phone, alternatePhone, alternativePhone, avatar } = req.body;
 
     if (!userId) {
       return res.status(401).json({
@@ -58,6 +58,7 @@ export const addFamilyMember = async (req, res) => {
       relationship: normalizedRelationship,
       age: age === "" || age == null ? null : Number(age),
       phone: phone?.trim() || "",
+      alternatePhone: String(alternatePhone ?? alternativePhone ?? "").trim(),
       avatar: avatar || "",
     });
 
@@ -161,7 +162,7 @@ export const updateFamilyMember = async (req, res) => {
       });
     }
 
-    const { name, relationship, age, phone, avatar } = req.body;
+    const { name, relationship, age, phone, alternatePhone, alternativePhone, avatar } = req.body;
 
     const updates = {};
 
@@ -207,6 +208,10 @@ export const updateFamilyMember = async (req, res) => {
 
     if (phone !== undefined) {
       updates.phone = phone.trim();
+    }
+
+    if (alternatePhone !== undefined || alternativePhone !== undefined) {
+      updates.alternatePhone = String(alternatePhone ?? alternativePhone ?? "").trim();
     }
 
     if (avatar !== undefined) {
