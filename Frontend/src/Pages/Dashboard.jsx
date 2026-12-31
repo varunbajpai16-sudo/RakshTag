@@ -341,7 +341,13 @@ export default function Dashboard() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [unreadScans, setUnreadScans] = useState(0);
   const [activeScanAlert, setActiveScanAlert] = useState(null);
+  const [resolvingScanIds, setResolvingScanIds] = useState({});
+  const [resolvingAllAlerts, setResolvingAllAlerts] = useState(false);
   const [socketConnected, setSocketConnected] = useState(socket.connected);
+
+  // Persistent unresolved alerts (strictly resolved === false so legacy pre-feature scans don't flood the banner)
+  const unresolvedScans = scanActivities.filter((scan) => scan.resolved === false);
+  const latestUnresolvedScan = unresolvedScans[0] || null;
   const [locationSearch, setLocationSearch] = useState("");
   const [selectedLocationScanId, setSelectedLocationScanId] = useState(null);
   const seenScanEvents = useRef(new Map());
@@ -468,6 +474,60 @@ export default function Dashboard() {
     notify("Profile name updated.");
   };
 
+  const handleResolveScan = async (scanId) => {
+    if (!scanId) return;
+    setResolvingScanIds((prev) => ({ ...prev, [scanId]: true }));
+    try {
+      const response = await axiosInstance.patch(`/tags/scans/${encodeURIComponent(scanId)}/resolve`);
+      const updated = response?.data?.data || {};
+      dispatch({
+        type: "scans/updateScan",
+        payload: {
+          _id: scanId,
+          resolved: true,
+          resolvedAt: updated.resolvedAt || new Date().toISOString(),
+        },
+      });
+      setActiveScanAlert((current) =>
+        current && (current.id === scanId || current._id === scanId) ? null : current
+      );
+      notify("Scan alert resolved.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    } finally {
+      setResolvingScanIds((prev) => {
+        const next = { ...prev };
+        delete next[scanId];
+        return next;
+      });
+    }
+  };
+
+  const handleResolveAllScans = async () => {
+    if (unresolvedScans.length === 0) return;
+    setResolvingAllAlerts(true);
+    try {
+      const response = await axiosInstance.patch("/tags/scans/resolve-all");
+      const resolvedAt = response?.data?.data?.resolvedAt || new Date().toISOString();
+      unresolvedScans.forEach((scan) => {
+        const id = scan._id || scan.id;
+        if (id) {
+          dispatch({
+            type: "scans/updateScan",
+            payload: { _id: id, resolved: true, resolvedAt },
+          });
+        }
+      });
+      setActiveScanAlert(null);
+      setUnreadScans(0);
+      notify("All scan alerts resolved.");
+    } catch (error) {
+      notify(getErrorMessage(error));
+    } finally {
+      setResolvingAllAlerts(false);
+    }
+  };
+
   const notify = (message) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 2800);
@@ -509,6 +569,7 @@ export default function Dashboard() {
         publicToken: payload.publicToken || payload.tag?.publicToken || payload.qrId || "",
         scannedAt: payload.scannedAt || payload.createdAt || new Date().toISOString(),
         location: payload.location || null,
+        resolved: false,
       };
       dispatch({ type: "scans/addScan", payload: scan });
       if (scanNotificationsEnabled) setActiveScanAlert(scan);
@@ -3944,6 +4005,60 @@ export default function Dashboard() {
 
       {/* Main */}
       <main className="dash-main">
+        {latestUnresolvedScan && (
+          <div className="scan-alert-banner" role="alert" aria-live="assertive">
+            <div className="scan-alert-banner-left">
+              <span className="scan-alert-banner-icon" aria-hidden="true">
+                <AlertCircle size={18} />
+              </span>
+              <div className="scan-alert-banner-copy">
+                <strong>
+                  {unresolvedScans.length > 1
+                    ? `${unresolvedScans.length} QR Code Scan Alerts`
+                    : "QR Code Scanned Alert"}
+                </strong>
+                <span>
+                  {latestUnresolvedScan.itemName} was scanned · {formatScanTime(latestUnresolvedScan.scannedAt)}
+                  {getScanMapUrl(latestUnresolvedScan.location) ? " · Location shared" : " · Location not shared"}
+                </span>
+              </div>
+            </div>
+            <div className="scan-alert-banner-actions">
+              {getScanMapUrl(latestUnresolvedScan.location) && (
+                <button
+                  type="button"
+                  className="scan-alert-btn ghost"
+                  onClick={() => {
+                    setSelectedLocationScanId(latestUnresolvedScan.id || latestUnresolvedScan._id);
+                    setLocationSearch("");
+                    setActivePage("Location Map");
+                    setShowNotifications(false);
+                  }}
+                >
+                  <MapPin size={14} /> View on Map
+                </button>
+              )}
+              {unresolvedScans.length > 1 && (
+                <button
+                  type="button"
+                  className="scan-alert-btn ghost"
+                  disabled={resolvingAllAlerts}
+                  onClick={handleResolveAllScans}
+                >
+                  {resolvingAllAlerts ? "Resolving..." : "Resolve all"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="scan-alert-btn resolve"
+                disabled={Boolean(resolvingScanIds[latestUnresolvedScan._id || latestUnresolvedScan.id])}
+                onClick={() => handleResolveScan(latestUnresolvedScan._id || latestUnresolvedScan.id)}
+              >
+                {resolvingScanIds[latestUnresolvedScan._id || latestUnresolvedScan.id] ? "Resolving..." : "Resolve"}
+              </button>
+            </div>
+          </div>
+        )}
         <header className="dash-topbar">
           <div className="topbar-left">
             <a href="/" className="topbar-mobile-brand" aria-label="Findsatu home">
@@ -3975,7 +4090,7 @@ export default function Dashboard() {
                 }}
               >
                 <Bell size={18} />
-                {unreadScans > 0 && <span className="notification-dot" />}
+                {(unreadScans > 0 || unresolvedScans.length > 0) && <span className="notification-dot" />}
               </button>
 
               {showNotifications && (
@@ -3993,21 +4108,42 @@ export default function Dashboard() {
                     <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 10 }}>
                       {scanActivities.slice(0, 8).map((scan) => {
                         const mapUrl = shareFinderLocation ? getScanMapUrl(scan.location) : null;
+                        const isUnresolved = scan.resolved === false;
+                        const scanKey = scan._id || scan.id;
                         return (
                           <div key={scan.id || scan._id} style={{ padding: "11px 0", borderTop: "1px solid #edf0f6" }}>
-                            <strong style={{ display: "block" }}>{scan.itemName} scanned</strong>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                              <strong style={{ display: "block" }}>{scan.itemName} scanned</strong>
+                              {isUnresolved && (
+                                <span style={{ fontSize: 9, fontWeight: 800, color: "#c92f2f", background: "#fff0ee", border: "1px solid #ffd5d0", borderRadius: 99, padding: "2px 7px", flexShrink: 0 }}>
+                                  Alert
+                                </span>
+                              )}
+                            </div>
                             <p style={{ margin: "4px 0" }}>
                               {scan.location ? "Scanner location received" : "Location not shared"}
                             </p>
                             <span style={{ fontSize: 9, color: "#a7b0bf" }}>
                               {formatScanTime(scan.scannedAt)}
                             </span>
-                            {mapUrl && (
-                              <button type="button" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); setShowNotifications(false); }}
-                                style={{ display: "block", marginTop: 6, border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
-                                View on dashboard map
-                              </button>
-                            )}
+                            <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
+                              {mapUrl && (
+                                <button type="button" onClick={() => { setSelectedLocationScanId(scan.id); setActivePage("Location Map"); setShowNotifications(false); }}
+                                  style={{ border: 0, padding: 0, background: "none", color: "#079be8", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
+                                  View on dashboard map
+                                </button>
+                              )}
+                              {isUnresolved && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(resolvingScanIds[scanKey])}
+                                  onClick={() => handleResolveScan(scanKey)}
+                                  style={{ border: 0, padding: 0, background: "none", color: "#c92f2f", fontSize: 10, fontWeight: 800, cursor: "pointer" }}
+                                >
+                                  {resolvingScanIds[scanKey] ? "Resolving..." : "Resolve"}
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -5553,17 +5689,26 @@ export default function Dashboard() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {getScanMapUrl(activeScanAlert.location) && (
                 <button type="button" className="primary-btn" style={{ flex: 1 }}
-                  onClick={() => {
+                  disabled={Boolean(resolvingScanIds[activeScanAlert._id || activeScanAlert.id])}
+                  onClick={async () => {
+                    const id = activeScanAlert._id || activeScanAlert.id;
                     setSelectedLocationScanId(activeScanAlert.id || activeScanAlert._id);
                     setLocationSearch("");
                     setActivePage("Location Map");
-                    setActiveScanAlert(null);
                     setShowNotifications(false);
+                    await handleResolveScan(id);
                   }}>
                   <MapPin size={16} /> Resolve · View live location
                 </button>
               )}
-              <button type="button" className="secondary-btn" style={{ flex: getScanMapUrl(activeScanAlert.location) ? 0 : 1 }}
+              {!getScanMapUrl(activeScanAlert.location) && (
+                <button type="button" className="primary-btn" style={{ flex: 1, background: "#dc2626", borderColor: "#dc2626" }}
+                  disabled={Boolean(resolvingScanIds[activeScanAlert._id || activeScanAlert.id])}
+                  onClick={() => handleResolveScan(activeScanAlert._id || activeScanAlert.id)}>
+                  {resolvingScanIds[activeScanAlert._id || activeScanAlert.id] ? "Resolving..." : "Resolve Alert"}
+                </button>
+              )}
+              <button type="button" className="secondary-btn" style={{ flex: 0 }}
                 onClick={() => setActiveScanAlert(null)}>Dismiss</button>
             </div>
           </div>
@@ -5571,6 +5716,107 @@ export default function Dashboard() {
       )}
 
       <style>{`
+        /* Persistent top red QR scan alert banner */
+        .scan-alert-banner {
+          position: sticky;
+          top: 0;
+          z-index: 45;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          padding: 12px 22px;
+          background: linear-gradient(90deg, #dc2626 0%, #b91c1c 100%);
+          color: #fff;
+          box-shadow: 0 6px 20px rgba(185, 28, 28, 0.28);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+          flex-wrap: wrap;
+        }
+        .scan-alert-banner-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+          flex: 1 1 240px;
+        }
+        .scan-alert-banner-icon {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.18);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+          animation: scan-alert-pulse 1.8s ease-in-out infinite;
+        }
+        .scan-alert-banner-copy {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 0;
+        }
+        .scan-alert-banner-copy strong {
+          font-size: 13.5px;
+          font-weight: 800;
+          letter-spacing: 0.1px;
+        }
+        .scan-alert-banner-copy span {
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.92);
+          overflow-wrap: anywhere;
+        }
+        .scan-alert-banner-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .scan-alert-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          border-radius: 10px;
+          padding: 8px 14px;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          border: 1px solid transparent;
+          transition: transform .12s ease, opacity .12s ease, background .15s ease;
+          white-space: nowrap;
+        }
+        .scan-alert-btn:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+        .scan-alert-btn.ghost {
+          background: rgba(255, 255, 255, 0.16);
+          border-color: rgba(255, 255, 255, 0.35);
+          color: #fff;
+        }
+        .scan-alert-btn.ghost:hover:not(:disabled) {
+          background: rgba(255, 255, 255, 0.25);
+        }
+        .scan-alert-btn.resolve {
+          background: #fff;
+          color: #b91c1c;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+        .scan-alert-btn.resolve:hover:not(:disabled) {
+          background: #fef2f2;
+        }
+        @keyframes scan-alert-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
+          50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
+        }
+        @media (max-width: 700px) {
+          .scan-alert-banner { padding: 11px 14px; gap: 10px; }
+          .scan-alert-banner-actions { width: 100%; }
+          .scan-alert-btn { flex: 1; justify-content: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .scan-alert-banner-icon { animation: none; }
+        }
+
         /* Responsive page layout: keep every dashboard section readable on phones */
         .dash-content, .dash-main, .qr-dashboard { min-width: 0; }
         .dash-content { box-sizing: border-box; }

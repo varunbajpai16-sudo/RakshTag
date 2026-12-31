@@ -1,5 +1,6 @@
 import asyncHandler from "express-async-handler";
 import crypto from "crypto";
+import mongoose from "mongoose";
 import { getIO } from "../config/socket.js";
 import Tag from "../model/tag.model.js";
 import Scan from "../model/scan.model.js";
@@ -429,6 +430,8 @@ export const scanTag = asyncHandler(async (req, res) => {
     scannerInfo: {
       userAgent: req.get("user-agent") || null,
     },
+    resolved: false,
+    resolvedAt: null,
   });
 
   // Update scan statistics
@@ -458,6 +461,7 @@ export const scanTag = asyncHandler(async (req, res) => {
       scannedAt: scan.scannedAt,
       location: safeLocation,
       scanId: scan._id,
+      resolved: false,
     });
   } catch (error) {
     console.error("Socket notification failed:", error);
@@ -528,5 +532,62 @@ export const getTagScans = asyncHandler(async (req, res) => {
     success: true,
     message: "All scans retrieved successfully",
     data: scans,
+  });
+});
+
+// ========================================
+// 8. RESOLVE SINGLE SCAN ALERT
+// ========================================
+
+export const resolveScan = asyncHandler(async (req, res) => {
+  const { scanId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(scanId)) {
+    res.status(400);
+    throw new Error("Invalid scan ID");
+  }
+
+  const userTags = await Tag.find({ userId: req.user._id }).select("_id");
+  const tagIds = userTags.map((tag) => tag._id);
+
+  const updatedScan = await Scan.findOneAndUpdate(
+    { _id: scanId, tag: { $in: tagIds } },
+    { $set: { resolved: true, resolvedAt: new Date() } },
+    { new: true }
+  ).populate("tag");
+
+  if (!updatedScan) {
+    res.status(404);
+    throw new Error("Scan alert not found");
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Scan alert resolved successfully",
+    data: updatedScan,
+  });
+});
+
+// ========================================
+// 9. RESOLVE ALL SCAN ALERTS
+// ========================================
+
+export const resolveAllScans = asyncHandler(async (req, res) => {
+  const userTags = await Tag.find({ userId: req.user._id }).select("_id");
+  const tagIds = userTags.map((tag) => tag._id);
+
+  const now = new Date();
+  const result = await Scan.updateMany(
+    { tag: { $in: tagIds }, resolved: false },
+    { $set: { resolved: true, resolvedAt: now } }
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "All scan alerts resolved successfully",
+    data: {
+      modifiedCount: result.modifiedCount || 0,
+      resolvedAt: now,
+    },
   });
 });

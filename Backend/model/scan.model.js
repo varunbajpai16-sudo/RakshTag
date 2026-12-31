@@ -29,6 +29,17 @@ const scanSchema = new mongoose.Schema(
       userAgent: String,
       ipAddress: String,
     },
+
+    resolved: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    resolvedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

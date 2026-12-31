@@ -9,6 +9,8 @@ import {
   deleteTag,
   scanTag,
   getTagScans,
+  resolveScan,
+  resolveAllScans,
 } from "../controllers/tag.controller.js";
 
 import { verifyJWT } from "../middleware/jwt.middleware.js";
@@ -25,6 +27,8 @@ router.get("/my-tags", verifyJWT, getMyTags);
 
 // IMPORTANT: Specific routes before dynamic routes
 router.get("/get-scans", verifyJWT, getTagScans);
+router.patch("/scans/resolve-all", verifyJWT, resolveAllScans);
+router.patch("/scans/:scanId/resolve", verifyJWT, resolveScan);
 
 // Dynamic routes
 
