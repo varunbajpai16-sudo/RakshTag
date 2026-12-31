@@ -578,7 +578,7 @@ export const resolveAllScans = asyncHandler(async (req, res) => {
 
   const now = new Date();
   const result = await Scan.updateMany(
-    { tag: { $in: tagIds }, resolved: false },
+    { tag: { $in: tagIds }, resolved: { $ne: true } },
     { $set: { resolved: true, resolvedAt: now } }
   );
 

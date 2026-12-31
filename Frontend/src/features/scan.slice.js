@@ -8,18 +8,43 @@ const initialState = {
   error: null,
 };
 
+const getScanKey = (scan) =>
+  String(scan?._id || scan?.scanId || scan?.id || "");
+
 const scansSlice = createSlice({
   name: "scans",
   initialState,
 
   reducers: {
-    // Store all scans received from backend
+    // Store all scans received from backend (deduplicated by ID)
     setScans: (state, action) => {
-      state.scans = action.payload;
+      const seen = new Set();
+      state.scans = (Array.isArray(action.payload) ? action.payload : []).filter(
+        (scan) => {
+          const key = getScanKey(scan);
+          if (!key) return true;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }
+      );
     },
 
-    // Add newly received scan
+    // Add newly received scan (replace existing copy if same ID already exists)
     addScan: (state, action) => {
+      const incomingKey = getScanKey(action.payload);
+      if (incomingKey) {
+        const existingIndex = state.scans.findIndex(
+          (scan) => getScanKey(scan) === incomingKey
+        );
+        if (existingIndex !== -1) {
+          state.scans[existingIndex] = {
+            ...state.scans[existingIndex],
+            ...action.payload,
+          };
+          return;
+        }
+      }
       state.scans.unshift(action.payload);
     },
 
@@ -28,20 +53,18 @@ const scansSlice = createSlice({
       state.selectedScan = action.payload;
     },
 
-    // Update scan details
+    // Update all matching scan entries (handles string/ObjectId & duplicate entries)
     updateScan: (state, action) => {
-      const index = state.scans.findIndex(
-        (scan) => scan._id === action.payload._id
+      const targetKey = getScanKey(action.payload);
+      if (!targetKey) return;
+
+      state.scans = state.scans.map((scan) =>
+        getScanKey(scan) === targetKey
+          ? { ...scan, ...action.payload }
+          : scan
       );
 
-      if (index !== -1) {
-        state.scans[index] = {
-          ...state.scans[index],
-          ...action.payload,
-        };
-      }
-
-      if (state.selectedScan?._id === action.payload._id) {
+      if (state.selectedScan && getScanKey(state.selectedScan) === targetKey) {
         state.selectedScan = {
           ...state.selectedScan,
           ...action.payload,
@@ -49,13 +72,30 @@ const scansSlice = createSlice({
       }
     },
 
+    // Mark every scan alert as resolved in one atomic state update
+    resolveAllScans: (state, action) => {
+      const resolvedAt = action.payload?.resolvedAt || new Date().toISOString();
+      state.scans = state.scans.map((scan) => ({
+        ...scan,
+        resolved: true,
+        resolvedAt: scan.resolvedAt || resolvedAt,
+      }));
+
+      if (state.selectedScan) {
+        state.selectedScan = {
+          ...state.selectedScan,
+          resolved: true,
+          resolvedAt: state.selectedScan.resolvedAt || resolvedAt,
+        };
+      }
+    },
+
     // Remove scan
     removeScan: (state, action) => {
-      state.scans = state.scans.filter(
-        (scan) => scan._id !== action.payload
-      );
+      const targetKey = String(action.payload || "");
+      state.scans = state.scans.filter((scan) => getScanKey(scan) !== targetKey);
 
-      if (state.selectedScan?._id === action.payload) {
+      if (state.selectedScan && getScanKey(state.selectedScan) === targetKey) {
         state.selectedScan = null;
       }
     },
@@ -84,6 +124,7 @@ export const {
   addScan,
   setSelectedScan,
   updateScan,
+  resolveAllScans,
   removeScan,
   setScansLoading,
   setScansError,

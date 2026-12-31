@@ -483,14 +483,19 @@ export default function Dashboard() {
       dispatch({
         type: "scans/updateScan",
         payload: {
-          _id: scanId,
+          _id: String(scanId),
           resolved: true,
           resolvedAt: updated.resolvedAt || new Date().toISOString(),
         },
       });
       setActiveScanAlert((current) =>
-        current && (current.id === scanId || current._id === scanId) ? null : current
+        current &&
+        (String(current.id) === String(scanId) ||
+          String(current._id) === String(scanId))
+          ? null
+          : current
       );
+      if (unresolvedScans.length <= 1) setUnreadScans(0);
       notify("Scan alert resolved.");
     } catch (error) {
       notify(getErrorMessage(error));
@@ -509,14 +514,9 @@ export default function Dashboard() {
     try {
       const response = await axiosInstance.patch("/tags/scans/resolve-all");
       const resolvedAt = response?.data?.data?.resolvedAt || new Date().toISOString();
-      unresolvedScans.forEach((scan) => {
-        const id = scan._id || scan.id;
-        if (id) {
-          dispatch({
-            type: "scans/updateScan",
-            payload: { _id: id, resolved: true, resolvedAt },
-          });
-        }
+      dispatch({
+        type: "scans/resolveAllScans",
+        payload: { resolvedAt },
       });
       setActiveScanAlert(null);
       setUnreadScans(0);
