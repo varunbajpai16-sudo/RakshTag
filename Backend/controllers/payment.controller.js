@@ -17,11 +17,13 @@ const getFrontendUrl = () => {
 
 const getTagPrice = () => {
   const price = Number(
-    process.env.KAVACHTAG_TAG_PRICE ?? process.env.RAKSHTAG_TAG_PRICE
+    process.env.FINDSATU_TAG_PRICE ??
+      process.env.KAVACHTAG_TAG_PRICE ??
+      process.env.RAKSHTAG_TAG_PRICE
   );
   if (!Number.isInteger(price) || price <= 0) {
     const error = new Error(
-      "Tag price (KAVACHTAG_TAG_PRICE / RAKSHTAG_TAG_PRICE) must be configured as a positive whole number (INR)."
+      "Tag price (FINDSATU_TAG_PRICE) must be configured as a positive whole number (INR)."
     );
     error.statusCode = 500;
     throw error;
@@ -141,7 +143,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Payment verified and KavachTag created successfully.",
+      message: "Payment verified and Findsatu tag created successfully.",
       data: {
         tag: created.tag,
         scanUrl: created.scanUrl,

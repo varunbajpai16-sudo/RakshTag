@@ -22,7 +22,7 @@ const httpServer = createServer(app);
 initializeSocket(httpServer);
 
 app.get("/", (req, res) => {
-  res.send("Hello World! KAVACHTAG Backend is running.");
+  res.send("Hello World! FINDSATU Backend is running.");
 });
 
 httpServer.listen(PORT, () => {

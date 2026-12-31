@@ -8,7 +8,7 @@ import User from "../model/user.model.js";
 // 🔐 Verify JWT and authenticate user
 export const verifyJWT = asyncHandler(async (req, res, next) => {
   // 1️⃣ Get token from HTTP-only cookie
-  const token = req.cookies?.kavachTagToken;
+  const token = req.cookies?.findsatuToken;
 
 
   if (!token) {
@@ -27,7 +27,7 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
     });
   } catch (error) {
     // Invalid, expired or malformed JWT
-    res.clearCookie("kavachTagToken", {
+    res.clearCookie("findsatuToken", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite:
@@ -68,7 +68,7 @@ console.log("COLLECTION:", User.collection.name);
 
   // 5️⃣ Check account status
   if (!user.isActive) {
-    res.clearCookie("kavachTagToken", {
+    res.clearCookie("findsatuToken", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite:

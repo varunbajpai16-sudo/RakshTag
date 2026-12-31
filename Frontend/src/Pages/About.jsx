@@ -731,7 +731,7 @@ export default function HowItWorks() {
           .how-footer { flex-direction: column; text-align: center; }
         }
 
-        /* KavachTag brand alignment */
+        /* Findsatu brand alignment */
         .how-page {
           --primary: #079be8;
           --dark: #101a39;
@@ -805,16 +805,16 @@ export default function HowItWorks() {
           <a
             href="/"
             className="how-brand"
-            aria-label="KavachTag home"
+            aria-label="Findsatu home"
             style={{ gap: 12, textDecoration: "none", minWidth: "max-content" }}
           >
             <img
               src="/raksh-tag-shield-transparent.png"
-              alt="KavachTag shield logo"
+              alt="Findsatu shield logo"
               style={{ width: 58, height: 58, objectFit: "contain", display: "block" }}
             />
             <span className="how-brand-wordmark">
-              Kavach<span>Tag</span>
+              Find<span>satu</span>
             </span>
           </a>
 
@@ -874,7 +874,7 @@ export default function HowItWorks() {
             <div className="how-qr-card">
               <div className="how-qr-top">
                 <ShieldCheck size={22} />
-                KavachTag
+                Findsatu
               </div>
 
               <div className="how-qr-pattern">
@@ -932,7 +932,7 @@ export default function HowItWorks() {
               <h2>One QR. Protection for what matters.</h2>
               <p>
                 Whether it's your child's wristband or your everyday essentials,
-                KavachTag helps people reconnect.
+                Findsatu helps people reconnect.
               </p>
             </div>
 
@@ -1056,7 +1056,7 @@ export default function HowItWorks() {
               <h2>Your information. Your control.</h2>
 
               <p>
-                KavachTag is designed around privacy. You choose the details
+                Findsatu is designed around privacy. You choose the details
                 you want to share on your QR profile. Only display information
                 that is necessary for someone to contact you or help.
               </p>
@@ -1088,18 +1088,18 @@ export default function HowItWorks() {
 
         {/* FOOTER */}
         <footer className="how-footer">
-          <a href="/" className="how-brand how-footer-brand" aria-label="KavachTag home">
+          <a href="/" className="how-brand how-footer-brand" aria-label="Findsatu home">
             <img
               src="/raksh-tag-shield-transparent.png"
-              alt="KavachTag shield logo"
+              alt="Findsatu shield logo"
               style={{ width: 42, height: 42, objectFit: "contain", display: "block" }}
             />
             <span className="how-brand-wordmark">
-              Kavach<span>Tag</span>
+              Find<span>satu</span>
             </span>
           </a>
 
-          <span>© {new Date().getFullYear()} KavachTag. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Findsatu. All rights reserved.</span>
           <span>Made for a safer, more connected world.</span>
         </footer>
       </div>

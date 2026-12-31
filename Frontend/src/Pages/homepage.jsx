@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import KavachTagLoader from "./Loading.jsx";
+import FindsatuLoader from "./Loading.jsx";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import { setUser, clearUser } from "../features/auth.slice.js";
@@ -65,7 +65,7 @@ function Brand() {
     <a
       className="brand"
       href="#home"
-      aria-label="KavachTag home"
+      aria-label="Findsatu home"
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -78,7 +78,7 @@ function Brand() {
     >
       <img
         src="/raksh-tag-shield-transparent.png"
-        alt="KavachTag shield logo"
+        alt="Findsatu shield logo"
         style={{
           display: "block",
           width: "58px",
@@ -98,7 +98,7 @@ function Brand() {
           whiteSpace: "nowrap",
         }}
       >
-        Kavach<span style={{ color: "#079be8" }}>Tag</span>
+        Find<span style={{ color: "#079be8" }}>satu</span>
       </span>
     </a>
   );
@@ -168,7 +168,7 @@ export default function HomePage() {
         if (!cancelled && error.response?.status === 401) {
           dispatch(clearUser());
         } else if (!cancelled) {
-          console.error("Unable to restore KavachTag session:", error);
+          console.error("Unable to restore Findsatu session:", error);
         }
       } finally {
         if (!cancelled) setSessionChecked(true);
@@ -211,7 +211,7 @@ export default function HomePage() {
   }, [showDemo]);
 
   if (loader || !sessionChecked) {
-    return <KavachTagLoader isComplete={sessionChecked} />;
+    return <FindsatuLoader isComplete={sessionChecked} />;
   }
 
   return (
@@ -312,7 +312,7 @@ export default function HomePage() {
                   setShowDemo(true);
                 }}
                 aria-haspopup="dialog"
-                aria-label="Play KavachTag app demo"
+                aria-label="Play Findsatu app demo"
               >
                 <span className="play-icon">
                   <Play size={12} fill="currentColor" />
@@ -502,25 +502,25 @@ export default function HomePage() {
 
       {showDemo && (
         <div
-          className="raksh-demo-backdrop"
+          className="findsatu-demo-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setShowDemo(false);
           }}
         >
           <section
-            className="raksh-demo-modal"
+            className="findsatu-demo-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="KavachTag app video demonstration"
+            aria-label="Findsatu app video demonstration"
           >
-            <div className="raksh-demo-heading">
+            <div className="findsatu-demo-heading">
               <div>
-                <span className="raksh-demo-kicker">KAVACHTAG IN ACTION</span>
+                <span className="findsatu-demo-kicker">FINDSATU IN ACTION</span>
                 <h2>See how one scan can help.</h2>
               </div>
               <button
-                className="raksh-demo-close"
+                className="findsatu-demo-close"
                 type="button"
                 onClick={() => setShowDemo(false)}
                 aria-label="Close video"
@@ -529,9 +529,9 @@ export default function HomePage() {
               </button>
             </div>
 
-            <div className="raksh-demo-video-wrap">
+            <div className="findsatu-demo-video-wrap">
               <video
-                className="raksh-demo-video"
+                className="findsatu-demo-video"
                 src="/raksh-tag-demo.mp4"
                 controls
                 autoPlay
@@ -541,8 +541,8 @@ export default function HomePage() {
                 Your browser does not support HTML video.
               </video>
             </div>
-            <p className="raksh-demo-caption">
-              KavachTag — helping families and belongings reconnect, one scan at
+            <p className="findsatu-demo-caption">
+              Findsatu — helping families and belongings reconnect, one scan at
               a time.
             </p>
           </section>
@@ -550,7 +550,7 @@ export default function HomePage() {
       )}
 
       <style>{`
-        .raksh-demo-backdrop {
+        .findsatu-demo-backdrop {
           position: fixed;
           inset: 0;
           z-index: 9999;
@@ -560,10 +560,10 @@ export default function HomePage() {
           background: rgba(8, 17, 39, .58);
           -webkit-backdrop-filter: blur(13px);
           backdrop-filter: blur(13px);
-          animation: rakshDemoFade .22s ease both;
+          animation: findsatuDemoFade .22s ease both;
         }
 
-        .raksh-demo-modal {
+        .findsatu-demo-modal {
           width: min(900px, 100%);
           max-height: min(90vh, 760px);
           overflow: auto;
@@ -572,10 +572,10 @@ export default function HomePage() {
           border-radius: 24px;
           background: #fff;
           box-shadow: 0 28px 90px rgba(0,0,0,.32);
-          animation: rakshDemoPop .28s cubic-bezier(.2,.8,.2,1) both;
+          animation: findsatuDemoPop .28s cubic-bezier(.2,.8,.2,1) both;
         }
 
-        .raksh-demo-heading {
+        .findsatu-demo-heading {
           display: flex;
           align-items: flex-start;
           justify-content: space-between;
@@ -583,14 +583,14 @@ export default function HomePage() {
           margin-bottom: 18px;
         }
 
-        .raksh-demo-kicker {
+        .findsatu-demo-kicker {
           color: #079be8;
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.7px;
         }
 
-        .raksh-demo-heading h2 {
+        .findsatu-demo-heading h2 {
           margin: 6px 0 0;
           color: #101a39;
           font-size: clamp(19px, 3vw, 26px);
@@ -598,7 +598,7 @@ export default function HomePage() {
           font-weight: 800;
         }
 
-        .raksh-demo-close {
+        .findsatu-demo-close {
           display: grid;
           place-items: center;
           flex: 0 0 38px;
@@ -613,20 +613,20 @@ export default function HomePage() {
           transition: .2s ease;
         }
 
-        .raksh-demo-close:hover {
+        .findsatu-demo-close:hover {
           color: #fff;
           background: #079be8;
           transform: rotate(90deg);
         }
 
-        .raksh-demo-video-wrap {
+        .findsatu-demo-video-wrap {
           overflow: hidden;
           border-radius: 16px;
           background: #071126;
           box-shadow: 0 12px 35px rgba(16,26,57,.18);
         }
 
-        .raksh-demo-video {
+        .findsatu-demo-video {
           display: block;
           width: 100%;
           max-height: 66vh;
@@ -635,7 +635,7 @@ export default function HomePage() {
           background: #071126;
         }
 
-        .raksh-demo-caption {
+        .findsatu-demo-caption {
           margin: 14px 2px 0;
           color: #71809c;
           font-size: 12px;
@@ -643,26 +643,26 @@ export default function HomePage() {
           text-align: center;
         }
 
-        @keyframes rakshDemoFade {
+        @keyframes findsatuDemoFade {
           from { opacity: 0; }
           to { opacity: 1; }
         }
 
-        @keyframes rakshDemoPop {
+        @keyframes findsatuDemoPop {
           from { opacity: 0; transform: translateY(18px) scale(.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         @media (max-width: 600px) {
-          .raksh-demo-backdrop { padding: 13px; }
-          .raksh-demo-modal { padding: 15px; border-radius: 18px; }
-          .raksh-demo-video-wrap { border-radius: 11px; }
-          .raksh-demo-video { max-height: 58vh; }
+          .findsatu-demo-backdrop { padding: 13px; }
+          .findsatu-demo-modal { padding: 15px; border-radius: 18px; }
+          .findsatu-demo-video-wrap { border-radius: 11px; }
+          .findsatu-demo-video { max-height: 58vh; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .raksh-demo-backdrop,
-          .raksh-demo-modal { animation: none; }
+          .findsatu-demo-backdrop,
+          .findsatu-demo-modal { animation: none; }
         }
 
         .navbar-avatar-container {

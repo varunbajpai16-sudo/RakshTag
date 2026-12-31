@@ -66,7 +66,7 @@ export const generateTagId = () => {
     id += ALPHABET[randomInt(ALPHABET.length)];
   }
 
-  return `RAK-${id.slice(0, 4)}-${id.slice(4)}`;
+  return `FND-${id.slice(0, 4)}-${id.slice(4)}`;
 };
 
 // Validate category-specific details
@@ -377,7 +377,7 @@ export const scanTag = asyncHandler(async (req, res) => {
 
   if (!tag) {
     res.status(404);
-    throw new Error("Invalid or unregistered KavachTag");
+    throw new Error("Invalid or unregistered Findsatu tag");
   }
 
   // Check tag status
@@ -385,7 +385,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     return res.status(200).json({
       success: true,
       active: false,
-      message: "This KavachTag is currently inactive",
+      message: "This Findsatu tag is currently inactive",
     });
   }
 
@@ -452,7 +452,7 @@ export const scanTag = asyncHandler(async (req, res) => {
     const ownerRoom = `user:${ownerId}`;
 
     getIO().to(ownerRoom).emit("qr-scanned", {
-      title: "KAVACHTAG Alert",
+      title: "FINDSATU Alert",
       message: "Someone scanned your QR code!",
       itemName: updatedTag.itemName,
       scannedAt: scan.scannedAt,
@@ -467,7 +467,7 @@ export const scanTag = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     active: true,
-    message: "KavachTag scanned successfully",
+    message: "Findsatu scanned successfully",
     data: {
       itemType: updatedTag.itemType,
       itemName: updatedTag.itemName,
@@ -490,7 +490,7 @@ export const scanTag = asyncHandler(async (req, res) => {
 return res.status(200).json({
   success: true,
   active: true,
-  message: "RakshTag scanned successfully",
+  message: "Findsatu scanned successfully",
   data: {
     itemType: updatedTag.itemType,
     itemName: updatedTag.itemName,

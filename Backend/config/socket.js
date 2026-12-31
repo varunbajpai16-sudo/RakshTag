@@ -20,14 +20,14 @@ export const initializeSocket = (httpServer) => {
       const tokenCookie = cookieHeader
         .split(";")
         .map((cookie) => cookie.trim())
-        .find((cookie) => cookie.startsWith("kavachTagToken="));
+        .find((cookie) => cookie.startsWith("findsatuToken="));
 
       if (!tokenCookie) {
         return next(new Error("Authentication token missing"));
       }
 
       const token = decodeURIComponent(
-        tokenCookie.substring("kavachTagToken=".length)
+        tokenCookie.substring("findsatuToken=".length)
       );
 
       const decoded = jwt.verify(

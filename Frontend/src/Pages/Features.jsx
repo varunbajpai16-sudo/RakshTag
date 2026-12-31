@@ -142,7 +142,7 @@ function Brand() {
     <a
       className="brand"
       href="/"
-      aria-label="KavachTag home"
+      aria-label="Findsatu home"
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -154,7 +154,7 @@ function Brand() {
     >
       <img
         src="/raksh-tag-shield-transparent.png"
-        alt="KavachTag shield logo"
+        alt="Findsatu shield logo"
         style={{
           display: "block",
           width: "58px",
@@ -174,7 +174,7 @@ function Brand() {
           whiteSpace: "nowrap",
         }}
       >
-        Kavach<span style={{ color: "#079be8" }}>Tag</span>
+        Find<span style={{ color: "#079be8" }}>satu</span>
       </span>
     </a>
   );
@@ -236,13 +236,13 @@ export default function Features() {
           </h1>
 
           <p>
-            From lost belongings to child safety, KavachTag brings
+            From lost belongings to child safety, Findsatu brings
             simple technology and meaningful connections together.
           </p>
 
           <div className="features-actions">
             <a href="/get-started" className="btn btn-primary btn-large">
-              Explore KavachTag <ArrowRight size={19} />
+              Explore Findsatu <ArrowRight size={19} />
             </a>
             <a href="/#how-it-works" className="btn btn-demo btn-large">
               <span className="features-play">▶</span>
@@ -408,7 +408,7 @@ export default function Features() {
 
           <p>
             Start protecting your belongings and creating safer connections
-            with KavachTag.
+            with Findsatu.
           </p>
 
           <a href="/get-started" className="btn btn-cta">
@@ -421,7 +421,7 @@ export default function Features() {
       <footer className="features-footer">
         <Brand />
 
-        <p>© 2026 KavachTag. Protect what matters.</p>
+        <p>© 2026 Findsatu. Protect what matters.</p>
 
         <div className="footer-links">
           <a href="/">Home</a>

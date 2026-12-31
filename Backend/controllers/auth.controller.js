@@ -42,7 +42,7 @@ const getSafeUser = (user) => ({
 const authenticateUser = (res, user, message) => {
   const accessToken = generateAccessToken(user._id);
 
-  res.cookie("kavachTagToken", accessToken, cookieOptions);
+  res.cookie("findsatuToken", accessToken, cookieOptions);
 
   return res.status(200).json({
     success: true,
@@ -287,7 +287,7 @@ export const login = asyncHandler(async (req, res) => {
 // ==========================================
 
 export const logout = asyncHandler(async (req, res) => {
-  res.clearCookie("kavachTagToken", {
+  res.clearCookie("findsatuToken", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",

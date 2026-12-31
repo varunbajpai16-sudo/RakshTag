@@ -9,10 +9,10 @@ import {
 
 function Brand() {
   return (
-    <a className="brand" href="/" aria-label="KavachTag home">
-      {/* Keep the existing KavachTag logo asset unchanged. */}
-      <img src="/raksh-tag-shield-transparent.png" alt="KavachTag shield logo" />
-      <span>Kavach<span className="brand-blue">Tag</span></span>
+    <a className="brand" href="/" aria-label="Findsatu home">
+      {/* Keep the existing Findsatu logo asset unchanged. */}
+      <img src="/raksh-tag-shield-transparent.png" alt="Findsatu shield logo" />
+      <span>Find<span className="brand-blue">satu</span></span>
     </a>
   );
 }
@@ -26,7 +26,7 @@ const QRScanPage = () => {
 
   const [item, setItem] = useState({
     name: "Verifying QR code...",
-    owner: "KavachTag",
+    owner: "Findsatu",
     type: "Safety profile",
   });
   const [location, setLocation] = useState(null);
@@ -39,7 +39,7 @@ const QRScanPage = () => {
   const t = {
     found: "FOUND A LOST PERSON?\nक्या आपको कोई बिछड़ा हुआ व्यक्ति मिला है?",
     thankScan: "Thank you for scanning! Let's get them home safely.\nस्कैन करने के लिए धन्यवाद! आइए, उन्हें सुरक्षित घर पहुँचाएँ।",
-    registeredProfile: "KavachTag Profile\nरक्षाटैग प्रोफ़ाइल",
+    registeredProfile: "Findsatu Profile\nFindsatu प्रोफ़ाइल",
     safetyVerification: "Safety tag verification\nसुरक्षा टैग की जाँच",
     registered: "SCAN REGISTERED\nस्कैन दर्ज हो गया",
     pending: "VERIFYING QR CODE\nQR कोड की जाँच जारी है",
@@ -73,7 +73,7 @@ const QRScanPage = () => {
     tagline: "“Safety for Your Loved Ones,\n“अपने प्रियजनों की सुरक्षा,",
     taglineSecond: "Anywhere, Anytime”\nहर जगह, हर समय”",
     quickAction: "Your quick action can make a difference. Thank you for helping.\nआपकी छोटी-सी मदद किसी की ज़िंदगी बदल सकती है। मदद करने के लिए धन्यवाद।",
-    needHelp: "Need help? Contact KavachTag Support.\nमदद चाहिए? KavachTag सपोर्ट से संपर्क करें।",
+    needHelp: "Need help? Contact Findsatu Support.\nमदद चाहिए? Findsatu सपोर्ट से संपर्क करें।",
     privacy: "Your location is shared only with your permission.\nआपकी लोकेशन केवल आपकी अनुमति से साझा की जाती है।",
     footer: "A small effort to reunite people with their loved ones.\nलोगों को अपनों से फिर मिलाने की एक छोटी-सी कोशिश।",
   };
@@ -102,14 +102,14 @@ const QRScanPage = () => {
       console.log("Scan result:", result);
       if (result.active === false) {
         setScanStatus("inactive");
-        setScanError(result.message || "This KavachTag is inactive.");
+        setScanError(result.message || "This Findsatu tag is inactive.");
         return;
       }
 
       const tag = result.data || {};
       setItem({
         name: tag.itemName || "Registered safety tag",
-        owner: "Registered with KavachTag",
+        owner: "Registered with Findsatu",
         type: tag.itemType || "Safety profile",
         ownerPhone: tag.ownerPhone || "",
         alternatePhone: tag.alternatePhone || "",
@@ -160,7 +160,7 @@ const QRScanPage = () => {
   useEffect(() => {
     if (!publicToken) {
       setScanStatus("error");
-      setScanError("QR token is missing. Please scan a valid KavachTag QR code.");
+      setScanError("QR token is missing. Please scan a valid Findsatu QR code.");
       return;
     }
     getLocation();
@@ -194,7 +194,7 @@ const QRScanPage = () => {
     }
     // If no guardian number is returned by the API, let the helper share the scan page.
     if (navigator.share) {
-      navigator.share({ title: "KavachTag safety scan", text: "I scanned this KavachTag and need to contact the registered guardian." }).catch(() => {});
+      navigator.share({ title: "Findsatu safety scan", text: "I scanned this Findsatu QR code and need to contact the registered guardian." }).catch(() => {});
     } else {
       window.location.href = "https://wa.me/";
     }
@@ -634,7 +634,7 @@ const QRScanPage = () => {
 
       <footer className="scan-footer">
         <p>{t.footer}</p>
-        <span>© 2026 KavachTag</span>
+        <span>© 2026 Findsatu</span>
       </footer>
     </div>
   );

@@ -849,7 +849,7 @@ h1,h2,h3,p { margin-top:0; }
 
 
 
-.raksh-loader {
+.findsatu-loader {
   position: fixed;
   inset: 0;
   z-index: 100000;
@@ -1032,8 +1032,8 @@ h1,h2,h3,p { margin-top:0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .raksh-loader *,
-  .raksh-loader *::before {
+  .findsatu-loader *,
+  .findsatu-loader *::before {
     animation: none !important;
   }
 }
