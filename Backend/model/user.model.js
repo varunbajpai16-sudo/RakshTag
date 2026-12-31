@@ -53,6 +53,20 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // Hashed active refresh tokens for rotation & reuse detection
+    refreshTokens: {
+      type: [
+        {
+          tokenHash: { type: String, required: true },
+          jti: { type: String, required: true },
+          expiresAt: { type: Date, required: true },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      select: false,
+      default: [],
+    },
   },
   {
     timestamps: true,

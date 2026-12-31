@@ -429,14 +429,32 @@ export default function Dashboard() {
     0
   );
 
-  const handleLogout = () => {
-    dispatch({ type: "user/clearUser" });
-    localStorage.removeItem("user");
-    localStorage.removeItem("google_token");
-    localStorage.removeItem("token");
-    disconnectSocket();
-    navigate("/get-started", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await axiosInstance.post("/auth/logout", {});
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      dispatch({ type: "user/clearUser" });
+      localStorage.removeItem("user");
+      localStorage.removeItem("google_token");
+      localStorage.removeItem("token");
+      disconnectSocket();
+      navigate("/get-started", { replace: true });
+    }
   };
+
+  // Redirect to login if the refresh token expires or is revoked mid-session
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      dispatch({ type: "user/clearUser" });
+      disconnectSocket();
+      navigate("/get-started", { replace: true });
+    };
+    window.addEventListener("findsatu:auth-expired", handleAuthExpired);
+    return () =>
+      window.removeEventListener("findsatu:auth-expired", handleAuthExpired);
+  }, [dispatch, navigate]);
 
   const saveProfileName = (event) => {
     event.preventDefault();

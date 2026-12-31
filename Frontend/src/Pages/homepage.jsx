@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FindsatuLoader from "./Loading.jsx";
 import { useDispatch, useSelector } from "react-redux";
-import axios from "axios";
+import axiosInstance from "../services/axios.service.js";
 import { setUser, clearUser } from "../features/auth.slice.js";
 import {
   ArrowRight,
@@ -137,8 +137,6 @@ function NavbarAvatar({ user }) {
   );
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL?.replace("/\\/+$/", "");
-
 export default function HomePage() {
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.user);
@@ -155,11 +153,7 @@ export default function HomePage() {
 
     const restoreSession = async () => {
       try {
-        if (!API_BASE_URL) return;
-
-        const response = await axios.get(`${API_BASE_URL}/auth/me`, {
-          withCredentials: true,
-        });
+        const response = await axiosInstance.get("/auth/me");
 
         if (!cancelled && response.data?.user) {
           dispatch(setUser(response.data.user));

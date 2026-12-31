@@ -61,21 +61,7 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-// 6. Stricter Authentication Rate Limiting
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many authentication attempts. Try again later.",
-  },
-});
-
-app.use("/api/auth", authLimiter);
-
-// 7. Static Files
+// 6. Static Files (strict auth rate limiting is applied per-route in auth.route.js)
 app.use(express.static("public"));
 
 // 8. API Routes

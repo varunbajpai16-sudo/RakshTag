@@ -23,21 +23,29 @@ export const initializeSocket = (httpServer) => {
         .find((cookie) => cookie.startsWith("findsatuToken="));
 
       if (!tokenCookie) {
-        return next(new Error("Authentication token missing"));
+        return next(new Error("ACCESS_TOKEN_MISSING"));
       }
 
       const token = decodeURIComponent(
         tokenCookie.substring("findsatuToken=".length)
       );
 
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET,
-        { algorithms: ["HS256"] }
-      );
+      let decoded;
+      try {
+        decoded = jwt.verify(
+          token,
+          process.env.JWT_SECRET,
+          { algorithms: ["HS256"] }
+        );
+      } catch (verifyError) {
+        if (verifyError.name === "TokenExpiredError") {
+          return next(new Error("ACCESS_TOKEN_EXPIRED"));
+        }
+        return next(new Error("ACCESS_TOKEN_INVALID"));
+      }
 
-      if (!decoded.sub) {
-        return next(new Error("Invalid user ID in token"));
+      if (!decoded.sub || decoded.type !== "access") {
+        return next(new Error("ACCESS_TOKEN_INVALID"));
       }
 
       // Assign authenticated user ID to socket

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
+import axiosInstance from "../services/axios.service.js";
 import { useDispatch, useSelector } from "react-redux";
 
 import {
@@ -30,10 +30,7 @@ if (!API_BASE_URL) {
   console.error("VITE_API_URL is missing. Check your environment variables.");
 }
 
-const authAPI = axios.create({
-  baseURL: API_BASE_URL,
-  withCredentials: true,
-});
+const authAPI = axiosInstance;
 
 export default function Login() {
   const navigate = useNavigate();
